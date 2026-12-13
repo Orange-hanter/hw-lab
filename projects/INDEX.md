@@ -1,0 +1,19 @@
+# Реестр плат
+
+## В этом репозитории
+
+| Плата | Статус | Описание |
+|---|---|---|
+| `example-led` | пример | генерация схемы кодом через `tools/kisch` |
+
+## В других репозиториях
+
+Не перенесены, чтобы не ломать историю и связи с прошивкой. `./hw check <путь>` работает
+с ними напрямую (проверка BOM потребует полей MPN).
+
+| Плата | Путь | Состояние |
+|---|---|---|
+| DI-8CH (Arduino Nano, Modbus RTU) | `~/Git/_my/gateway-swarm-go/hardware/di-module-8ch/kicad` | схема + PCB, генератор kisch |
+| DI-8CH STM32 (Ethernet + RS485) | `~/Git/_my/gateway-swarm-go/hardware/di-module-8ch/kicad-stm32` | многолистовая схема, генератор kisch |
+| Controller board rev A (PLC test stand) | `~/Git/_my/plc-cabinet-otk-test-stand/hardware/controller-board-rev-a` | требования, pin map, чек-лист; KiCad-проект пустой |
+| 4-20 mA sensor node / gateway / loop simulator | `~/Git/_my/embedded-4-20ma-radio-lab/hardware` | требования и архитектура; KiCad-проекты пустые |

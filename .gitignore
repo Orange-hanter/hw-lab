@@ -1,0 +1,16 @@
+# KiCad per-user / generated
+*.kicad_prl
+*-backups/
+_autosave-*
+*.bak
+*.lck
+~*.lck
+fp-info-cache
+*.kicad_sch-bak
+*.kicad_pcb-bak
+# hw outputs (fab packages are release assets, not sources)
+build/
+# misc
+.DS_Store
+__pycache__/
+.venv/

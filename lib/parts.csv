@@ -1,0 +1,6 @@
+mpn,manufacturer,category,value,footprint,symbol,lcsc,status,datasheet,notes
+1715721,Phoenix Contact,connector,MKDS 1.5/2-5.08 terminal block,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",Connector_Generic:Conn_01x02,,active,https://www.phoenixcontact.com/en-pc/products/1715721,LCSC TODO verify
+0ZCJ0010FF2E,Bel Fuse,protection,PTC 100mA hold 1206,Fuse:Fuse_1206_3216Metric,Device:Polyfuse,,active,,TODO verify Vmax >= 30 V in datasheet; LCSC TODO verify
+SS16,MDD,diode,Schottky 60V 1A SMA,Diode_SMD:D_SMA,Device:D_Schottky,,active,,LCSC TODO verify
+0603WAF1002T5E,UNI-ROYAL,resistor,10k 1% 0603 0.1W,Resistor_SMD:R_0603_1608Metric,Device:R,C25804,active,,
+KT-0603G,Hubei KENTO,led,green 0603,LED_SMD:LED_0603_1608Metric,Device:LED,,active,,LCSC TODO verify
