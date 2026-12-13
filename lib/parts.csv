@@ -4,3 +4,19 @@ mpn,manufacturer,category,value,footprint,symbol,lcsc,status,datasheet,notes
 SS16,MDD,diode,Schottky 60V 1A SMA,Diode_SMD:D_SMA,Device:D_Schottky,,active,,LCSC TODO verify
 0603WAF1002T5E,UNI-ROYAL,resistor,10k 1% 0603 0.1W,Resistor_SMD:R_0603_1608Metric,Device:R,C25804,active,,
 KT-0603G,Hubei KENTO,led,green 0603,LED_SMD:LED_0603_1608Metric,Device:LED,,active,,LCSC TODO verify
+TPS26630RGER,Texas Instruments,power,60V 6A eFuse OVP UVLO IMON,Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias,Power_Management:TPS26630RGE,,active,https://www.ti.com/lit/ds/symlink/tps2663.pdf,orderable per DS rev G sec 12; ILIM=18/R(k) A
+INA228AIDGSR,Texas Instruments,sensor,85V 20-bit power/energy/charge monitor I2C,Package_SO:TSSOP-10_3x3mm_P0.5mm,Sensor_Energy:INA228,,active,https://www.ti.com/lit/ds/symlink/ina228.pdf,A1=A0=GND -> 0x40
+LMR36510ADDAR,Texas Instruments,regulator,65V 1A sync buck 400kHz PFM,Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,Regulator_Switching:LMR36510ADDA,,active,https://www.ti.com/lit/ds/symlink/lmr36510.pdf,3.3V: L 22u; RFBT 100k RFBB 43.2k (DS table 8-1)
+THVD1450DR,Texas Instruments,interface,RS-485 transceiver 3-5.5V 18kV ESD,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Interface_UART:THVD1450D,,active,https://www.ti.com/lit/ds/symlink/thvd1450.pdf,
+STM32G0B1CBT6,STMicroelectronics,mcu,Cortex-M0+ 128K flash LQFP48,Package_QFP:LQFP-48_7x7mm_P0.5mm,MCU_ST_STM32G0:STM32G0B1C_B-C-E_Tx,,unverified,,TODO verify ADC/AF pin map in CubeMX (docs/pinmap.md)
+CSD19537Q3,Texas Instruments,mosfet,100V N-FET SON3x3,Package_SON:VSON-8_3.3x3.3mm_P0.65mm_NexFET,Transistor_FET:CSD19537Q3,,unverified,,named in TPS2663 DS 9.2.2.6 as Q1; TODO verify RDSon/SOA at 6 A and orderable suffix
+BSS138,onsemi,mosfet,50V N-FET logic SOT-23,Package_TO_SOT_SMD:SOT-23,Transistor_FET:BSS138,,unverified,,named in TPS2663 DS 9.2.2.6 as Q2; TODO verify orderable
+SMCJ36CA,Littelfuse,protection,TVS 36V bidirectional SMC,Diode_SMD:D_SMC,Device:D_TVS,,unverified,,named in TPS2663 DS 9.2.2.6; TODO verify clamp vs 60V abs max
+SMBJ20CA,Littelfuse,protection,TVS 20V bidirectional SMB,Diode_SMD:D_SMB,Device:D_TVS,,unverified,,battery port; TODO verify
+SS36,TODO verify,diode,Schottky 60V 3A SMC,Diode_SMD:D_SMC,Device:D_Schottky,,unverified,,output freewheel for inductive loads; TODO pick manufacturer
+SM712.TCT,Semtech,protection,RS-485 TVS -7/+12V SOT-23,Package_TO_SOT_SMD:SOT-23,Diode:SM712_SOT23,,unverified,,TODO verify suffix
+SRN6045TA-220M,Bourns,inductor,22uH shielded 6x6,Inductor_SMD:L_Bourns_SRN6045TA,Device:L,,unverified,,TODO verify Isat >= LMR36510 ISC
+KT-0603R,Hubei KENTO,led,red 0603,LED_SMD:LED_0603_1608Metric,Device:LED,,unverified,,
+1715734,Phoenix Contact,connector,MKDS 1.5/3-5.08 terminal block,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",Connector_Generic:Conn_01x03,,unverified,,TODO verify part number
+1715747,Phoenix Contact,connector,MKDS 1.5/4-5.08 terminal block,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal",Connector_Generic:Conn_01x04,,unverified,,TODO verify part number
+BZT52C3V3,TODO verify,diode,Zener 3.3V SOD-123,Diode_SMD:D_SOD-123,Device:D_Zener,,unverified,,VIN_PG clamp; TODO pick manufacturer

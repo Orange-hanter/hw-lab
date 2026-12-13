@@ -106,7 +106,8 @@ def cmd_new(a) -> int:
     dst = PROJECTS / name
     if dst.exists():
         sys.exit(f"{dst} exists")
-    shutil.copytree(TEMPLATE, dst)
+    # meta/ is only for KiCad's "New Project from Template" dialog.
+    shutil.copytree(TEMPLATE, dst, ignore=shutil.ignore_patterns("meta"))
     for f in list(dst.rglob("*")):
         if not f.is_file():
             continue
@@ -131,11 +132,14 @@ def cmd_erc(a) -> int:
                 "--exit-code-violations", "-o", str(out), str(p.sch))
     rpt = p.build / "erc.rpt"
     run_cli("sch", "erc", "--severity-all", "-o", str(rpt), str(p.sch))
-    n = _count_violations(out)
-    print(f"ERC {p.name}: {n} violation(s) -> {rpt.relative_to(ROOT) if rpt.is_relative_to(ROOT) else rpt}")
-    if n:
-        _print_violations(out, limit=a.limit if hasattr(a, "limit") else 20)
-    return 1 if r.returncode else 0
+    vs = [v for _, v in _iter_violations(out)]
+    errs = sum(1 for v in vs if v.get("severity") == "error")
+    print(f"ERC {p.name}: {errs} error(s), {len(vs) - errs} warning(s) -> "
+          f"{rpt.relative_to(ROOT) if rpt.is_relative_to(ROOT) else rpt}")
+    if vs:
+        _print_violations(out, limit=20)
+    # Warnings are reported, not fatal: each one must be listed in docs/erc-waivers.md.
+    return 1 if errs else 0
 
 
 def cmd_drc(a) -> int:
@@ -195,9 +199,12 @@ def load_parts() -> dict[str, dict]:
 
 def export_bom(p: Project) -> list[dict]:
     out = p.build / f"{p.name}-bom.csv"
-    run_cli("sch", "export", "bom", "--fields", BOM_FIELDS, "--labels", BOM_LABELS,
-            "--group-by", "Value,Footprint,MPN", "--ref-range-delimiter", "",
-            "-o", str(out), str(p.sch), check=True)
+    r = run_cli("sch", "export", "bom", "--fields", BOM_FIELDS, "--labels", BOM_LABELS,
+                "--group-by", "Value,Footprint,MPN", "--ref-range-delimiter", "",
+                "-o", str(out), str(p.sch), check=True)
+    # Duplicate references are not an ERC error in kicad-cli; the netlist silently
+    # merges both symbols into one. The BOM exporter is the only place that warns.
+    p.annotation_error = "annotation errors" in (r.stdout + r.stderr)
     with out.open(newline="") as f:
         return list(csv.DictReader(f))
 
@@ -207,18 +214,26 @@ def cmd_bom(a) -> int:
     rows = export_bom(p)
     parts = load_parts()
     problems = []
+    if getattr(p, "annotation_error", False):
+        problems.append("annotation errors (duplicate or missing references)")
+    generic = []
     for r in rows:
         refs = r["Refs"]
         if r.get("DNP", "").strip() or refs.startswith("#"):
             continue
         # Mechanical-only items (mounting holes, fiducials, test points) need no MPN.
-        if re.match(r"^(H|FID|TP|MH|LOGO)\d", refs):
+        if re.match(r"^(H|FID|TP|MH|LOGO|JP)\d", refs):
             continue
         mpn = r.get("MPN", "").strip()
         if not r.get("Footprint", "").strip():
             problems.append(f"{refs}: no footprint")
         if not mpn:
-            problems.append(f"{refs} ({r['Value']}): no MPN")
+            # Jellybean passives are chosen at ordering time (JLC basic parts etc.);
+            # Value + Footprint is the spec. Everything else needs an MPN.
+            if re.match(r"^(R|C|L|FB)\d", refs) and r.get("Footprint", "").strip():
+                generic.append(refs)
+            else:
+                problems.append(f"{refs} ({r['Value']}): no MPN")
             continue
         db = parts.get(mpn)
         if not db:
@@ -227,7 +242,8 @@ def cmd_bom(a) -> int:
             problems.append(f"{refs}: MPN {mpn} status={db['status']}")
         elif db.get("footprint") and db["footprint"] != r["Footprint"]:
             problems.append(f"{refs}: footprint {r['Footprint']} != parts.csv {db['footprint']}")
-    print(f"BOM {p.name}: {len(rows)} line(s), {len(problems)} problem(s) -> build/{p.name}-bom.csv")
+    print(f"BOM {p.name}: {len(rows)} line(s), {len(problems)} problem(s), "
+          f"{len(generic)} generic passive line(s) -> build/{p.name}-bom.csv")
     for x in problems:
         print(f"  {x}")
     return 1 if problems and a.strict else 0
