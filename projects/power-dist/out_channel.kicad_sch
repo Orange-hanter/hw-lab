@@ -5,7 +5,7 @@
 	(uuid "b76923d9-6fe3-5bcd-bf74-d45618edbf43")
 	(paper "A3")
 	(title_block
-		(title "Output channel (x4): eFuse, current/voltage sense")
+		(title "Raw VSYS output (x2): eFuse, current/voltage sense")
 		(company "hw-lab")
 		(comment 1 "TPS26630: ILIM 2 A (9.09k), latch on fault, MCU resets via SHDN")
 		(comment 2 "SHDN pulled low: channel OFF until the MCU enables it")
@@ -3167,14 +3167,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "U101")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "U201")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "U301")
 					(unit 1)
@@ -3234,14 +3226,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0101_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0101_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0101_3")
 					(unit 1)
@@ -3301,14 +3285,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0102_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0102_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0102_3")
 					(unit 1)
@@ -3368,14 +3344,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0103_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0103_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0103_3")
 					(unit 1)
@@ -3438,14 +3406,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R101")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R201")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R301")
 					(unit 1)
@@ -3508,14 +3468,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R102")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R202")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R302")
 					(unit 1)
@@ -3578,14 +3530,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R103")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R203")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R303")
 					(unit 1)
@@ -3645,14 +3589,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0104_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0104_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0104_3")
 					(unit 1)
@@ -3715,14 +3651,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R104")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R204")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R304")
 					(unit 1)
@@ -3782,14 +3710,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0105_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0105_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0105_3")
 					(unit 1)
@@ -3852,14 +3772,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "C101")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "C201")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "C301")
 					(unit 1)
@@ -3919,14 +3831,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0106_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0106_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0106_3")
 					(unit 1)
@@ -3989,14 +3893,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R105")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R205")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R305")
 					(unit 1)
@@ -4056,14 +3952,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0107_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0107_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0107_3")
 					(unit 1)
@@ -4126,14 +4014,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R106")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R206")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R306")
 					(unit 1)
@@ -4193,14 +4073,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0108_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0108_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0108_3")
 					(unit 1)
@@ -4263,14 +4135,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R107")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R207")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R307")
 					(unit 1)
@@ -4333,14 +4197,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "C102")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "C202")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "C302")
 					(unit 1)
@@ -4400,14 +4256,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0109_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0109_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0109_3")
 					(unit 1)
@@ -4470,14 +4318,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R108")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R208")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R308")
 					(unit 1)
@@ -4537,14 +4377,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0110_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0110_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0110_3")
 					(unit 1)
@@ -4607,14 +4439,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "C103")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "C203")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "C303")
 					(unit 1)
@@ -4674,14 +4498,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0111_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0111_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0111_3")
 					(unit 1)
@@ -4744,14 +4560,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "C104")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "C204")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "C304")
 					(unit 1)
@@ -4811,14 +4619,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0112_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0112_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0112_3")
 					(unit 1)
@@ -4881,14 +4681,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R120")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R220")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R320")
 					(unit 1)
@@ -4948,14 +4740,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0113_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0113_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0113_3")
 					(unit 1)
@@ -5036,14 +4820,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "D101")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "D201")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "D301")
 					(unit 1)
@@ -5103,14 +4879,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0114_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0114_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0114_3")
 					(unit 1)
@@ -5173,14 +4941,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R121")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R221")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R321")
 					(unit 1)
@@ -5243,14 +5003,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R122")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R222")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R322")
 					(unit 1)
@@ -5310,14 +5062,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0115_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0115_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0115_3")
 					(unit 1)
@@ -5380,14 +5124,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "C120")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "C220")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "C320")
 					(unit 1)
@@ -5447,14 +5183,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0116_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0116_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0116_3")
 					(unit 1)
@@ -5517,14 +5245,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "R123")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "R223")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "R323")
 					(unit 1)
@@ -5605,14 +5325,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "D102")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "D202")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "D302")
 					(unit 1)
@@ -5672,14 +5384,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0117_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0117_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0117_3")
 					(unit 1)
@@ -5760,14 +5464,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "J101")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "J201")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "J301")
 					(unit 1)
@@ -5827,14 +5523,6 @@
 		)
 		(instances
 			(project "power-dist"
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/534985b0-b068-565c-961a-4a31823d3512"
-					(reference "#PWR0118_1")
-					(unit 1)
-				)
-				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/8757e91f-243c-540e-a012-5ca0d5c6742c"
-					(reference "#PWR0118_2")
-					(unit 1)
-				)
 				(path "/c9a2cbd8-74f6-5a13-98eb-cd3fc3913949/66a2d208-7b05-55ec-bbdd-ad48a44405b0"
 					(reference "#PWR0118_3")
 					(unit 1)

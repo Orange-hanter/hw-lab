@@ -1,13 +1,15 @@
 # power-dist
 
 Модуль распределения питания: вход 9–30 В + аккумулятор 4S, общая шина VSYS,
-4 защищённых выхода с измерением тока и напряжения, управление и диагностика по RS-485 (Modbus RTU).
+2 регулируемых выхода 3.3–24 В (buck-boost) и 2 выхода VSYS на eFuse, измерение тока и напряжения
+каждого канала, управление и диагностика по CAN FD.
 
 | Поле | Значение |
 |---|---|
 | Ревизия | A (схема, без трассировки) |
-| Статус | черновик схемы: ERC 0 ошибок, BOM — 16 позиций ждут сверки (`hw bom`) |
+| Статус | черновик схемы: ERC 0 ошибок, BOM — позиции `TODO`/`unverified` ждут выбора и сверки (`hw bom`) |
 | Генератор | `gen_schematic.py` (kisch) — `.kicad_sch` руками не править |
+| Зависимые платы | `power-dist-lv` импортирует отсюда `build_input`, `build_battery`, `build_mcu`: после их правки перегенерировать и проверить обе платы |
 
 ```mermaid
 flowchart LR
@@ -15,9 +17,11 @@ flowchart LR
   BAT[АКБ 4S] --> F2[F 10A + TVS] --> SH[шунт 5 мОм<br/>INA228] --> EF5[TPS26630 + Q blocking<br/>UV 10.1 V, 6 A]
   EF0 --> VSYS((VSYS))
   EF5 --> VSYS
-  VSYS --> CH1[OUT1 eFuse 2 A] & CH2[OUT2] & CH3[OUT3] & CH4[OUT4]
+  VSYS --> BB1[OUT1 LM5176 buck-boost<br/>3.3-24 V, 2 A, INA228] & BB2[OUT2 то же]
+  VSYS --> CH3[OUT3 eFuse 2 A] & CH4[OUT4 eFuse 2 A]
   VSYS --> BUCK[LMR36510 3V3] --> MCU[STM32G0B1]
-  MCU <--> RS485[THVD1450 RS-485]
+  MCU -- DAC VSET, EN --> BB1 & BB2
+  MCU <--> CAN[TCAN337G CAN FD]
   EF0 -- VIN_PG --> PRI[VIN priority:<br/>батарея off]
   PRI --> EF5
   VIN -.-> CHG[порт зарядного модуля] -.-> BAT
@@ -29,7 +33,7 @@ flowchart LR
 | `docs/architecture.md` | решения и почему, режимы работы, риски |
 | `docs/calculations.md` | расчёт всех номиналов со ссылками на datasheet |
 | `docs/pinmap.md` | распиновка MCU |
-| `docs/modbus-map.md` | регистры диагностики и управления |
+| `docs/can-map.md` | сообщения CAN: телеметрия и команды |
 | `docs/erc-waivers.md` | принятые предупреждения ERC |
 | `docs/open-questions.md` | что решить до трассировки |
 

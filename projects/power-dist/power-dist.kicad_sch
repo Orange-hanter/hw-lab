@@ -7,8 +7,8 @@
 	(title_block
 		(title "${BOARD} rev ${REV}: 4-channel power distribution with battery backup")
 		(company "hw-lab")
-		(comment 1 "VIN 9-30 V + 4S battery -> VSYS -> 4 x eFuse outputs")
-		(comment 2 "Monitoring/control over RS-485 Modbus RTU")
+		(comment 1 "VIN 9-30 V + 4S LiFePO4 -> VSYS -> 2 x buck-boost 3.3-24 V + 2 x eFuse")
+		(comment 2 "Monitoring/control over CAN FD")
 	)
 	(lib_symbols
 	)
@@ -34,6 +34,26 @@
 	)
 	(wire
 		(pts
+			(xy 39.37 115.57) (xy 31.75 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "025c62f3-a4d2-5bb6-9c20-9529a4dab324")
+	)
+	(wire
+		(pts
+			(xy 39.37 120.65) (xy 31.75 120.65)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6e55760e-0ab8-58d3-b8e0-728281ef6b1b")
+	)
+	(wire
+		(pts
 			(xy 77.47 105.41) (xy 85.09 105.41)
 		)
 		(stroke
@@ -41,16 +61,6 @@
 			(type default)
 		)
 		(uuid "2001de0a-e444-53be-882e-ee64b84f6582")
-	)
-	(wire
-		(pts
-			(xy 77.47 110.49) (xy 85.09 110.49)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6ed32f78-25bc-5c7d-9366-5d9a0ba663ad")
 	)
 	(wire
 		(pts
@@ -74,6 +84,26 @@
 	)
 	(wire
 		(pts
+			(xy 110.49 115.57) (xy 102.87 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f73bb645-fa88-556f-9065-afca10ab292c")
+	)
+	(wire
+		(pts
+			(xy 110.49 120.65) (xy 102.87 120.65)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f1ebdd92-3dda-53f1-84c4-04222ac0f6aa")
+	)
+	(wire
+		(pts
 			(xy 148.59 105.41) (xy 156.21 105.41)
 		)
 		(stroke
@@ -81,16 +111,6 @@
 			(type default)
 		)
 		(uuid "d2c6c4ec-2436-5e79-9afd-18337a027c91")
-	)
-	(wire
-		(pts
-			(xy 148.59 110.49) (xy 156.21 110.49)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "91ab055f-d0c9-5628-b34d-86d7d4417ecb")
 	)
 	(wire
 		(pts
@@ -172,7 +192,7 @@
 		)
 		(uuid "89ac2cc5-31d1-509c-ab65-a50fe651673e")
 	)
-	(global_label "CH1_SHDN"
+	(global_label "CH1_EN"
 		(shape input)
 		(at 31.75 105.41 180)
 		(fields_autoplaced yes)
@@ -182,7 +202,7 @@
 			)
 			(justify right)
 		)
-		(uuid "3e404d58-1da2-548d-965b-8764cd86184f")
+		(uuid "621b561a-bc57-5345-a913-eb3cb91d7f6f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 31.75 105.41 0)
 			(effects
@@ -193,7 +213,7 @@
 			)
 		)
 	)
-	(global_label "CH1_FLT"
+	(global_label "CH1_PG"
 		(shape output)
 		(at 31.75 110.49 180)
 		(fields_autoplaced yes)
@@ -203,7 +223,7 @@
 			)
 			(justify right)
 		)
-		(uuid "3a6b2c33-28e2-5912-9730-d18bcf6ddbcf")
+		(uuid "04e547d2-cc9b-5b17-96e1-3b3d995db3d8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 31.75 110.49 0)
 			(effects
@@ -214,19 +234,40 @@
 			)
 		)
 	)
-	(global_label "CH1_IMON"
-		(shape output)
-		(at 85.09 105.41 0)
+	(global_label "CH1_VSET"
+		(shape input)
+		(at 31.75 115.57 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
-		(uuid "369f23e1-303e-576b-87e7-7c356f808b69")
+		(uuid "aff4e870-b5ff-5b0b-8177-5421972a37d0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 85.09 105.41 0)
+			(at 31.75 115.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "I2C_SDA"
+		(shape bidirectional)
+		(at 31.75 120.65 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4fa8e603-5fcf-549f-923f-8af9ce20063a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 31.75 120.65 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -237,7 +278,7 @@
 	)
 	(global_label "CH1_VSNS"
 		(shape output)
-		(at 85.09 110.49 0)
+		(at 85.09 105.41 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -245,9 +286,9 @@
 			)
 			(justify left)
 		)
-		(uuid "bd864149-be65-50f3-a9b0-b8e5f534f756")
+		(uuid "060f0acb-1292-5b41-b3ce-057a8e2c8f16")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 85.09 110.49 0)
+			(at 85.09 105.41 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -256,7 +297,7 @@
 			)
 		)
 	)
-	(global_label "CH2_SHDN"
+	(global_label "CH2_EN"
 		(shape input)
 		(at 102.87 105.41 180)
 		(fields_autoplaced yes)
@@ -266,7 +307,7 @@
 			)
 			(justify right)
 		)
-		(uuid "72eba1a0-2ffe-5015-a6f3-3e0113361879")
+		(uuid "4d4cefdf-975f-5eed-ac21-b9965c90e451")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 102.87 105.41 0)
 			(effects
@@ -277,7 +318,7 @@
 			)
 		)
 	)
-	(global_label "CH2_FLT"
+	(global_label "CH2_PG"
 		(shape output)
 		(at 102.87 110.49 180)
 		(fields_autoplaced yes)
@@ -287,7 +328,7 @@
 			)
 			(justify right)
 		)
-		(uuid "b8277539-43d9-5188-9e34-6f868846d3fe")
+		(uuid "154d61cc-347a-5e3b-8df4-006ac2ff9929")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 102.87 110.49 0)
 			(effects
@@ -298,19 +339,40 @@
 			)
 		)
 	)
-	(global_label "CH2_IMON"
-		(shape output)
-		(at 156.21 105.41 0)
+	(global_label "CH2_VSET"
+		(shape input)
+		(at 102.87 115.57 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
-		(uuid "299ba3be-13fe-5e37-96bc-dc5257850343")
+		(uuid "d0d2656a-8afb-5a1c-93e8-6600a93741b0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 156.21 105.41 0)
+			(at 102.87 115.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "I2C_SCL"
+		(shape bidirectional)
+		(at 102.87 120.65 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a614d5c0-6520-5b3d-9bf9-b6a9c273902a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 102.87 120.65 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -321,7 +383,7 @@
 	)
 	(global_label "CH2_VSNS"
 		(shape output)
-		(at 156.21 110.49 0)
+		(at 156.21 105.41 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -329,9 +391,9 @@
 			)
 			(justify left)
 		)
-		(uuid "5333f464-4822-5c66-8ea0-0fe660a401f6")
+		(uuid "074f2538-4e3c-5caf-95a6-5fc3d2fa6372")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 156.21 110.49 0)
+			(at 156.21 105.41 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -508,7 +570,7 @@
 			)
 		)
 	)
-	(text "Repeated sheet out_channel: refs R1xx..R4xx = OUT1..OUT4."
+	(text "Repeated sheets: reg_channel OUT1/OUT2 -> refs x1xx/x2xx, out_channel OUT3/OUT4 -> refs x3xx/x4xx."
 		(exclude_from_sim no)
 		(at 30 150 0)
 		(effects
@@ -517,7 +579,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "958894e8-ac13-50f7-b528-f22a732c0b44")
+		(uuid "ac8ab13b-a9b6-5a72-9ddc-363376a760b7")
 	)
 	(sheet
 		(at 30.48 30.48)
@@ -666,7 +728,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "out_channel.kicad_sch"
+		(property "Sheetfile" "reg_channel.kicad_sch"
 			(at 39.37 127.1531 0)
 			(effects
 				(font
@@ -675,7 +737,7 @@
 				(justify left top)
 			)
 		)
-		(pin "SHDN" input
+		(pin "EN" input
 			(at 39.37 105.41 180)
 			(effects
 				(font
@@ -683,9 +745,9 @@
 				)
 				(justify right)
 			)
-			(uuid "9f2446f8-a7df-579c-b0f5-59fa0137c30e")
+			(uuid "3c4460db-fbfb-56f9-ba3a-0bd5184d5824")
 		)
-		(pin "FLT" output
+		(pin "PG" output
 			(at 39.37 110.49 180)
 			(effects
 				(font
@@ -693,20 +755,30 @@
 				)
 				(justify right)
 			)
-			(uuid "618fc7ff-3a40-5305-9d9c-171d1dadb961")
+			(uuid "c87acad0-2e73-5cc9-a7b6-cc32a8db14e3")
 		)
-		(pin "IMON" output
-			(at 77.47 105.41 0)
+		(pin "VSET" input
+			(at 39.37 115.57 180)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
-			(uuid "875658cf-1876-52ea-811e-8fde3a48a354")
+			(uuid "139b09fc-173c-5608-8cd6-0778ae07dc61")
+		)
+		(pin "ADDR" input
+			(at 39.37 120.65 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "1bc85e91-3e19-53c5-af0e-b8758e10e182")
 		)
 		(pin "VSNS" output
-			(at 77.47 110.49 0)
+			(at 77.47 105.41 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -747,7 +819,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "out_channel.kicad_sch"
+		(property "Sheetfile" "reg_channel.kicad_sch"
 			(at 110.49 127.1531 0)
 			(effects
 				(font
@@ -756,7 +828,7 @@
 				(justify left top)
 			)
 		)
-		(pin "SHDN" input
+		(pin "EN" input
 			(at 110.49 105.41 180)
 			(effects
 				(font
@@ -764,9 +836,9 @@
 				)
 				(justify right)
 			)
-			(uuid "5c58c1cd-d736-5fa6-a2bd-1e523713e0a8")
+			(uuid "cd448014-947e-5127-b96e-6719d45ee1d9")
 		)
-		(pin "FLT" output
+		(pin "PG" output
 			(at 110.49 110.49 180)
 			(effects
 				(font
@@ -774,20 +846,30 @@
 				)
 				(justify right)
 			)
-			(uuid "90fdf25d-ea0a-58f2-969b-fbef0eea010b")
+			(uuid "d09b1d55-3f9a-5e19-853b-4a545a542636")
 		)
-		(pin "IMON" output
-			(at 148.59 105.41 0)
+		(pin "VSET" input
+			(at 110.49 115.57 180)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
-			(uuid "7a6684ea-1286-562a-91e1-7cc2173a1cf4")
+			(uuid "2afe1f02-c002-5017-821c-e2b41e75cb69")
+		)
+		(pin "ADDR" input
+			(at 110.49 120.65 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "944371a8-55a2-52c1-b71b-c0f7fb52a071")
 		)
 		(pin "VSNS" output
-			(at 148.59 110.49 0)
+			(at 148.59 105.41 0)
 			(effects
 				(font
 					(size 1.27 1.27)
