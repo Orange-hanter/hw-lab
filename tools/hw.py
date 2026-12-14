@@ -11,7 +11,10 @@ Commands (PROJECT is a name under projects/ or a path to a project dir):
   drc PROJECT         PCB DRC with schematic parity
   bom PROJECT         export BOM and check every part against lib/parts.csv
   check PROJECT       erc + drc + bom; nonzero exit if anything is red
-  export PROJECT      fab package: PDF, netlist, BOM, gerbers+drill zip, pos, STEP
+  pcb PROJECT         regenerate the board: gen_pcb.py with KiCad's python
+  route PROJECT       Freerouting autoroute of the board (tools/kipcb/route.py)
+  export PROJECT      fab package: PDF, netlist, BOM, gerbers+drill zip, pos, STEP,
+                      JLC/PCBWay assembly BOM + CPL
   ai-pack PROJECT     build/ai-pack.md for AI review
   list                projects and their status files
 
@@ -279,6 +282,7 @@ def cmd_export(a) -> int:
         if not a.no_step:
             run_cli("pcb", "export", "step", "--subst-models", "--force",
                     "-o", str(out / f"{p.name}.step"), str(p.pcb))
+        jlc_files(p, out)
         z = out / f"{p.name}-rev{p.rev}-gerbers.zip"
         with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
             for f in sorted(gerb.iterdir()):
@@ -287,6 +291,66 @@ def cmd_export(a) -> int:
     for f in sorted(out.iterdir()):
         print(f"  {f.name}")
     return 0
+
+
+def jlc_files(p: Project, out: Path) -> None:
+    """JLCPCB/PCBWay assembly files: BOM (Comment, Designator, Footprint, LCSC Part #)
+    and CPL (Designator, Mid X, Mid Y, Layer, Rotation). Rotation is KiCad's; the fab
+    preview must be checked for parts whose reel orientation differs."""
+    parts = load_parts()
+    rows = export_bom(p)
+    no_lcsc = []
+    with (out / f"{p.name}-bom-jlc.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+        for r in rows:
+            refs = r["Refs"]
+            if r.get("DNP", "").strip() or refs.startswith("#") or re.match(r"^(H|FID|TP|MH|JP)\d", refs):
+                continue
+            mpn = r.get("MPN", "").strip()
+            lcsc = r.get("LCSC", "").strip() or parts.get(mpn, {}).get("lcsc", "").strip()
+            if not lcsc or lcsc.upper().startswith("TODO"):
+                lcsc = ""
+                no_lcsc.append(refs)
+            w.writerow([mpn or r["Value"], refs.replace(" ", ","), r["Footprint"].split(":")[-1], lcsc])
+    pos = out / f"{p.name}-pos.csv"
+    with pos.open(newline="") as f, (out / f"{p.name}-cpl-jlc.csv").open("w", newline="") as g:
+        w = csv.writer(g)
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        for r in csv.DictReader(f):
+            if re.match(r"^(H|FID|TP|MH|JP)\d", r["Ref"]):
+                continue
+            w.writerow([r["Ref"], f"{float(r['PosX']):.3f}mm", f"{float(r['PosY']):.3f}mm",
+                        "Top" if r["Side"] == "top" else "Bottom", f"{float(r['Rot']):.0f}"])
+    if no_lcsc:
+        print(f"JLC BOM: {len(no_lcsc)} line(s) without LCSC code (fab picks or you fill in):")
+        for x in no_lcsc:
+            print(f"  {x}")
+
+
+def kicad_python() -> str:
+    exe = os.environ.get("KICAD_PYTHON")
+    mac = "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3"
+    if not exe and Path(mac).exists():
+        exe = mac
+    if not exe:
+        sys.exit("KiCad python not found: set KICAD_PYTHON")
+    return exe
+
+
+def cmd_pcb(a) -> int:
+    p = Project(a.project)
+    gen = p.dir / "gen_pcb.py"
+    if not gen.exists():
+        sys.exit(f"{gen} not found")
+    return subprocess.run([kicad_python(), str(gen)], cwd=p.dir).returncode
+
+
+def cmd_route(a) -> int:
+    p = Project(a.project)
+    return subprocess.run([kicad_python(), str(ROOT / "tools" / "kipcb" / "route.py"), str(p.pcb),
+                           "--passes", str(a.passes)] + (["--import-only"] if a.import_only else [])
+                          ).returncode
 
 
 # ---------------------------------------------------------------- ai-pack
@@ -391,6 +455,10 @@ def main() -> int:
     s = sub.add_parser("export"); s.add_argument("project")
     s.add_argument("--no-step", action="store_true"); s.set_defaults(fn=cmd_export)
     s = sub.add_parser("list"); s.set_defaults(fn=cmd_list)
+    s = sub.add_parser("pcb"); s.add_argument("project"); s.set_defaults(fn=cmd_pcb)
+    s = sub.add_parser("route"); s.add_argument("project")
+    s.add_argument("--passes", type=int, default=10)
+    s.add_argument("--import-only", action="store_true"); s.set_defaults(fn=cmd_route)
     a = ap.parse_args()
     return a.fn(a)
 

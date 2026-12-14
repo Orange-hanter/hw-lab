@@ -1001,200 +1001,6 @@
 			(embedded_fonts no)
 		)
 		(symbol
-			"Device:Polyfuse"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property
-				"Reference"
-				"F"
-				(at -2.54 0 90)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property
-				"Value"
-				"Polyfuse"
-				(at 2.54 0 90)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property
-				"Footprint"
-				""
-				(at 1.27 -5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property
-				"Datasheet"
-				""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property
-				"Description"
-				"Resettable fuse, polymeric positive temperature coefficient"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property
-				"ki_keywords"
-				"resettable fuse PTC PPTC polyfuse polyswitch"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property
-				"ki_fp_filters"
-				"*polyfuse* *PTC*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol
-				"Polyfuse_0_1"
-				(polyline
-					(pts
-						(xy -1.524 2.54)
-						(xy -1.524 1.524)
-						(xy 1.524 -1.524)
-						(xy 1.524 -2.54)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -0.762 2.54)
-					(end 0.762 -2.54)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 2.54)
-						(xy 0 -2.54)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol
-				"Polyfuse_1_1"
-				(pin
-					passive
-					line
-					(at 0 3.81 270)
-					(length 1.27)
-					(name
-						""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number
-						"1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin
-					passive
-					line
-					(at 0 -3.81 90)
-					(length 1.27)
-					(name
-						""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number
-						"2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol
 			"Device:R"
 			(pin_numbers
 				(hide yes)
@@ -5639,7 +5445,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "TODO-5A-NANO2-451"
+		(property "MPN" "0451005.MRL"
 			(at 45.72 35.56 90)
 			(effects
 				(font
@@ -5648,7 +5454,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "TODO verify"
+		(property "Manufacturer" "Littelfuse"
 			(at 45.72 35.56 90)
 			(effects
 				(font
@@ -5715,7 +5521,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "SMBJ20CA"
+		(property "MPN" "SMBJ20CA-TR"
 			(at 66.04 60.96 90)
 			(effects
 				(font
@@ -5724,7 +5530,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "Littelfuse"
+		(property "Manufacturer" "STMicroelectronics"
 			(at 66.04 60.96 90)
 			(effects
 				(font
@@ -5846,7 +5652,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "TODO-5mR-2512"
+		(property "MPN" "PA2512FKM7W0R005E"
 			(at 91.44 35.56 90)
 			(effects
 				(font
@@ -5855,7 +5661,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "TODO verify"
+		(property "Manufacturer" "Yageo"
 			(at 91.44 35.56 90)
 			(effects
 				(font
@@ -6660,7 +6466,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BSS138"
+		(property "MPN" "BSS138LT1G"
 			(at 167.64 76.2 0)
 			(effects
 				(font
@@ -8295,7 +8101,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BSS138"
+		(property "MPN" "BSS138LT1G"
 			(at 355.6 50.8 0)
 			(effects
 				(font
@@ -8542,7 +8348,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BSS138"
+		(property "MPN" "BSS138LT1G"
 			(at 355.6 91.44 0)
 			(effects
 				(font
@@ -8747,16 +8553,16 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:Polyfuse")
+		(lib_id "Device:Fuse")
 		(at 381 132.08 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "c06dabc9-2aca-598a-8f93-5ef6533e761b")
+		(uuid "718ce233-f84a-50ad-9d0d-e0f7602a6b31")
 		(property "Reference" "F602"
-			(at 381 134.62 0)
+			(at 381 130.048 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8764,15 +8570,15 @@
 			)
 		)
 		(property "Value" "3A"
-			(at 381 129.54 0)
+			(at 381 133.985 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "Fuse:Fuse_1812_4532Metric"
-			(at 386.08 130.81 90)
+		(property "Footprint" "Fuse:Fuse_Littelfuse-NANO2-451_453"
+			(at 381 133.858 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8789,7 +8595,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "TODO-PTC-3A-33V-1812"
+		(property "MPN" "0451003.MRL"
 			(at 381 132.08 90)
 			(effects
 				(font
@@ -8798,7 +8604,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "TODO verify"
+		(property "Manufacturer" "Littelfuse"
 			(at 381 132.08 90)
 			(effects
 				(font

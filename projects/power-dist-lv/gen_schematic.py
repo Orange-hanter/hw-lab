@@ -48,9 +48,13 @@ EFUSE_LV = "Power_Management:TPS2596xx"
 N_CH = 4
 
 # Input/battery path for ~3.1 A worst case (calculations.md, "Входной путь"):
-# ILIM = 18 / 4.53k = 3.97 A, 5 A fuse in a NANO2 body, one 470 uF bulk cap.
-PATH_4A = {"fuse": ("5A", "TODO-5A-NANO2-451", "Fuse:Fuse_Littelfuse-NANO2-451_453"),
-           "r_ilim": "4.53k 1%", "bulk": 1, "note": "ILIM 4 A"}
+# ILIM = 18 / 4.53k = 3.97 A, 5 A fuse in a NANO2 body, 440 uF bulk.
+# Bulk: 2 x 220 uF 50 V in 10 x 10.2 (470 uF / 50 V exists only as 16 x 16.5 mm V-chip).
+PATH_4A = {"fuse": ("5A", "0451005.MRL", "Fuse:Fuse_Littelfuse-NANO2-451_453"),
+           "r_ilim": "4.53k 1%",
+           "bulk": [("C521", "220u 50V", "EEE-FK1H221P", "Capacitor_SMD:CP_Elec_10x10"),
+                    ("C523", "220u 50V", "EEE-FK1H221P", "Capacitor_SMD:CP_Elec_10x10")],
+           "note": "ILIM 4 A"}
 JST_XH2 = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
 
 # STM32G0B1CBT6 LQFP48. Port/AF per pin: docs/pinmap.md.
@@ -93,7 +97,7 @@ def build_lv_channel() -> Sheet:
     b.C("C104", "100n", (g(46), g(24)), "_boot", "_sw", axis="h")
     # Peak IL = 1.2 A (eFuse limit) + 1.04 A / 2 ripple (30 V -> 5 V) = 1.72 A
     b.two("Device:L", "L101", "10u", (g(56), g(36)), "_sw", "_vbuck", L_BUCK, axis="h",
-          fields=mpn("TODO-10uH-Isat2.5A-6045", "TODO verify"))
+          fields=mpn("SRN6045TA-100M", "Bourns"))
     for i, x in enumerate((66, 72, 78, 84)):
         b.C(f"C10{5 + i}", "22u 10V", (g(x), g(46)), "_vbuck", "GND", fp=C1206)
     # SW is an "output" pin in the symbol, so the buck output needs a flag for ERC
@@ -105,18 +109,18 @@ def build_lv_channel() -> Sheet:
     b.R("R102", "43.2k 1%", (g(94), g(46)), "_fb", "GND")
     b.R("R103", "59k 1%", (g(102), g(46)), "_fb", "_fbsw")
     b.ic(QSIG, "Q101", "BSS138", (g(100), g(60)),
-         {"3": "_fbsw", "1": "^SEL5", "2": "GND"}, fields=mpn("BSS138", "onsemi"),
+         {"3": "_fbsw", "1": "^SEL5", "2": "GND"}, fields=mpn("BSS138LT1G", "onsemi"),
          length=2.54)
     b.R("R104", "100k", (g(86), g(64)), "^SEL5", "GND")
     # OVCSEL (TPS2596 DS 7.5): GND -> 3.83 V clamp, 400k -> 5.69 V. Q102 shorts it
     # while SEL5 is low; Q103 inverts SEL5. 3V3 present, MCU in reset -> 3.8 V clamp.
     b.R("R105", "402k 1%", (g(74), g(78)), "_ovc", "GND")
     b.ic(QSIG, "Q102", "BSS138", (g(64), g(80)),
-         {"3": "_ovc", "1": "_ovsn", "2": "GND"}, fields=mpn("BSS138", "onsemi"),
+         {"3": "_ovc", "1": "_ovsn", "2": "GND"}, fields=mpn("BSS138LT1G", "onsemi"),
          length=2.54)
     b.R("R106", "100k", (g(52), g(70)), "+3V3", "_ovsn")
     b.ic(QSIG, "Q103", "BSS138", (g(48), g(86)),
-         {"3": "_ovsn", "1": "^SEL5", "2": "GND"}, fields=mpn("BSS138", "onsemi"),
+         {"3": "_ovsn", "1": "^SEL5", "2": "GND"}, fields=mpn("BSS138LT1G", "onsemi"),
          length=2.54)
 
     # ---- eFuse: TPS259621 (OV clamp, auto-retry). Pins: TPS2596 DS 6.
@@ -149,9 +153,9 @@ def build_lv_channel() -> Sheet:
     b.C("C114", "10n", (g(128), g(90)), "^VSNS", "GND")
     b.R("R113", "1.5k", (g(134), g(78)), "_vout", "_led", fp=R0805)
     b.two("Device:LED", "D101", "GREEN", (g(134), g(90)), "GND", "_led", LED0603,
-          fields=mpn("KT-0603G", "Hubei KENTO"))
+          fields=mpn("KT-0603YG", "Hubei KENTO"))
     b.ic("Connector_Generic:Conn_01x02", "J101", "OUT", (g(154), g(80)),
-         {"1": "_vout", "2": "GND"}, fp=JST_XH2, fields=mpn("B2B-XH-A", "JST"),
+         {"1": "_vout", "2": "GND"}, fp=JST_XH2, fields=mpn("B2B-XH-A(LF)(SN)", "JST"),
          length=5.08)
     return s
 

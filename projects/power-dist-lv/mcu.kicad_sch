@@ -11311,7 +11311,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "TODO-8MHz-3225-CL8"
+		(property "MPN" "ECS-80-8-33Q-ADS"
 			(at 177.8 116.84 0)
 			(effects
 				(font
@@ -11320,7 +11320,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "TODO verify"
+		(property "Manufacturer" "ECS Inc"
 			(at 177.8 116.84 0)
 			(effects
 				(font
@@ -11787,7 +11787,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "KT-0603G"
+		(property "MPN" "KT-0603YG"
 			(at 330.2 182.88 90)
 			(effects
 				(font
@@ -12220,7 +12220,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "TODO-HDR-1x05-2.54"
+		(property "MPN" "61300511121"
 			(at 381 223.52 0)
 			(effects
 				(font
@@ -12229,7 +12229,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "TODO verify"
+		(property "Manufacturer" "Wurth Elektronik"
 			(at 381 223.52 0)
 			(effects
 				(font

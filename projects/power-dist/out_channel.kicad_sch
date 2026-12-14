@@ -5299,7 +5299,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "KT-0603G"
+		(property "MPN" "KT-0603YG"
 			(at 269.24 86.36 90)
 			(effects
 				(font

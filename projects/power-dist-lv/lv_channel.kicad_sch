@@ -4955,7 +4955,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "TODO-10uH-Isat2.5A-6045"
+		(property "MPN" "SRN6045TA-100M"
 			(at 142.24 91.44 90)
 			(effects
 				(font
@@ -4964,7 +4964,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "TODO verify"
+		(property "Manufacturer" "Bourns"
 			(at 142.24 91.44 90)
 			(effects
 				(font
@@ -5935,7 +5935,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BSS138"
+		(property "MPN" "BSS138LT1G"
 			(at 254 152.4 0)
 			(effects
 				(font
@@ -6367,7 +6367,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BSS138"
+		(property "MPN" "BSS138LT1G"
 			(at 162.56 203.2 0)
 			(effects
 				(font
@@ -6662,7 +6662,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BSS138"
+		(property "MPN" "BSS138LT1G"
 			(at 121.92 218.44 0)
 			(effects
 				(font
@@ -8798,7 +8798,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "KT-0603G"
+		(property "MPN" "KT-0603YG"
 			(at 340.36 228.6 90)
 			(effects
 				(font
@@ -8953,7 +8953,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "B2B-XH-A"
+		(property "MPN" "B2B-XH-A(LF)(SN)"
 			(at 391.16 203.2 0)
 			(effects
 				(font

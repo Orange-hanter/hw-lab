@@ -5592,7 +5592,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BSS138"
+		(property "MPN" "BSS138LT1G"
 			(at 101.6 76.2 0)
 			(effects
 				(font

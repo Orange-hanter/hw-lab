@@ -49,6 +49,7 @@ D_SMC = "Diode_SMD:D_SMC"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FUSE2920 = "Fuse:Fuse_2920_7451Metric"
 FUSE1812 = "Fuse:Fuse_1812_4532Metric"
+FUSE_NANO2 = "Fuse:Fuse_Littelfuse-NANO2-451_453"
 TB2 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
 TB3 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal"
 TB4 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal"
@@ -186,12 +187,14 @@ def blocking_fets(b: B, qref: str, q2ref: str, at, efuse_ref: str, supply: str, 
          {"1": supply, "2": supply, "3": supply, "4": bg, "5": inner},
          fields=mpn("CSD19537Q3", "Texas Instruments"), length=2.54)
     b.ic(QSIG, q2ref, "BSS138", (x, y + g(10)),
-         {"3": bg, "1": drv, "2": supply}, fields=mpn("BSS138", "onsemi"), length=2.54)
+         {"3": bg, "1": drv, "2": supply}, fields=mpn("BSS138LT1G", "onsemi"), length=2.54)
 
 
 # ------------------------------------------------------------------ sheets
 # Input/battery path sizing. power-dist-lv passes a smaller one (its loads need ~3 A).
-PATH_6A = {"fuse": ("10A", "TODO-10A-2920", FUSE2920), "r_ilim": "3k 1%", "bulk": 2,
+PATH_6A = {"fuse": ("10A", "TODO-10A-2920", FUSE2920), "r_ilim": "3k 1%",
+           "bulk": [("C521", "470u 50V", "TODO-470u-50V-10x10.5", CP10),
+                    ("C523", "470u 50V", "TODO-470u-50V-10x10.5", CP10)],
            "note": "ILIM 6 A"}
 
 
@@ -206,7 +209,7 @@ def build_input(path: dict = PATH_6A) -> Sheet:
          fields=mpn("1715721", "Phoenix Contact"), length=5.08, mirror="y")
     fv, fmpn, ffp = path["fuse"]
     b.two("Device:Fuse", "F501", fv, (g(18), g(14)), "_vin_raw", "VIN_SYS", ffp,
-          axis="h", fields=mpn(fmpn, "TODO verify"))
+          axis="h", fields=mpn(fmpn, "TODO verify" if fmpn.startswith("TODO") else "Littelfuse"))
     # DS 9.2.2.6: SMC TVS, bidirectional (survives reverse polarity)
     b.two("Device:D_TVS", "D501", "SMCJ36CA", (g(26), g(24)), "VIN_SYS", "GND", D_SMC,
           fields=mpn("SMCJ36CA", "Littelfuse"))
@@ -232,11 +235,10 @@ def build_input(path: dict = PATH_6A) -> Sheet:
     b.R("R524", "10k 1%", (g(134), g(26)), "VIN_SNS", "GND")
     b.C("C520", "100p", (g(140), g(26)), "VIN_SNS", "GND")
     # VSYS bulk: holds the bus during VIN->battery switchover (calculations.md)
-    b.two("Device:C_Polarized", "C521", "470u 50V", (g(148), g(24)), "VSYS", "GND", CP10,
-          fields=mpn("TODO-470u-50V-10x10.5", "TODO verify"))
-    if path["bulk"] > 1:
-        b.two("Device:C_Polarized", "C523", "470u 50V", (g(164), g(24)), "VSYS", "GND", CP10,
-              fields=mpn("TODO-470u-50V-10x10.5", "TODO verify"))
+    for (cref, cval, cmpn, cfp), x in zip(path["bulk"], (148, 164)):
+        mfr = "TODO verify" if cmpn.startswith("TODO") else "Panasonic"
+        b.two("Device:C_Polarized", cref, cval, (g(x), g(24)), "VSYS", "GND", cfp,
+              fields=mpn(cmpn, mfr))
     b.C("C522", "4.7u 50V", (g(156), g(24)), "VSYS", "GND", fp=C1206)
     b.flag("_vin_raw", (g(8), g(8)))
     b.flag("VIN_SYS", (g(18), g(32)))
@@ -256,12 +258,12 @@ def build_battery(path: dict = PATH_6A) -> Sheet:
          fields=mpn("1715721", "Phoenix Contact"), length=5.08, mirror="y")
     fv, fmpn, ffp = path["fuse"]
     b.two("Device:Fuse", "F601", fv, (g(18), g(14)), "_bat_raw", "_bat_f", ffp,
-          axis="h", fields=mpn(fmpn, "TODO verify"))
+          axis="h", fields=mpn(fmpn, "TODO verify" if fmpn.startswith("TODO") else "Littelfuse"))
     b.two("Device:D_TVS", "D601", "SMBJ20CA", (g(26), g(24)), "_bat_f", "GND", D_SMB,
-          fields=mpn("SMBJ20CA", "Littelfuse"))
+          fields=mpn("SMBJ20CA-TR", "STMicroelectronics"))
     # Shunt: discharge flows _bat_f -> VBAT (positive), charge VBAT -> _bat_f (negative)
     b.two("Device:R", "R610", "5m 1% 2W", (g(36), g(14)), "_bat_f", "VBAT", R2512, axis="h",
-          fields=mpn("TODO-5mR-2512", "TODO verify"))
+          fields=mpn("PA2512FKM7W0R005E", "Yageo"))
     # INA228: A1=A0=GND -> 0x40 (DS table 7-2); ADCRANGE=1 (+-40.96 mV) -> 8.2 A FS
     b.ic("Sensor_Energy:INA228", "U602", "INA228", (g(44), g(36)),
          {"10": "_bat_f", "9": "VBAT", "8": "VBAT", "6": "+3V3", "7": "GND",
@@ -283,17 +285,19 @@ def build_battery(path: dict = PATH_6A) -> Sheet:
     # battery path defaults ON when nothing pulls it down -- cold start from battery
     # works with no 3V3. Q603 pulls it low while VIN is good; Q604 lets the MCU cut it.
     b.ic(QSIG, "Q603", "BSS138", (g(140), g(20)),
-         {"3": "_bat_shdn", "1": "VIN_PG", "2": "GND"}, fields=mpn("BSS138", "onsemi"),
+         {"3": "_bat_shdn", "1": "VIN_PG", "2": "GND"}, fields=mpn("BSS138LT1G", "onsemi"),
          length=2.54)
     b.R("R620", "100k", (g(132), g(28)), "VIN_PG", "GND")
     b.ic(QSIG, "Q604", "BSS138", (g(140), g(36)),
-         {"3": "_bat_shdn", "1": "BAT_OFF", "2": "GND"}, fields=mpn("BSS138", "onsemi"),
+         {"3": "_bat_shdn", "1": "BAT_OFF", "2": "GND"}, fields=mpn("BSS138LT1G", "onsemi"),
          length=2.54)
     b.R("R621", "100k", (g(132), g(44)), "BAT_OFF", "GND")
 
     # Charger module port (rev A): external CC/CV charger fed from protected VIN.
-    b.two("Device:Polyfuse", "F602", "3A", (g(150), g(52)), "VIN_PROT", "_chg_in", FUSE1812,
-          axis="h", fields=mpn("TODO-PTC-3A-33V-1812", "TODO verify"))
+    # 3 A NANO2 fuse (Littelfuse 451: 125 V, 10 kA @ 75 VDC): no 3 A / >= 33 V PTC was
+    # found in a stock KiCad footprint; a blown fuse here only cuts the charger port.
+    b.two("Device:Fuse", "F602", "3A", (g(150), g(52)), "VIN_PROT", "_chg_in", FUSE_NANO2,
+          axis="h", fields=mpn("0451003.MRL", "Littelfuse"))
     b.ic("Connector_Generic:Conn_01x04", "J602", "CHARGER", (g(164), g(60)),
          {"1": "_chg_in", "2": "GND", "3": "VBAT", "4": "CHG_EN"}, fp=TB4,
          fields=mpn("1715747", "Phoenix Contact"), length=5.08)
@@ -321,7 +325,7 @@ def build_channel() -> Sheet:
     b.C("C120", "100p", (g(98), g(34)), "^VSNS", "GND")
     b.R("R123", "22k", (g(106), g(22)), "_vout", "_led", fp=R0805)
     b.two("Device:LED", "D102", "GREEN", (g(106), g(34)), "GND", "_led", LED0603,
-          fields=mpn("KT-0603G", "Hubei KENTO"))
+          fields=mpn("KT-0603YG", "Hubei KENTO"))
     b.ic("Connector_Generic:Conn_01x02", "J101", "OUT", (g(124), g(28)),
          {"1": "_vout", "2": "GND"}, fp=TB2, fields=mpn("1715721", "Phoenix Contact"),
          length=5.08)
@@ -429,7 +433,7 @@ def build_reg_channel() -> Sheet:
     b.C("C135", "100p", (g(150), g(42)), "^VSNS", "GND")
     b.R("R129", "22k", (g(156), g(30)), "_vout", "_led", fp=R0805)
     b.two("Device:LED", "D101", "GREEN", (g(156), g(42)), "GND", "_led", LED0603,
-          fields=mpn("KT-0603G", "Hubei KENTO"))
+          fields=mpn("KT-0603YG", "Hubei KENTO"))
     b.ic("Connector_Generic:Conn_01x02", "J101", "OUT", (g(160), g(80)),
          {"1": "_vout", "2": "GND"}, fp=TB2, fields=mpn("1715721", "Phoenix Contact"),
          length=5.08)
@@ -501,13 +505,13 @@ def build_mcu(pins: dict | None = None, reg_alert: bool = True) -> Sheet:
     # Load caps C = 2 x (CL - 3 pF stray) for a CL = 8 pF crystal.
     b.ic("Device:Crystal_GND24", "Y701", "8MHz", (g(70), g(46)),
          {"1": "_osc_in", "3": "_osc_out", "2": "GND", "4": "GND"}, fp=XTAL,
-         fields=mpn("TODO-8MHz-3225-CL8", "TODO verify"), length=2.54)
+         fields=mpn("ECS-80-8-33Q-ADS", "ECS Inc"), length=2.54)
     b.C("C716", "10p", (g(62), g(56)), "_osc_in", "GND")
     b.C("C717", "10p", (g(78), g(56)), "_osc_out", "GND")
     # LEDs (active high)
     b.R("R715", "1k", (g(130), g(62)), "_led_run", "_led_run_a")
     b.two("Device:LED", "D701", "GREEN", (g(130), g(72)), "GND", "_led_run_a", LED0603,
-          fields=mpn("KT-0603G", "Hubei KENTO"))
+          fields=mpn("KT-0603YG", "Hubei KENTO"))
     b.R("R716", "1k", (g(138), g(62)), "_led_flt", "_led_flt_a")
     b.two("Device:LED", "D702", "RED", (g(138), g(72)), "GND", "_led_flt_a", LED0603,
           fields=mpn("KT-0603R", "Hubei KENTO"))
@@ -516,7 +520,7 @@ def build_mcu(pins: dict | None = None, reg_alert: bool = True) -> Sheet:
     # SWD header: 3V3, SWDIO, SWCLK, NRST, GND
     b.ic("Connector_Generic:Conn_01x05", "J702", "SWD", (g(150), g(88)),
          {"1": "+3V3", "2": "_swdio", "3": "_swclk", "4": "_nrst", "5": "GND"}, fp=HDR5,
-         fields=mpn("TODO-HDR-1x05-2.54", "TODO verify"), length=5.08)
+         fields=mpn("61300511121", "Wurth Elektronik"), length=5.08)
 
     # ---- CAN FD: TCAN337G (3.3 V supply, 5 Mbps, FAULT + silent pins; DS table 4-1)
     b.ic("Interface_CAN_LIN:TCAN337G", "U703", "TCAN337G", (g(110), g(20)),
