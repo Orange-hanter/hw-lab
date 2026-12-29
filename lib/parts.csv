@@ -50,3 +50,5 @@ CL10B103KB8NNNC,Samsung,capacitor,10nF 50V X7R 0603,Capacitor_SMD:C_0603_1608Met
 3296W-1-103,BOCHEN,potentiometer,10k 25-turn trimmer,Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical,Device:R_Potentiometer_Trim,C118954,active,https://www.lcsc.com/datasheet/C118954.pdf,250 ppm/K
 KF301-5.0-2P,Cixi Kefa,connector,screw terminal 2P 5.0mm,TerminalBlock:TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm,Connector_Generic:Conn_01x02,C474881,active,https://www.lcsc.com/datasheet/C474881.pdf,"drawing: hole 1.2 mm, depth 7.6 mm (pin 4.0 from the back) - fits the MX126 outline"
 KF301-5.0-3P,Cixi Kefa,connector,screw terminal 3P 5.0mm,TerminalBlock:TerminalBlock_MaiXu_MX126-5.0-03P_1x03_P5.00mm,Connector_Generic:Conn_01x03,C474882,active,https://www.lcsc.com/datasheet/C474882.pdf,see KF301-5.0-2P
+RC1206FR-0747RL,Yageo,resistor,47R 1% 0.25W 1206,Resistor_SMD:R_1206_3216Metric,Device:R,C137268,active,https://www.lcsc.com/datasheet/C137268.pdf,
+SMAJ28A,GOODWORK,protection,TVS 28V unidirectional SMA,Diode_SMD:D_SMA,Device:D_Zener,C908775,active,https://www.lcsc.com/datasheet/C908775.pdf,VRWM 28V VBR 31.1V min VC 45.4V@8.8A 400W; pin 1 = K

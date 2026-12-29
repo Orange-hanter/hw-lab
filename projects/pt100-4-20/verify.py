@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Transfer function of the schematic as drawn: exported netlist + real values -> I_loop(T).
 
-    ../../hw ai-pack pt100-4-20 && python3 verify.py      # needs a fresh build/*.net
+    ../../hw ai-pack BOARD && python3 verify.py [BOARD_DIR]     # needs a fresh build/*.net
 
 Nodal analysis of the resistor network read from the netlist, with the XTR105 modelled by
 SBOS061D fig. 6-1: two 0.8 mA sources, VLIN = VIN+ + (1k/RG)*VIN, I = 4 mA + 40*VIN/RG.
@@ -29,8 +29,8 @@ def ohms(v):
     return float(m[1]) * (1000 if m[2] == "k" else 1)
 
 
-def load():
-    tree = parse_sexp((HERE / "build" / f"{HERE.name}.net").read_text())[0]
+def load(board: Path):
+    tree = parse_sexp((board / "build" / f"{board.name}.net").read_text())[0]
     val, dnp = {}, set()
     for c in find_all(find(tree, "components"), "comp"):
         ref = str(find(c, "ref")[1])
@@ -70,7 +70,11 @@ def loop_current(t, lead, val, dnp, pin):
     # three-wire sensor on J2: element between the leads 2 and (1, 3)
     res += [(pin[("J2", "2")], "top", lead), ("top", "bot", rtd(t)),
             (pin[("J2", "1")], "bot", lead), (pin[("J2", "3")], "bot", lead)]
-    nodes = sorted({n for r in res for n in r[:2]} - {u["ret"]})
+    live = {u["ret"]}                              # drop resistors outside the sensor network
+    while grown := {n for r in res if live & set(r[:2]) for n in r[:2]} - live:
+        live |= grown
+    res = [r for r in res if r[0] in live]
+    nodes = sorted(live - {u["ret"]})
     ix = {n: i for i, n in enumerate(nodes)}
     n = len(nodes)
     a, b = [[0.0] * (n + 1) for _ in range(n + 1)], [0.0] * (n + 1)
@@ -92,7 +96,7 @@ def loop_current(t, lead, val, dnp, pin):
 
 
 def main():
-    val, dnp, pin = load()
+    val, dnp, pin = load(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE)
     worst = 0.0
     for lead in (0.01, 5.0):
         err = [((loop_current(t, lead, val, dnp, pin) - 4e-3) / 16e-3 * (THI - TLO) + TLO - t, t)

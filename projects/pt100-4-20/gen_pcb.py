@@ -25,7 +25,7 @@ W, H = 54.0, 34.0
 BOARD = Rect(0, 0, W, H)
 
 
-def netclasses(pro: Path):
+def netclasses(pro: Path, loop: tuple = ()):
     d = json.loads(pro.read_text())
     ns = d["net_settings"]
     base = ns["classes"][0]
@@ -38,7 +38,7 @@ def netclasses(pro: Path):
                  line_style=0, priority=-1 if name == "Default" else i)
         ns["classes"].append(c)
     ns["netclass_patterns"] = [{"netclass": "Loop", "pattern": p}
-                               for p in ("/V+", "/IO", "/LOOP_*", "/Q1_E")]
+                               for p in ("/V+", "/IO", "/LOOP_*", "/Q1_E", *loop)]
     # copper in the sensor leads adds to RTD and RZ: 50 mOhm is 0.13 C
     ns["netclass_patterns"] += [{"netclass": "Sense", "pattern": p}
                                 for p in ("/RTD1", "/RTD2", "/RTD3")]

@@ -397,10 +397,28 @@ class Board:
             ol.Append(mm(self.ox + x), mm(self.oy + y))
         self.b.Add(k)
 
-    def hole(self, x: float, y: float, ref: str, lib_id="MountingHole:MountingHole_3.2mm_M3"):
+    def outline_circle(self, x: float, y: float, r: float, *, hole=False, edge: float = 0.55):
+        """Circular board edge (or a round cut-out) with a copper-free ring inside (outside) it."""
+        s = pcbnew.PCB_SHAPE(self.b)
+        s.SetShape(pcbnew.SHAPE_T_CIRCLE)
+        s.SetCenter(self.P(x, y))
+        s.SetEnd(self.P(x + r, y))
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetWidth(mm(0.1))
+        self.b.Add(s)
+        r0, r1 = (r, r + edge) if hole else (r - edge, r)
+        n = 36
+        for i in range(n):
+            a, c = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            self.keepout([(x + q * math.cos(t), y + q * math.sin(t))
+                          for q, t in ((r0, a), (r1, a), (r1, c), (r0, c))],
+                         f"edge_r{r:g}_{i}", fills=False)
+
+    def hole(self, x: float, y: float, ref: str, lib_id="MountingHole:MountingHole_3.2mm_M3",
+             value: str = "M3", clear: float = 3.6):
         fp = load_fp(lib_id)
         fp.SetReference(ref)
-        fp.SetValue("M3")
+        fp.SetValue(value)
         fp.SetBoardOnly(True)
         fp.SetExcludedFromBOM(True)
         fp.SetExcludedFromPosFiles(True)
@@ -409,8 +427,8 @@ class Board:
         self.fps[ref] = fp
         r = crtyd(fp)
         self.keepouts.append(Rect(r.x0 - self.ox, r.y0 - self.oy, r.x1 - self.ox, r.y1 - self.oy))
-        # copper keepout under the screw head (M3 washer 7 mm): no pour, track or via
-        self.keepout([(x + 3.6 * math.cos(2 * math.pi * i / 24), y + 3.6 * math.sin(2 * math.pi * i / 24))
+        # copper keepout under the screw head (`clear` = washer radius; M3 washer 7 mm): no pour, track or via
+        self.keepout([(x + clear * math.cos(2 * math.pi * i / 24), y + clear * math.sin(2 * math.pi * i / 24))
                       for i in range(24)], f"keepout_{ref}")
 
     def zone(self, net: str, layer, pts, *, priority=0, solid=True, min_w=0.25,
