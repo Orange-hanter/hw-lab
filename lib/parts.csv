@@ -52,3 +52,16 @@ KF301-5.0-2P,Cixi Kefa,connector,screw terminal 2P 5.0mm,TerminalBlock:TerminalB
 KF301-5.0-3P,Cixi Kefa,connector,screw terminal 3P 5.0mm,TerminalBlock:TerminalBlock_MaiXu_MX126-5.0-03P_1x03_P5.00mm,Connector_Generic:Conn_01x03,C474882,active,https://www.lcsc.com/datasheet/C474882.pdf,see KF301-5.0-2P
 RC1206FR-0747RL,Yageo,resistor,47R 1% 0.25W 1206,Resistor_SMD:R_1206_3216Metric,Device:R,C137268,active,https://www.lcsc.com/datasheet/C137268.pdf,
 SMAJ28A,GOODWORK,protection,TVS 28V unidirectional SMA,Diode_SMD:D_SMA,Device:D_Zener,C908775,active,https://www.lcsc.com/datasheet/C908775.pdf,VRWM 28V VBR 31.1V min VC 45.4V@8.8A 400W; pin 1 = K
+XTR115UA/2K5,Texas Instruments,interface,4-20mA current loop transmitter 2.5V ref 5V reg SOIC-8,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,hw-lab:XTR115U,C21283,active,https://www.ti.com/lit/ds/symlink/xtr115.pdf,
+ADS1220IPWR,Texas Instruments,adc,24-bit delta-sigma ADC PGA dual IDAC SPI TSSOP-16,Package_SO:TSSOP-16_4.4x5mm_P0.65mm,Analog_ADC:ADS1220xPW,C48263,active,https://www.ti.com/lit/ds/symlink/ads1220.pdf,
+PY32F002AF15P6TU,Puya,mcu,Cortex-M0+ 24MHz 20K flash 3K RAM TSSOP-20,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,MCU_Puya:PY32F002AF15P,C5292059,active,https://www.lcsc.com/datasheet/C5292059.pdf,
+SN74LVC1G34DBVR,Texas Instruments,logic,single buffer SOT-23-5,Package_TO_SOT_SMD:SOT-23-5,74xGxx:74LVC1G34,C840096,active,https://www.ti.com/lit/ds/symlink/sn74lvc1g34.pdf,inputs 5.5V tolerant
+BAV199LT1G,onsemi,diode,dual series low-leakage 70V SOT-23,Package_TO_SOT_SMD:SOT-23,Device:D_Dual_Series_AKC,C145516,active,https://www.lcsc.com/datasheet/C145516.pdf,"1 = A, 2 = K, 3 = common; IR 5nA max at 70V 25C, 80nA at 150C"
+RT0603BRB073K3L,Yageo,resistor,3.3k 0.1% 10ppm 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C860369,active,https://www.lcsc.com/datasheet/C860369.pdf,
+RT0603BRB073K32L,Yageo,resistor,3.32k 0.1% 10ppm 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C860368,active,https://www.lcsc.com/datasheet/C860368.pdf,
+0603WAF100JT5E,UNI-ROYAL,resistor,10R 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C22859,active,,
+0603WAF499JT5E,UNI-ROYAL,resistor,49.9R 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C23185,active,,
+0603WAF1003T5E,UNI-ROYAL,resistor,100k 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C25803,active,,
+CC0603KRX7R9BB104,Yageo,capacitor,100nF 50V X7R 0603,Capacitor_SMD:C_0603_1608Metric,Device:C,C14663,active,,
+0603B225K250NT,FH,capacitor,2.2uF 25V X7R 0603,Capacitor_SMD:C_0603_1608Metric,Device:C,C99228,active,https://www.lcsc.com/datasheet/C99228.pdf,
+CL21B475KAFNNNE,Samsung,capacitor,4.7uF 25V X7R 0805,Capacitor_SMD:C_0805_2012Metric,Device:C,C98195,active,https://www.lcsc.com/datasheet/C98195.pdf,

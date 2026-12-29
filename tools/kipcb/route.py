@@ -55,11 +55,16 @@ def stitch(b, net: str, pitch_mm: float, d_mm: float = 0.6, drill_mm: float = 0.
     pads = [pad.GetBoundingBox() for pad in b.GetPads()]
     for box in pads:
         box.Inflate(rad)
+    # hole to hole: keep a via diameter away from the vias already there
+    vias = [t.GetPosition() for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
+    near = pcbnew.FromMM(d_mm)
     n = 0
     for x in range(bb.GetX() + step // 2, bb.GetRight(), step):
         for y in range(bb.GetY() + step // 2, bb.GetBottom(), step):
             pts = [pcbnew.VECTOR2I(x + dx, y + dy) for dx, dy in ring]
             if any(box.Contains(pts[-1]) for box in pads):
+                continue
+            if any(math.hypot(x - v.x, y - v.y) < near for v in vias):
                 continue
             if not all(any(f.Contains(q) for f in layer) for layer in fills for q in pts):
                 continue

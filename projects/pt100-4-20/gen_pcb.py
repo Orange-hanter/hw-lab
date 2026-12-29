@@ -25,12 +25,12 @@ W, H = 54.0, 34.0
 BOARD = Rect(0, 0, W, H)
 
 
-def netclasses(pro: Path, loop: tuple = ()):
+def netclasses(pro: Path, loop: tuple = (), width: float = 0.25):
     d = json.loads(pro.read_text())
     ns = d["net_settings"]
     base = ns["classes"][0]
     ns["classes"] = []
-    for i, (name, tw) in enumerate((("Default", 0.25), ("Loop", 0.5), ("Sense", 0.4))):
+    for i, (name, tw) in enumerate((("Default", width), ("Loop", 0.5), ("Sense", 0.4))):
         c = dict(base)
         c.update(name=name, track_width=tw, clearance=0.2, via_diameter=0.6, via_drill=0.3,
                  microvia_diameter=0.3, microvia_drill=0.1, diff_pair_width=0.2,
