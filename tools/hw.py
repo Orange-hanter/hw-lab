@@ -349,7 +349,8 @@ def cmd_pcb(a) -> int:
 def cmd_route(a) -> int:
     p = Project(a.project)
     return subprocess.run([kicad_python(), str(ROOT / "tools" / "kipcb" / "route.py"), str(p.pcb),
-                           "--passes", str(a.passes)] + (["--import-only"] if a.import_only else [])
+                           "--passes", str(a.passes), "--pour", a.pour, "--stitch", str(a.stitch)]
+                          + (["--import-only"] if a.import_only else [])
                           ).returncode
 
 
@@ -458,6 +459,8 @@ def main() -> int:
     s = sub.add_parser("pcb"); s.add_argument("project"); s.set_defaults(fn=cmd_pcb)
     s = sub.add_parser("route"); s.add_argument("project")
     s.add_argument("--passes", type=int, default=10)
+    s.add_argument("--pour", default="GND", help="net poured on F.Cu/B.Cu ('' = none)")
+    s.add_argument("--stitch", type=float, default=0, help="pour stitching via pitch, mm")
     s.add_argument("--import-only", action="store_true"); s.set_defaults(fn=cmd_route)
     a = ap.parse_args()
     return a.fn(a)

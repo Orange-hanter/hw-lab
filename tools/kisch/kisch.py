@@ -33,6 +33,8 @@ SYM_DIR = Path(
         "/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols",
     )
 )
+# hw-lab's own symbols (lib/README.md: stock libraries first, then hw-lab).
+LOCAL_LIBS = {"hw-lab": Path(__file__).resolve().parents[2] / "lib" / "hw-lab.kicad_sym"}
 GRID = 1.27  # mm; KiCad's default schematic grid ("50 mil")
 NS = _uuid.UUID("6ba7b812-9dad-11d1-80b4-00c04fd430c8")
 
@@ -151,7 +153,7 @@ class SymbolLib:
     @classmethod
     def _lib(cls, libname: str) -> list:
         if libname not in cls._cache:
-            path = SYM_DIR / f"{libname}.kicad_sym"
+            path = LOCAL_LIBS.get(libname, SYM_DIR / f"{libname}.kicad_sym")
             if not path.exists():
                 raise FileNotFoundError(f"symbol library not found: {path}")
             cls._cache[libname] = parse_sexp(path.read_text())[0]
@@ -258,6 +260,9 @@ class Comp:
     on_board: bool = True
     dnp: bool = False
     uuid: str = ""
+    # field name -> (x, y, angle) in library coords, left-justified; replaces the
+    # library position when the text would land on the body (long R/C values)
+    text_at: dict = field(default_factory=dict)
 
     def _xform(self, px: float, py: float) -> tuple[float, float]:
         """Library coords -> schematic coords.
@@ -396,13 +401,14 @@ class Sheet:
     def place(self, lib_id: str, ref: str, value: str = "", *, at: tuple[float, float],
               rot: int = 0, mirror: str = "", unit: int = 1, footprint: str = "",
               fields: dict | None = None, in_bom: bool = True,
-              on_board: bool = True, dnp: bool = False) -> Comp:
+              on_board: bool = True, dnp: bool = False,
+              text_at: dict | None = None) -> Comp:
         x, y = on_grid(at[0]), on_grid(at[1])
         c = Comp(lib_id=lib_id, ref=ref, value=value or SymbolLib.prop(lib_id, "Value", ref),
                  x=x, y=y, rot=rot, mirror=mirror, unit=unit, footprint=footprint,
                  datasheet=SymbolLib.prop(lib_id, "Datasheet", "~"),
                  fields=fields or {}, in_bom=in_bom, on_board=on_board, dnp=dnp,
-                 uuid=uid(self.name, "sym", ref, lib_id))
+                 uuid=uid(self.name, "sym", ref, lib_id), text_at=text_at or {})
         self.comps.append(c)
         return c
 
@@ -576,8 +582,12 @@ class Sheet:
     def _properties(self, c: Comp) -> str:
         lib = SymbolLib.extends_resolved(c.lib_id)
         known = {}
+        just = {}
         for p in find_all(lib, "property"):
             at = find(p, "at")
+            j = find(find(p, "effects") or [], "justify")
+            if j and not c.rot and not c.mirror:
+                just[p[1]] = " ".join(str(x) for x in j[1:])
             known[p[1]] = (float(at[1]), float(at[2]),
                            float(at[3]) if at and len(at) > 3 else 0.0) if at else (0.0, 0.0, 0.0)
         vals = [("Reference", c.ref, False), ("Value", c.value, False),
@@ -585,7 +595,9 @@ class Sheet:
         vals += [(k, v, True) for k, v in c.fields.items()]
         out = []
         for name, val, hidden in vals:
-            px, py, pang = known.get(name, (0.0, 0.0, 0.0))
+            px, py, pang = c.text_at.get(name) or known.get(name, (0.0, 0.0, 0.0))
+            jst = "left" if name in c.text_at else just.get(name, "")
+            jst = f"\n\t\t\t\t(justify {jst})" if jst else ""
             ax, ay = c._xform(px, py)
             ang = int((pang + c.rot) % 180)
             hide = "\n\t\t\t\t(hide yes)" if hidden else ""
@@ -593,7 +605,7 @@ class Sheet:
                 f'\t\t(property "{name}" "{val}"\n'
                 f"\t\t\t(at {fmt(ax)} {fmt(ay)} {ang})\n"
                 f"\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)"
-                f"{hide}\n\t\t\t)\n\t\t)"
+                f"{jst}{hide}\n\t\t\t)\n\t\t)"
             )
         return "\n".join(out)
 
@@ -642,7 +654,7 @@ class Sheet:
             L.append("\t)")
 
         for (x, y, rot, txt, just) in self.labels:
-            j = "right" if rot == 180 else "left"
+            j = "right" if rot in (180, 270) else "left"
             L.append(f'\t(label "{txt}"')
             L.append(f"\t\t(at {fmt(x)} {fmt(y)} {rot})")
             L.append("\t\t(fields_autoplaced yes)")
@@ -651,7 +663,7 @@ class Sheet:
             L.append("\t)")
 
         for (x, y, rot, txt, shape) in self.hlabels:
-            j = "right" if rot == 180 else "left"
+            j = "right" if rot in (180, 270) else "left"
             L.append(f'\t(hierarchical_label "{txt}"')
             L.append(f"\t\t(shape {shape})")
             L.append(f"\t\t(at {fmt(x)} {fmt(y)} {rot})")
@@ -661,7 +673,7 @@ class Sheet:
             L.append("\t)")
 
         for (x, y, rot, txt, shape) in self.glabels:
-            j = "right" if rot == 180 else "left"
+            j = "right" if rot in (180, 270) else "left"
             L.append(f'\t(global_label "{txt}"')
             L.append(f"\t\t(shape {shape})")
             L.append(f"\t\t(at {fmt(x)} {fmt(y)} {rot})")

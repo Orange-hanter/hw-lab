@@ -34,3 +34,19 @@ PA2512FKM7W0R005E,Yageo,resistor,5mR 1% 2W 2512 shunt,Resistor_SMD:R_2512_6332Me
 ECS-80-8-33Q-ADS,ECS Inc,crystal,8MHz CL8pF 3225,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,C2613030,unverified,,CL 8pF ESR 500R max +-25ppm (DigiKey); gm_crit 0.61mA/V < STM32G0 1.5mA/V; load caps 10p
 61300511121,Wurth Elektronik,connector,pin header 1x05 2.54 THT,Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical,Connector_Generic:Conn_01x05,C6461551,unverified,,SWD
 EEE-FK1H221P,Panasonic,capacitor,220uF 50V alu SMD 10x10.2,Capacitor_SMD:CP_Elec_10x10,Device:C_Polarized,,unverified,,"ESR 180mR, 670mA@100kHz, 2000h@105C per DigiKey; Panasonic PDF not read"
+XTR105UA/2K5,Texas Instruments,interface,4-20mA RTD transmitter SOIC-14,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,hw-lab:XTR105U,C38854,active,https://www.ti.com/lit/ds/symlink/xtr105.pdf,DS SBOS061D; LCSC stock 289 (2026-12-29); base XTR105UA (tube) listed obsolete at DigiKey - order the 2K5 suffix
+BCP56-16TX,Nexperia,transistor,NPN 80V 1A SOT-223,Package_TO_SOT_SMD:SOT-223,Transistor_BJT:BCP56,C426787,active,https://www.lcsc.com/datasheet/C426787.pdf,hFE 63 min @5mA; Rth(j-a) 125 K/W with 1 cm2 collector copper / 97 with 6 cm2
+MMBT2222ALT1G,onsemi,transistor,NPN 40V 600mA SOT-23,Package_TO_SOT_SMD:SOT-23,Transistor_BJT:Q_NPN_BEC,C82460,active,https://www.lcsc.com/datasheet/C82460.pdf,
+MB6S-46MIL,MDD,diode,bridge 600V 0.8A MBS,Package_TO_SOT_SMD:TO-269AA,Diode_Bridge:MB6S,C114014,active,https://www.lcsc.com/datasheet/C114014.pdf,
+SMBJ28CA,MDD,protection,TVS 28V bidirectional SMB,Diode_SMD:D_SMB,Device:D_TVS,C115825,active,https://www.lcsc.com/datasheet/C115825.pdf,VRWM 28V VBR 31.1-34.4V VC 45.4V@13.3A 600W
+RT0603BRD0782RL,Yageo,resistor,82R 0.1% 25ppm 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C861575,active,https://www.lcsc.com/datasheet/C861575.pdf,
+ARG03BTC1650,Viking,resistor,165R 0.1% 25ppm 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C5266122,active,https://www.lcsc.com/datasheet/C5266122.pdf,
+0603WAF3901T5E,UNI-ROYAL,resistor,3.9k 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C23018,active,,
+0603WAF4221T5E,UNI-ROYAL,resistor,4.22k 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C23042,active,,
+0603WAF1622T5E,UNI-ROYAL,resistor,16.2k 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C22885,active,,
+0603WAF1872T5E,UNI-ROYAL,resistor,18.7k 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C22893,active,,
+0603WAF1001T5E,UNI-ROYAL,resistor,1k 1% 0603,Resistor_SMD:R_0603_1608Metric,Device:R,C21190,active,,
+CL10B103KB8NNNC,Samsung,capacitor,10nF 50V X7R 0603,Capacitor_SMD:C_0603_1608Metric,Device:C,C1589,active,,
+3296W-1-103,BOCHEN,potentiometer,10k 25-turn trimmer,Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical,Device:R_Potentiometer_Trim,C118954,active,https://www.lcsc.com/datasheet/C118954.pdf,250 ppm/K
+KF301-5.0-2P,Cixi Kefa,connector,screw terminal 2P 5.0mm,TerminalBlock:TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm,Connector_Generic:Conn_01x02,C474881,active,https://www.lcsc.com/datasheet/C474881.pdf,"drawing: hole 1.2 mm, depth 7.6 mm (pin 4.0 from the back) - fits the MX126 outline"
+KF301-5.0-3P,Cixi Kefa,connector,screw terminal 3P 5.0mm,TerminalBlock:TerminalBlock_MaiXu_MX126-5.0-03P_1x03_P5.00mm,Connector_Generic:Conn_01x03,C474882,active,https://www.lcsc.com/datasheet/C474882.pdf,see KF301-5.0-2P

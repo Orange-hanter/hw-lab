@@ -1,0 +1,22 @@
+variant,pos,value,package,qty,note
+A,U1,XTR105UA,SOIC-14,1,4-20mA transmitter
+A,Q1,FCX690BTA,SOT-89,1,pass transistor
+A,RZ,78.7R 0.1% 25ppm,0603,1,RZ
+A,TR1,10R 25-turn,3296W,1,zero trim
+A,RG,158R 0.1% 25ppm,0603,1,RG
+A,TR2,10R 25-turn,3296W,1,span trim
+A,RLIN1,16.2k 1%,0603,1,RLIN1
+A,RLIN2,18.7k 1%,0603,1,RLIN2
+A,RCM,1k 1%,0603,1,RCM
+A,"C1,C4",10nF 50V X7R,0805,2,bypass
+A,C2,10nF 50V,0805,1,optional
+A,D1-D4,MB6S,SOP-4,1,bridge
+A,D5,SMBJ33CA,SMB,1,TVS
+A,Q2,MMBT2222,SOT-23,1,optional open-RTD
+B,U2,ADS124S08,-,1,24-bit ADC
+B,U3,STM32G071K8,-,1,MCU
+B,U5,XTR116UA,-,1,loop tx
+B,U4,LDO 3.3V,-,1,power
+B,Q1,FCX690B,-,1,pass
+B,RREF,6.65k 0.1%,-,1,ref
+B,R_IN,16.5k 0.1%,-,1,V->I

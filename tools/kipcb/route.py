@@ -8,6 +8,7 @@ Writes build/<name>.dsn/.ses next to the board, then <board>.kicad_pcb in place
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import subprocess
 import sys
@@ -42,6 +43,36 @@ def pour(b, net: str, inset_mm: float = 0.6):
         b.Add(z)
 
 
+def stitch(b, net: str, pitch_mm: float, d_mm: float = 0.6, drill_mm: float = 0.3) -> int:
+    """Vias on a grid wherever the filled F.Cu and B.Cu pours of `net` both cover the via
+    with margin, off pads. Ties pour islands cut out by tracks back to the net."""
+    fills = [[z.GetFilledPolysList(ly) for z in b.Zones()
+              if z.GetNetname() == net and z.IsOnLayer(ly)] for ly in (pcbnew.F_Cu, pcbnew.B_Cu)]
+    ni, bb, step = b.FindNet(net), b.GetBoardEdgesBoundingBox(), pcbnew.FromMM(pitch_mm)
+    rad = pcbnew.FromMM(d_mm / 2 + 0.1)
+    ring = [(int(rad * math.cos(k * math.pi / 4)), int(rad * math.sin(k * math.pi / 4)))
+            for k in range(8)] + [(0, 0)]
+    pads = [pad.GetBoundingBox() for pad in b.GetPads()]
+    for box in pads:
+        box.Inflate(rad)
+    n = 0
+    for x in range(bb.GetX() + step // 2, bb.GetRight(), step):
+        for y in range(bb.GetY() + step // 2, bb.GetBottom(), step):
+            pts = [pcbnew.VECTOR2I(x + dx, y + dy) for dx, dy in ring]
+            if any(box.Contains(pts[-1]) for box in pads):
+                continue
+            if not all(any(f.Contains(q) for f in layer) for layer in fills for q in pts):
+                continue
+            v = pcbnew.PCB_VIA(b)
+            v.SetPosition(pts[-1])
+            v.SetWidth(pcbnew.FromMM(d_mm))
+            v.SetDrill(pcbnew.FromMM(drill_mm))
+            v.SetNet(ni)
+            b.Add(v)
+            n += 1
+    return n
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("pcb", type=Path)
@@ -52,6 +83,8 @@ def main() -> int:
                     help="route on top of the board's existing tracks (after a previous run)")
     ap.add_argument("--pour", default="GND",
                     help="net poured on F.Cu/B.Cu after routing ('' = none)")
+    ap.add_argument("--stitch", type=float, default=0,
+                    help="pitch in mm of vias joining the F.Cu/B.Cu pours (0 = none)")
     a = ap.parse_args()
     pcb = a.pcb.resolve()
     build = pcb.parent / "build"
@@ -84,6 +117,9 @@ def main() -> int:
         pour(b, a.pour)
     filler = pcbnew.ZONE_FILLER(b)
     filler.Fill(b.Zones())
+    if a.pour and a.stitch:
+        print(f"stitching vias: {stitch(b, a.pour, a.stitch)}")
+        filler.Fill(b.Zones())
     b.Save(str(pcb))
     print(f"routed {pcb.name}")
     return 0
