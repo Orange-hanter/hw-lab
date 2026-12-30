@@ -4,7 +4,7 @@ Leg parts are modelled in the thigh frame of mech/build.py: hip axis = Z, thigh 
 face of the knee actuator. World: X forward, Y left, Z up, origin in the middle of the spine.
 """
 import sys
-from math import acos, atan2, cos, degrees, hypot, pi, radians, sin
+from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, sin
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mech"))
@@ -70,7 +70,8 @@ def leg_frames(leg):
     turn = mul(base, rot("z", HIP * side))
     thigh = mul(turn, pos(0, 0, 2 * ACT))
     pin = (side * d.CRANK * cos(A), d.CRANK * sin(A))
-    return {"side": side, "hip": base, "knee": mul(turn, pos(0, 0, ACT)), "thigh": thigh,
+    wires_up = rot("z", d.ACT_TURN)
+    return {"side": side, "hip": mul(base, wires_up), "knee": mul(turn, pos(0, 0, ACT), wires_up), "thigh": thigh,
             "crank": mul(thigh, rot("z", A if side > 0 else pi - A)),
             "shank": mul(thigh, pos(0, -L1, TOP), rot("z", side * KNEE)),
             "rod": mul(thigh, pos(*pin, d.ROD_Z)), "pin": pin}
@@ -157,6 +158,31 @@ def bay(s):
     paint(s, ["Батарейный отсек"], "bay", "PETG")
 
 
+def bumper(s, name, number, desc, parent, outline, slots, z0, z1, floor_, inner):
+    """Hollow TPU bumper pushed over a finger: two thin skins that bend into a gap before the stop turns solid."""
+    s.part(name, number, desc, parent=parent)
+    s.sketch(f"{name}: контур", *outline, offset=f"{z0} mm")
+    s.extrude(f"{name}: контур", f"{name}: корпус", f"{z1 - z0} mm", "new", body_name=name, **inner)
+    s.sketch(f"{name}: полости", *slots, offset=f"{z0} mm")
+    s.extrude(f"{name}: полости", f"{name}: гнездо и полости", f"{floor_ - z0} mm", "cut")
+    paint(s, [name], "foot", "TPU")
+
+
+def hip_bumper(s):
+    r0, r1 = d.FIN_R
+    w, b, g, k = d.FIN_W / 2, d.PAD_BASE, d.PAD_GAP, d.PAD_SKIN
+    a = w + b
+    slots = [rect(-r1 - 0.05, -w - 0.05, -r0 + 0.05, w + 0.05), *[rect(-r1, y0, -r0, y1) for y0, y1 in ((a, a + g), (-a - g, -a))]]
+    bumper(s, "Отбойник бедра", "RD-03.04", "Отбойник упора бедра, TPU 95A", "Рама", [rect(-r1 - 1.2, -a - g - k, -r0 + 1.2, a + g + k)], slots,
+           d.Z_TOP + 1.6, d.Z_TOP + d.FIN_H + 1, d.Z_TOP + d.FIN_H, {})
+    s("component.activate", component="root")
+    back = mul(rot("x", -pi / 2))
+    for _ in p.LEGS[1:]:
+        s("occurrence.copy", component="Отбойник бедра", parent="Рама")
+    for i, leg in enumerate(p.LEGS):
+        s("occurrence.move", occurrence=f"Отбойник бедра:{i + 1}", to_matrix=flat(mul(back, leg_frames(leg)["hip"])))
+
+
 def frame(s):
     z = SX[1] / 2
     group(s, "Рама", "RD-03", "Рама в сборе")
@@ -166,6 +192,7 @@ def frame(s):
     s.sketch("Батарея: контур", rect(-53, -17, 53, 17), offset=f"{z + 13} mm")
     s.extrude("Батарея: контур", "Батарея: корпус", "26 mm", "new", body_name="Батарея 3S")
     s("solid.fillet", edges=[[i * 53, j * 17, z + 26] for i in (-1, 1) for j in (-1, 1)], radius="4 mm", body="Батарея 3S", name="Батарея: углы")
+    s("material.create", name="Жгут (экв.)", density_g_cm3=1.06)            # 2 x 18 AWG silicone + 3 x 26 AWG, about 30 g/m
     s("material.create", name="Батарея (экв.)", density_g_cm3=2.05)
     paint(s, ["Батарея 3S"], "cell", "Батарея (экв.)")
     s.part("Плита управления", "RD-03.03", "Плита под ESP32-S3, IMU и CAN, PETG", parent="Рама")
@@ -202,6 +229,7 @@ def frame(s):
         s("parts.insert", parent="Рама", placements=[{"point": q, "direction": n} for qs, n in sets for q in qs], **kw)
         s("component.rename", component=default, name=name)
         s.meta(name, number, name, "Сталь", purchased=True)
+    hip_bumper(s)
 
 
 # ------------------------------------------------------------------ leg
@@ -220,6 +248,8 @@ def thigh(s):
     s("solid.fillet", edges=[[10.5, -47, 4], [-10.5, -47, 4], [8.6, -L1 + 20, 4], [-8.6, -L1 + 20, 4]], radius="4 mm", body="Бедро", name="Бедро: углы окна R4")
     s.sketch("Бедро: проход", circle(0, 0, d.BRG[1] - 5), offset="THIGH_T")
     s.extrude("Бедро: проход", "Бедро: проход кривошипа Ø53", "THIGH_T + 0.5 mm", "cut", direction="negative")
+    s.sketch("Бедро: упоры", *[poly(*q) for q in d.knee_ears()], offset="THIGH_T")
+    s.extrude("Бедро: упоры", "Бедро: упоры колена ×2", "THIGH_T - 1 mm", direction="negative")
     s.sketch("Бедро: прижим", circle(0, 0, d.BRG[1] - 5), circle(0, 0, d.BRG[1] - 0.4), offset="-0.5 mm")
     s.extrude("Бедро: прижим", "Бедро: поясок прижима 6809", "0.2 mm", direction="negative")
     s.hole("Бедро: под M3", [*pol("BOLT_R", 45), "THIGH_T"], "3.4 mm", type="counterbore", cb_diameter=d.HEAD_D, cb_depth="4 mm")
@@ -239,7 +269,7 @@ def thigh(s):
     spread(s, "Втулка дистанционная", "Бедро в сборе", [(0, -L1, zb + 5)])
     std(s, "Бедро в сборе", "SHCS M3x60", "Винт M3×60", "ISO 4762 M3×60", [xy(d.BOLT_R, 45 + 90 * i, d.THIGH_T - 4) for i in range(4)], [0, 0, 1],
         family="socket_head_cap_screw", size="M3", length=60)
-    std(s, "Бедро в сборе", "BHCS M4x8", "Винт M4×8", "ISO 7380-1 M4×8", [xy(d.OUT_R, 120 * i, d.FLOOR - ACT) for i in range(3)], [0, 0, 1],
+    std(s, "Бедро в сборе", "BHCS M4x8", "Винт M4×8", "ISO 7380-1 M4×8", [xy(d.OUT_R, 120 * i + degrees(d.ACT_TURN), d.FLOOR - ACT) for i in range(3)], [0, 0, 1],
         family="button_head_cap_screw", size="M4", length=8)
 
 
@@ -260,13 +290,22 @@ def crank(s):
     s.extrude("Кривошип: платик", "Кривошип: платик под 624", "0.5 mm")
     s.sketch("Кривошип: окно", circle(0, 0, "17 mm"), offset="THIGH_T + 6 mm")
     s.extrude("Кривошип: окно", "Кривошип: окно Ø17", "THIGH_T + 6 mm", "cut", direction="negative")
+    s.sketch("Кривошип: упор", rect(-d.LUG_R, -d.LUG_W / 2, -d.HUB_R + 1.5, d.LUG_W / 2))
+    s.extrude("Кривошип: упор", "Кривошип: выступ упора колена", f"{d.LUG_H} mm")
     s.hole("Кривошип: под M4", [*pol("OUT_R", 0), "THIGH_T + 6 mm"], "4.4 mm", type="counterbore", cb_diameter="8.5 mm", cb_depth="8 mm")
     s.polar(["Кривошип: под M4"], "Кривошип: M4 ×3 к выходу", 3)
     s.hole("Кривошип: палец", ["CRANK", 0, "THIGH_T + 6.5 mm"], "4.1 mm")
     s.sketch("Кривошип: гайка", hexagon(c, 0, 7.2), offset="THIGH_T + 1 mm")
     s.extrude("Кривошип: гайка", "Кривошип: гнездо гайки M4", "2.4 mm", "cut")
-    s("solid.chamfer", edges=[[-19, 0, d.THIGH_T + 6]], distance="0.8 mm", body="Кривошип", name="Кривошип: фаска")
+    s("solid.chamfer", edges=[[0, 19, d.THIGH_T + 6]], distance="0.8 mm", body="Кривошип", name="Кривошип: фаска")
     paint(s, ["Кривошип"], "link", "PETG")
+    w, b, g, k = d.LUG_W / 2, d.PAD_BASE, d.KNEE_GAP, d.KNEE_SKIN
+    a = w + b
+    f = a + g + k
+    ri, ro = d.HUB_R + 0.15, d.LUG_R + 1.1
+    side = [[(-cos(q) * r, sin(q) * r) for q in (i / 8 * s_ for i in range(-8, 9))] for r, s_ in ((ro, asin(f / ro)), (ri, asin(f / ri)))]
+    bumper(s, "Отбойник колена", "RD-05.02", "Отбойник упора колена, TPU 95A", "Кривошип в сборе", [poly(*side[0], *reversed(side[1]))],
+           [rect(-d.LUG_R - 0.05, -w - 0.05, -d.HUB_R + 2, w + 0.05), *[rect(-23.6, y0, -19.8, y1) for y0, y1 in ((a, a + g), (-a - g, -a))]], 0.3, d.LUG_H, d.LUG_H, {})
     std(s, "Кривошип в сборе", "SHCS M4x12", "Винт M4×12", "ISO 4762 M4×12", [xy(d.OUT_R, 120 * i, 6) for i in range(3)], [0, 0, 1],
         family="socket_head_cap_screw", size="M4", length=12)
     std(s, "Кривошип в сборе", "BHCS M4x10", "Винт M4×10", "ISO 7380-1 M4×10", [(c, 0, d.ROD_Z + d.ROD_T)], [0, 0, 1],
@@ -343,6 +382,21 @@ def rod(s):
 
 
 # ------------------------------------------------------------------ assembly
+VARIANT = {("hip", 1): ("Привод бедра", "Бедро", "RD-01"), ("hip", -1): ("Привод бедра", "Бедро", "RD-01"),
+           ("knee", 1): ("Привод колена левый", "Колено левое", "RD-01-01"), ("knee", -1): ("Привод колена правый", "Колено правое", "RD-01-02")}
+
+
+def drives():
+    """Occurrence names of the hip and the knee actuator of every leg, in the order they are inserted."""
+    n, out = {}, {}
+    for leg in p.LEGS:
+        for key in ("hip", "knee"):
+            name = VARIANT[key, leg_frames(leg)["side"]][0]
+            n[name] = n.get(name, 0) + 1
+            out[leg, key] = f"{name}:{n[name]}"
+    return out
+
+
 def build(actuator):
     s = Script()
     s.params(PARAMS)
@@ -368,9 +422,15 @@ def build(actuator):
             if i:
                 s("occurrence.copy", component=name, parent="root")
             s("occurrence.move", occurrence=f"{name}:{i + 1}", to_matrix=flat(f[leg]["shank"]))
-    for i, (leg, key) in enumerate((leg, key) for leg in p.LEGS for key in ("hip", "knee")):
-        s("component.insert_design", path=str(actuator), parent="root", structure=True, matrix=flat(f[leg][key]), **({"reuse": True} if i else {"name": "Привод"}))
-    s.meta("Привод", "RD-01", "Привод сустава в сборе")
+    seen = set()
+    for leg in p.LEGS:
+        for key in ("hip", "knee"):
+            name, row, number = VARIANT[key, f[leg]["side"]]
+            s("component.insert_design", path=str(actuator), parent="root", structure=True, configuration=row, matrix=flat(f[leg][key]),
+              **({"reuse": True} if name in seen else {"name": name}))
+            if name not in seen:
+                s.meta(name, number, name)
+            seen.add(name)
     return s
 
 
@@ -380,17 +440,25 @@ def deg(a):
 
 
 def drive_angles(leg, hip, knee):
-    """Rotor angles (deg) of the hip and the knee actuator. On the right the crank stands half a turn from the
-    left one, and with three screws that is a carrier turned by 60 deg."""
+    """Rotor angles (deg) of the hip and the knee actuator. The crank stands 90 deg off the actuator's own axis, on the
+    right it is mirrored; with three screws that is a carrier turned by 30 deg one way or the other."""
     side = 1 if p.LEG_XY[p.LEGS.index(leg)][1] > 0 else -1
     a = side * (knee - d.KNEE_MID)
-    return p.RATIO * deg(side * hip), p.RATIO * (deg(a) + (0 if side > 0 else 60))
+    return p.RATIO * deg(side * hip), p.RATIO * (deg(a) + 30 * side)
 
 
 def joints(components):
     s = Script()
     occ = {o["name"]: o["id"] for c in components for o in c["occurrences"]}
-    s("component.link_mode", component="Привод", flexible=True)
+    inner = {(o["parent"], o["name"].split(":")[0]): o["id"] for c in components for o in c["occurrences"]}
+    up = {c["name"]: c["id"] for c in components}
+
+    def inside(drive, name):
+        """Path of a part that an actuator has once: the variants share part names, and the numbers after them run on."""
+        return [occ[drive], inner[up[drive.split(":")[0]], name]]
+
+    for name in sorted({v[0] for v in VARIANT.values()}):
+        s("component.link_mode", component=name, flexible=True)
 
     def side_of(path, m, z=0.0):
         """The same world frame for both sides of a joint, so nothing moves when it is made."""
@@ -399,26 +467,26 @@ def joints(components):
     def join(kind, name, a, b, m, z=0.0, **kw):
         s("joint.create", type=kind, name=name, a=side_of(a, m, z), b=side_of(b, m, z), flip=True, quiet=True, **kw)
 
-    cover, carrier_ = occ["Крышка:1"], occ["Водило:1"]
     count = {"L": 0, "R": 0}
     for i, leg in enumerate(p.LEGS):
         f = leg_frames(leg)
-        hip, knee = occ[f"Привод:{2 * i + 1}"], occ[f"Привод:{2 * i + 2}"]
+        hip, knee = (drives()[leg, key] for key in ("hip", "knee"))
         lr = "L" if f["side"] > 0 else "R"
         count[lr] += 1
         th, cr, ro = (occ[f"{q}:{i + 1}"] for q in ("Бедро в сборе", "Кривошип в сборе", "Тяга в сборе"))
         sh = occ[f"Голень {'левая' if lr == 'L' else 'правая'} в сборе:{count[lr]}"]
-        rotor = [("" if n == 1 else f"Привод:{n}: ") + "Ротор" for n in (2 * i + 1, 2 * i + 2)]
+        rotor = rotors(leg)
         q_hip, q_knee = drive_angles(leg, HIP, KNEE)
-        join("rigid", f"{leg} привод бедра на раме", [occ["Рама:1"]], [hip, cover], f["hip"])
+        join("rigid", f"{leg} привод бедра на раме", [occ["Рама:1"]], inside(hip, "Крышка"), f["hip"])
         s("joint.drive", joint=rotor[0], value=q_hip, quiet=True)
-        join("rigid", f"{leg} привод колена на выходе бедра", [hip, carrier_], [knee, cover], f["knee"])
+        join("rigid", f"{leg} привод колена на выходе бедра", inside(hip, "Водило"), inside(knee, "Крышка"), f["knee"])
         s("joint.drive", joint=rotor[1], value=q_knee, quiet=True)
-        join("rigid", f"{leg} бедро", [knee, cover], [th], f["thigh"])
-        join("rigid", f"{leg} кривошип", [knee, carrier_], [cr], f["thigh"])
+        join("rigid", f"{leg} бедро", inside(knee, "Крышка"), [th], f["thigh"])
+        join("rigid", f"{leg} кривошип", inside(knee, "Водило"), [cr], f["thigh"])
         join("revolute", f"{leg} колено", [th], [sh], f["shank"])
         join("revolute", f"{leg} палец кривошипа", [cr], [ro], f["rod"])
         join("revolute", f"{leg} палец голени", [ro], [sh], mul(f["rod"], pos(0, -L1, 0)))
+        cable(s, leg, f, inside(hip, "Корпус мотора"), inside(knee, "Крышка"))
     studies(s)
     s("explode.create", name="Разнесённая нога", moves=[
         {"occurrence": occ[f"{n}:1"], "translate": at(leg_frames("FL")["thigh"], 0, 0, dz, 0)}
@@ -433,12 +501,27 @@ def ik(x, z):
 
 
 def rotors(leg):
-    n = 2 * p.LEGS.index(leg) + 1
-    return ["Ротор" if n == 1 else f"Привод:{n}: Ротор", f"Привод:{n + 1}: Ротор"]
+    """The joints of the first linked actuator keep their own names, the others carry the name of the occurrence."""
+    names = [f"{drives()[leg, key]}: Ротор" for key in ("hip", "knee")]
+    return ["Ротор" if n == "Привод бедра:1: Ротор" else n for n in names]
 
 
 STRIDE, LIFT, STEPS = 0.5 * 0.11 * 1000, 40.0, 44             # 0.5 m/s, T_CYCLE and SWING_H of gait.c
 STUDIES = ("Рысь 0,5 м/с", "Ход колена", "Ход бедра")
+
+
+def cable(s, leg, f, saddle, tab):
+    """Cable from the board of the hip actuator to the board of the knee one: tied to the saddle and to the tab, free in between."""
+    r, h = d.CABLE_START
+    a = d.SADDLE_TILT
+    z = d.FLOOR + d.CABLE_D / 2 + 0.1
+    q = [(saddle, f["hip"], (36.0, 0, 13.0), (0, 0, 1)), (saddle, f["hip"], (r, 0, h), (sin(a), 0, cos(a))),
+         (tab, f["knee"], (39.5, 0, z), (-1, 0, 0))]
+    s("route.create", name=f"Кабель {leg}", od=d.CABLE_D, lengths=[20.1, d.CABLE_L],
+      anchors=[{"occurrence": path, "point": at(m, *xyz), "direction": at(m, *v, 0)} for path, m, xyz, v in q])
+    s("route.accept", route=f"Кабель {leg}")
+    s("route.body", route=f"Кабель {leg}", name=f"Кабель {leg}: жгут", body_name=f"Жгут {leg}")
+    paint(s, [f"Жгут {leg}"], "foot", "Жгут (экв.)")
 
 
 def studies(s):

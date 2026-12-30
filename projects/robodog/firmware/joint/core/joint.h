@@ -23,7 +23,7 @@ typedef struct {                /* kept in flash */
     int8_t joint_dir;           /* +1 / -1: joint against motor, set per position on the robot */
     bool calibrated, zeroed;
     float zero;                 /* rad: encoder angle (in motor direction) at joint angle zero, modulo one turn */
-    float q_boot;               /* rad, joint angle of the folded pose at power-up, +-24 deg */
+    float q_boot;               /* rad, joint angle at power-up: folded against the stops, right within +-24 deg */
     float q_min, q_max;         /* rad, soft stops */
 } joint_cfg_t;
 

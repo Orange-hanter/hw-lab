@@ -55,7 +55,7 @@ class Model:
         """Edges and faces of the bodies of these parts, in part coordinates."""
         todo = []
         for name in names:
-            c = self.occ[self.id[f"{name}:1"]][0]["id"]
+            c = self.occ[self.id[name if ":" in name else f"{name}:1"]][0]["id"]
             if c not in self.geo and c in self.bodies:
                 self.geo[c] = ([], [])
                 todo += [(c, body, path) for body, path in self.bodies[c]]
@@ -136,7 +136,8 @@ class Part:
 
     def __init__(self, model, name, nth=1, inside=None):
         self.name, self.model = name, model
-        i = model.id[f"{name}:{nth}"]
+        self.placed = f"{name}:{nth}"
+        i = model.id[self.placed]
         self.component = model.occ[i][0]["id"]
         self.path, self.m = model.chain(i, inside)
 
@@ -144,7 +145,7 @@ class Part:
         return [sum(self.m[i][k] * v for k, v in enumerate((*q, w))) for i in range(3)]
 
     def _edge(self, q, curved=None, reach=1.5):
-        self.model.load([self.name])
+        self.model.load([self.placed])
         d, s, e = min(((*e.near(q), e) for e in self.model.geo[self.component][0] if curved is None or e.curved == curved), key=lambda x: x[0])
         if d > reach:
             print(f"far pick: {self.name} {[round(v, 2) for v in q]} -> {d:.2f} mm to edge {e.index}")
@@ -160,7 +161,7 @@ class Part:
         return {"point": self.at(s), "path": self.path}
 
     def face(self, *q):
-        self.model.load([self.name])
+        self.model.load([self.placed])
 
         def miss(f):
             if f["n"]:

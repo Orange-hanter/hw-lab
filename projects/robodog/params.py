@@ -49,11 +49,11 @@ TAU_CONT = I_CONT * KT * RATIO * GEAR_EFF
 
 # ---------------------------------------------------------------- masses
 # checked against the CAD volumes by mech/build.py
-M_ACT = 0.272                      # motor, gearbox, bearings, screws, joint board
+M_ACT = 0.275                      # motor, gearbox, bearings, screws, joint board
 M_THIGH_LINK = 0.088               # thigh, crank, rod
 M_SHANK = 0.032                    # shank, foot
 M_BATTERY = 0.190
-M_FRAME = 0.250                    # spine, battery bay, screws
+M_FRAME = 0.257                    # spine, battery bay, screws, bumpers of the hips
 M_ELEC = 0.120                     # brain, wiring, switch, connectors
 M_BODY = 4 * M_ACT + M_BATTERY + M_FRAME + M_ELEC
 M_TOTAL = M_BODY + 4 * (M_ACT + M_THIGH_LINK + M_SHANK)

@@ -4,6 +4,7 @@ Actuator axis = Z, z = 0 at the plate it is bolted to, output face at z = ACT_L.
 are the generic 5010 and must be measured on the delivered motor (docs/open-questions.md).
 """
 import sys
+from math import asin, cos, pi, radians, sin, tan
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -32,6 +33,7 @@ Z_CARRIER = Z_GEAR + p.FACE_MM + 0.3
 Z_BRG = Z_CARRIER + 1.0
 Z_TOP = p.ACT_L * 1000 - 0.5                     # housing ends 0.5 below the output face
 BRG = (45.0, 58.0, 7.0)                          # 6809: bore, outside, width
+assert Z_BRG + BRG[2] <= Z_TOP, f"the bearing stands {Z_BRG + BRG[2] - Z_TOP:.1f} mm out of the ring: raise ACT_L in params.py"
 OD, BOLT_R, N_BOLTS = 70.4, 36.0, 4              # 4 x M3 through ring and can into inserts in the cover
 BOSS = 9.0
 HEAD_D, HEAD_H = 6.2, 3.5                        # sunk M3 heads: the next actuator turns 0.5 mm away
@@ -50,3 +52,64 @@ BAY = (184.0, 84.0, 42.0, 1.2)                   # battery bay on one side of th
 BAY_HOLES = [(x, y) for x in (-86, 0, 86) for y in (-37, 37)]
 KNEE_BRG, KNEE_T = (5.0, 16.0, 5.0), 14.0        # 625ZZ, two per knee; depth of the knee boss
 KNEE_MID = sum(p.KNEE_RANGE) / 2
+
+# ---- mechanical stops: a TPU bumper takes the load STOP_GAP after the soft limit
+STOP_GAP = radians(2.0)
+PAD_BASE, PAD_GAP, PAD_SKIN = 1.0, 2.0, 1.0      # hollow bumper: its skin bends into the gap, then the stop is solid
+FIN_R, FIN_W, FIN_H = (42.8, 48.8), 10.0, 8.5    # finger on the hip ring: radii, width, height above the ring
+HIP_PAD = FIN_W / 2 + PAD_BASE + PAD_GAP + PAD_SKIN      # contact face to the axis plane of the finger
+LUG_R, LUG_W, LUG_H = 24.8, 8.0, 7.5             # lug on the crank hub, inside the hole of the thigh
+HUB_R, BORE_R = 19.0, 26.5                       # crank hub, hole of the thigh
+KNEE_GAP, KNEE_SKIN = 1.8, 0.8
+KNEE_PAD = LUG_W / 2 + PAD_BASE + KNEE_GAP + KNEE_SKIN
+EAR_R = (20.6, 28.0)                             # ears of the thigh: tip and root (inside the ring of the flange)
+
+# ---- cable to the knee: tie tab on the cover, saddle on the can, both at 0 deg of the actuator
+CABLE_D = 6.0                                    # 2 x 18 AWG silicone + CAN, tied
+TAB_R, TAB_W = 44.0, 18.0
+CABLE_L = 115.0                                  # free length between the two ties
+SADDLE_TILT = radians(40)                        # the saddle bends the cable outwards, so the loop never rubs on the ring
+SADDLE = [(32.2, 27.0), (35.2, 30.0), (42.0, 30.0 + 6.8 / tan(SADDLE_TILT)), (42.0, Z_RING), (32.2, Z_RING)]      # radius, height
+SADDLE_W = 16.0
+
+
+def on_saddle(h):
+    """Point at the height h above the middle of the ramp."""
+    (x0, z0), (x1, z1) = SADDLE[1:3]
+    return (x0 + x1) / 2 + h * cos(SADDLE_TILT), (z0 + z1) / 2 - h * sin(SADDLE_TILT)
+
+
+CABLE_START = on_saddle(CABLE_D / 2 + 0.2)
+ACT_TURN = pi / 2                                # the wire side of every actuator points away from the ground
+
+
+def turned_by(a, pts):
+    c, s = cos(a), sin(a)
+    return [(c * x - s * y, s * x + c * y) for x, y in pts]
+
+
+def hip_lugs(side):
+    """Outlines of the two lugs on the knee actuator's cover, in its frame. The finger is at 180 deg of the hip actuator;
+    side = 1 for the left legs. Each lug face lies flat on the bumper at its end of the stroke."""
+    out = []
+    for q, v in ((p.HIP_RANGE[1] + STOP_GAP, -1), (p.HIP_RANGE[0] - STOP_GAP, 1)):
+        f = HIP_PAD
+        face = [(32.3, f), (FIN_R[1], f), (FIN_R[1], f + 6), (27.3, f + 11)]                   # radial, tangential
+        out.append(turned_by(pi - side * q, [(u, side * v * w) for u, w in face]))
+    return out
+
+
+def knee_ears():
+    """Outlines of the two ears in the hole of the thigh. The lug of a left crank swings about 180 deg, of a right one about 0."""
+    a = (p.KNEE_RANGE[1] - p.KNEE_RANGE[0]) / 2 + STOP_GAP
+    tip, root = (pi - a - asin(KNEE_PAD / r) - pi / 2 for r in EAR_R)
+    one = [(r * cos(pi / 2 + q), r * sin(pi / 2 + q)) for r, q in ((EAR_R[0], -tip), (EAR_R[1], -root), (EAR_R[1], root), (EAR_R[0], tip))]
+    return [one, [(-x, -y) for x, y in one]]
+
+# ---- test bench for one actuator: the lever presses on a kitchen scale
+BENCH_H = 75.0                                   # axis above the base
+LEVER, LEVER_T, NOSE = 100.0, 5.0, 8.0           # axis to the centre of the round nose, thickness, radius of the nose
+PLATE = (80.0, 115.0, 3.0)                       # width, height, thickness; its lower edge stands on the base
+BASE = (-70.0, 230.0, -75.0, 165.0, 15.0)        # x0, x1, y0, y1, thickness
+SCALE = (160.0, 200.0, 25.0)                     # TODO verify: envelope of the scale that is bought, along the lever, across, height
+GUSSET_X, GUSSET_Z = 26.0, (14.0, 32.0)          # gussets: distance from the middle, screws above the base

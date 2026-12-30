@@ -69,6 +69,12 @@ def cover(s):
     s.sketch("Крышка: контур", circle(0, 0, "OD"), *bosses())
     s.extrude("Крышка: контур", "Крышка: корпус", "Z_CAN", "new", body_name="Крышка")
     s("solid.fillet", edges=boss_edges(d.Z_CAN / 2), radius="2 mm", body="Крышка", name="Крышка: галтели бобышек")
+    s("solid.chamfer", edges=[xy(d.OD / 2, 0, 0)], distance="0.6 mm", body="Крышка", name="Крышка: фаска от «слоновьей ноги»")
+    s.sketch("Крышка: язык", rect(34, -d.TAB_W / 2, d.TAB_R, d.TAB_W / 2))
+    s.extrude("Крышка: язык", "Крышка: язык под жгут", "FLOOR")
+    for side, tag in ((1, "левый"), (-1, "правый")):
+        s.sketch(f"Крышка: упор {tag}", *[poly(*q) for q in d.hip_lugs(side)])
+        s.extrude(f"Крышка: упор {tag}", f"Крышка: упоры бедра, {tag} привод", "Z_CAN")
     s.sketch("Крышка: отсек", circle(0, 0, "OD - 2*WALL"), *bosses(), offset="FLOOR")
     s.extrude("Крышка: отсек", "Крышка: отсек платы", "Z_CAN - FLOOR", "cut", profiles=[{"point": [0, 0]}])
     s.sketch("Крышка: стойки", *[circle(*pol("FLOOR_R", d.PCB_A + 90 * i), "6 mm") for i in range(4)], offset="FLOOR")
@@ -85,7 +91,10 @@ def cover(s):
     s.polar(["Крышка: окно"], "Крышка: окна ×8", 8)
     s.sketch("Крышка: вырез", rect(-8, d.FLOOR, 8, 20), plane="YZ", offset="OD/2 - 10 mm")
     s.extrude("Крышка: вырез", "Крышка: вывод проводов", "20 mm", "cut")
-    s("solid.chamfer", edges=[xy(d.OD / 2, 0, 0)], distance="0.6 mm", body="Крышка", name="Крышка: фаска от «слоновьей ноги»")
+    s.sketch("Крышка: стяжка", *[rect(37.9, y - 0.9, 41.1, y + 0.9) for y in (-5.2, 5.2)])
+    s.extrude("Крышка: стяжка", "Крышка: щели стяжки", "FLOOR", "cut")
+    s.sketch("Крышка: паз стяжки", rect(37.9, -5.5, 41.1, 5.5))
+    s.extrude("Крышка: паз стяжки", "Крышка: паз под стяжку снизу", "1.2 mm", "cut")
     paint(s, ["Крышка"], "shell", "PETG")
 
 
@@ -102,6 +111,14 @@ def can(s):
     s.extrude("Корпус: стойки", "Корпус: стойки ×4", "Z_RING - Z_CAN")
     s.sketch("Корпус: пояс", circle(0, 0, "OD"), circle(0, 0, "MOTOR_D + 8 mm"), offset="Z_RING - Z_CAN - 2.5 mm")
     s.extrude("Корпус: пояс", "Корпус: верхний пояс", "2.5 mm")
+    up = [(x, d.Z_CAN - z) for x, z in d.SADDLE]                # the sketch axis of the XZ plane points down
+    s.sketch("Корпус: седло", poly(*up), plane="XZ", offset=f"{-d.SADDLE_W / 2} mm")
+    s.extrude("Корпус: седло", "Корпус: седло жгута", f"{d.SADDLE_W} mm")
+    a = d.SADDLE_TILT
+    x, z = d.on_saddle(-2.6)
+    s.sketch("Корпус: стяжка", poly(*[(x + u * sin(a) + v * cos(a), d.Z_CAN - z - u * cos(a) + v * sin(a)) for u, v in ((-1.6, -0.9), (1.6, -0.9), (1.6, 0.9), (-1.6, 0.9))]),
+             plane="XZ", offset=f"{-d.SADDLE_W / 2 - 1} mm")
+    s.extrude("Корпус: стяжка", "Корпус: канал стяжки", f"{d.SADDLE_W + 2} mm", "cut")
     s.hole("Корпус: окно магнита", [0, 0, "CAN_T"], "12 mm")
     r0, r1 = (v / 2 for v in d.MOTOR_HOLES)
     s.sketch("Корпус: паз", slot((r0 - 1.7, 0), (r1 + 1.7, 0), "3.4 mm"), plane=diag, offset="CAN_T")
@@ -134,6 +151,12 @@ def ring(s):
     s.polar(["Венец: под M3"], "Венец: M3 ×4 с потайкой головки", 4)
     s("solid.fillet", edges=boss_edges(H_RING / 2), radius="1.5 mm", body="Венец", name="Венец: галтели бобышек")
     s("solid.chamfer", edges=[xy(d.BRG[1] / 2 + d.FIT, 0, H_RING)], distance="0.6 mm", body="Венец", name="Венец: заход подшипника")
+    r0, r1 = d.FIN_R
+    s.sketch("Венец: упор", rect(-r1, -d.FIN_W / 2, -34, d.FIN_W / 2))
+    s.extrude("Венец: упор", "Венец: стойка упора бедра", "H_RING")
+    s.sketch("Венец: палец", rect(-r1, -d.FIN_W / 2, -r0, d.FIN_W / 2), offset="H_RING")
+    s.extrude("Венец: палец", "Венец: палец упора бедра", f"{d.FIN_H} mm")
+    s("solid.fillet", edges=[[-r0, 0, H_RING]], radius="1.4 mm", body="Венец", name="Венец: галтель пальца")
     paint(s, ["Венец"], "ring", "PETG")
 
 
@@ -375,6 +398,23 @@ def explode(s):
     s("explode.create", name="Разнесённый", moves=[{"occurrence": o, "translate": [0, 0, dz]} for k, dz in EXPLODE.items() for o in nth(k, n.get(k, 1))])
 
 
+# The hip and the knee actuator differ only by the stops: a finger on the ring of the hip one, two lugs on the cover of the knee
+# ones, mirrored for the right side. One design, three rows.
+ROWS = {"Бедро": ("Венец: стойка упора бедра", "Венец: палец упора бедра", "Венец: галтель пальца"),
+        "Колено левое": ("Крышка: упоры бедра, левый привод",), "Колено правое": ("Крышка: упоры бедра, правый привод",)}
+
+
+def variants(s):
+    every = [f for fs in ROWS.values() for f in fs]
+    for f in every:
+        s("config.column", feature=f)
+    for row, own in reversed(ROWS.items()):
+        s("timeline.suppress", features=every, suppressed=True)
+        s("timeline.suppress", features=list(own), suppressed=False)
+        s("config.row", name=row, reply="short")
+    s("config.activate", row="Бедро", reply="short")
+
+
 def build():
     s = Script()
     s.params(PARAMS)
@@ -389,6 +429,7 @@ def build():
     assemble(s)
     joints(s)
     explode(s)
+    variants(s)
     return s
 
 

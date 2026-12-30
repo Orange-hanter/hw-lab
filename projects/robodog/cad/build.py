@@ -1,6 +1,6 @@
-"""Builds everything in this folder: python3 cad/build.py   (needs the SolidCraft app, macOS; about two minutes)
+"""Builds everything in this folder: python3 cad/build.py   (needs the SolidCraft app, macOS; about four minutes)
 
-actuator.sc, robot.sc   models with their drawings inside, opened in SolidCraft
+actuator.sc, robot.sc, bench.sc   models with their drawings inside, opened in SolidCraft
 drawings/*.pdf          the same drawings for the workshop
 img/                    pictures and the trot
 """
@@ -12,7 +12,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import actuator
+import bench
 import draw_actuator
+import draw_bench
 import draw_robot
 import robot
 from sc import CLI, run
@@ -26,31 +28,48 @@ def findings(name, r):
             print(f"{name}: {f['kind']} {f['object']['kind']} {f['why'][:160]}")
 
 
+def assembly(module, act, out):
+    """Parts and placements first, joints after: they need the ids of the first pass."""
+    run(module.build(act), save=out)
+    comps = run([{"command": "component.list", "params": {"compact": True}}], src=out)[0]["components"]
+    run(module.joints(comps), src=out, save=out)
+
+
 def main():
-    act, rob, pdf, img = HERE / "actuator.sc", HERE / "robot.sc", HERE / "drawings", HERE / "img"
+    act, rob, ben, pdf, img = HERE / "actuator.sc", HERE / "robot.sc", HERE / "bench.sc", HERE / "drawings", HERE / "img"
+    busy = [q.name for q in (act, rob, ben) if (HERE / f".~{q.name.removesuffix('.sc')}.sc.lock").exists()]
+    if busy and "--force" not in sys.argv:
+        print(f"open in SolidCraft: {', '.join(busy)}. Close them, or pass --force: unsaved changes there would collide with the new files")
+        return 1
     for q in (pdf, img):
         q.mkdir(exist_ok=True)
     run(actuator.build(), save=act)
     findings("actuator", draw_actuator.main(act, pdf / "RD-01-actuator.pdf"))
-    run(robot.build(act), save=rob)
-    comps = run([{"command": "component.list", "params": {"compact": True}}], src=rob)[0]["components"]
-    run(robot.joints(comps), src=rob, save=rob)
 
     def shot(src, out, *args):
-        subprocess.run([CLI, "snapshot", str(src), "--out", str(img / out), "--no-grid", "--no-axes", *args], check=True, capture_output=True, timeout=120)
+        subprocess.run([CLI, "snapshot", str(src), "--out", str(img / out), "--no-grid", "--no-axes", *args], check=True, capture_output=True, timeout=240)
 
     size = ("--width", "1400", "--height", "1000")
-    with ThreadPoolExecutor(3) as pool:                       # the drawings are written into the file, so they go on a copy
-        with tempfile.TemporaryDirectory() as tmp:
-            copy = Path(tmp) / "robot.sc"
-            shutil.copy(rob, copy)
-            jobs = [pool.submit(shot, rob, "robot.png", "--view", "iso", *size), pool.submit(shot, act, "actuator-section.png", "--view", "front", "--section", "y=0,flip", *size),
-                    pool.submit(run, [{"command": "motion.export_animation", "params": {"study": robot.STUDIES[0], "path": str(img / "trot.gif"), "samples": 23, "grid": False, "axes": False}}], src=copy)]
-            for j in jobs:
-                j.result()
-    findings("robot", draw_robot.main(rob, pdf / "RD-00-robot.pdf"))
-    for q in (act, rob):
+
+    def the_bench():
+        assembly(bench, act, ben)
+        shot(ben, "bench.png", "--view", "iso", *size)
+        findings("bench", draw_bench.main(ben, pdf / "RD-09-bench.pdf"))
+
+    with ThreadPoolExecutor(4) as pool, tempfile.TemporaryDirectory() as tmp:
+        side = pool.submit(the_bench)
+        assembly(robot, act, rob)
+        copy = Path(tmp) / "robot.sc"                         # the drawings are written into the file, so they go on while a copy is filmed
+        shutil.copy(rob, copy)
+        shutil.copy(act, Path(tmp) / "actuator.sc")
+        jobs = [side, pool.submit(shot, copy, "robot.png", "--view", "iso", *size), pool.submit(shot, act, "actuator-section.png", "--view", "front", "--section", "y=0,flip", *size),
+                pool.submit(run, [{"command": "motion.export_animation", "params": {"study": robot.STUDIES[0], "path": str(img / "trot.gif"), "samples": 23, "grid": False, "axes": False}}], src=copy)]
+        findings("robot", draw_robot.main(rob, pdf / "RD-00-robot.pdf"))
+        for j in jobs:
+            j.result()
+    for q in (act, rob, ben):
         q.with_name(q.name + ".bak").unlink(missing_ok=True)   # left by the command line tool
+    return 0
 
 
 if __name__ == "__main__":

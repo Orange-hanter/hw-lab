@@ -86,7 +86,7 @@ static void encoder(joint_t *j, uint32_t frame)
     }
     if (!j->enc_seen) {
         /* one encoder on the motor: 7.5 turns per joint turn, so 48 deg of the joint look alike.
-         * The robot is switched on folded; take the turn nearest to that pose. */
+         * The robot is switched on folded against the mechanical stops; take the turn nearest to that pose. */
         float th = (float)raw * (TWO_PI / 16384.0f);
         float boot = j->cfg.zero + (float)j->cfg.joint_dir * j->cfg.q_boot * GEAR_RATIO;
         j->turns = (int32_t)lroundf((boot - th) / TWO_PI);

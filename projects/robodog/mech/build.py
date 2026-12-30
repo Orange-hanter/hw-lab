@@ -12,7 +12,7 @@ independent model of the same parts: it checks what has to fit, fails the build 
 files for the printer. Threads, inserts and small fillets are only in cad/.
 """
 import sys
-from math import acos, cos, degrees, pi, radians, sin, tan
+from math import acos, asin, cos, degrees, pi, radians, sin, tan
 from pathlib import Path
 
 from build123d import (Align, Box, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
@@ -89,8 +89,9 @@ BOLTS = polar(N_BOLTS, BOLT_R, pi / 4)
 
 
 # ------------------------------------------------------------------ actuator parts (in place)
-def cover():
-    """Floor against the spine or the previous output; houses the joint board, holds the inserts of the long screws."""
+def cover(side=0):
+    """Floor against the spine or the previous output; houses the joint board, holds the inserts of the long screws.
+    The knee actuators (side = 1 left, -1 right) have two lugs that stop the hip at the ends of its stroke."""
     c = cyl(OD, Z_CAN) + holes(BOLTS, BOSS, Z_CAN)
     c -= cyl(OD - 5, Z_CAN, z=FLOOR) - holes(BOLTS, BOSS, Z_CAN)
     posts = deg_polar(4, FLOOR_R, PCB_A)
@@ -100,7 +101,11 @@ def cover():
     c -= holes(polar(3, OUT_R), 4.4, FLOOR)                     # hip output -> knee actuator
     c -= holes(deg_polar(4, FLOOR_R, FLOOR_A), 3.4, FLOOR)      # spine -> hip actuator
     c -= holes(polar(8, FLOOR_R), 12, FLOOR)                    # lighter, cable ties
-    return c - Pos(OD / 2, 0, FLOOR) * Box(20, 16, 17, align=LOW)       # wires
+    c -= Pos(OD / 2, 0, FLOOR) * Box(20, 16, 17, align=LOW)             # wires
+    c += Pos((34 + TAB_R) / 2, 0, 0) * Box(TAB_R - 34, TAB_W, FLOOR, align=LOW)
+    c -= [Pos(39.5, y, 0) * Box(3.2, 1.8, FLOOR, align=LOW) for y in (-5.2, 5.2)]
+    c -= Pos(39.5, 0, 0) * Box(3.2, 11, 1.2, align=LOW)
+    return c + [extrude(flat(*q), Z_CAN) for q in hip_lugs(side)] if side else c
 
 
 def can():
@@ -120,18 +125,35 @@ def can():
         slot += Pos((r0 + r1) / 2, 0, Z_CAN) * Box(r1 - r0, 3.4, 3, align=LOW)
         c -= Rot(0, 0, 45 + 90 * i) * slot
     c -= Pos(19, 0, Z_CAN) * Box(12, 12, 3, align=LOW)          # phase wires to the board
+    side = Plane(origin=(0, SADDLE_W / 2, 0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))
+    x, z = on_saddle(-2.6)
+    c += extrude(side * flat(*SADDLE), SADDLE_W)                # bends the knee cable outwards
+    c -= Pos(x, 0, z) * Rot(0, degrees(SADDLE_TILT), 0) * Box(1.8, SADDLE_W + 2, 3.2)     # cable tie
     return c - [cyl(3.4, h, x, y, Z_CAN) for x, y in BOLTS]
 
 
-def ring():
-    """Ring gear and output bearing seat in one part."""
+def ring(finger=False):
+    """Ring gear and output bearing seat in one part. The hip actuator has the finger that stops the hip."""
     h = Z_TOP - Z_RING
     c = cyl(OD, h, z=Z_RING) + holes(BOLTS, BOSS, h, Z_RING)
+    if finger:
+        c += Pos(-(FIN_R[1] + 34) / 2, 0, Z_RING) * Box(FIN_R[1] - 34, FIN_W, h, align=LOW)
+        c += Pos(-sum(FIN_R) / 2, 0, Z_TOP) * Box(FIN_R[1] - FIN_R[0], FIN_W, FIN_H, align=LOW)
     c -= Pos(0, 0, Z_RING) * prism(tooth_profile(p.Z_RING, internal=True), Z_CARRIER - Z_RING)
     c -= cyl(BRG[1] - 5, h, z=Z_RING)
     c -= cyl(BRG[1] + 2 * FIT, h, z=Z_BRG)
     c -= holes(BOLTS, HEAD_D, HEAD_H, Z_TOP - HEAD_H)           # the next actuator turns 0.5 mm above
     return c - holes(BOLTS, 3.4, h, Z_RING)
+
+
+def hip_pad():
+    """TPU bumper on the finger: the skins bend into the gaps, then the stop is solid. In place on the hip actuator."""
+    r0, r1 = FIN_R
+    x, z0, z1 = -(r0 + r1) / 2, Z_TOP + 1.6, Z_TOP + FIN_H
+    c = Pos(x, 0, z0) * Box(r1 - r0 + 2.4, 2 * HIP_PAD, z1 + 1 - z0, align=LOW)
+    c -= Pos(x, 0, z0) * Box(r1 - r0 + 0.1, FIN_W + 0.1, z1 - z0, align=LOW)
+    y = FIN_W / 2 + PAD_BASE + PAD_GAP / 2
+    return c - [Pos(x, s * y, z0) * Box(r1 - r0, PAD_GAP, z1 - z0, align=LOW) for s in (-1, 1)]
 
 
 def cross(w, tip, h, z):
@@ -199,6 +221,7 @@ def thigh():
     c -= holes(BOLTS, 3.4, THIGH_T + 1, -1) + holes(BOLTS, HEAD_D, 4, THIGH_T - 4)
     for z in (THIGH_T - KNEE_T, THIGH_T - KNEE_BRG[2]):
         c -= cyl(KNEE_BRG[1] + FIT, KNEE_BRG[2], 0, -L, z)
+    c += [Pos(0, 0, 1) * extrude(flat(*q), THIGH_T - 1) for q in knee_ears()]            # stops of the knee
     return c - cyl(11, KNEE_T, 0, -L, THIGH_T - KNEE_T)
 
 
@@ -209,7 +232,20 @@ def crank():
     c = cyl(38, top + 5) + cyl(12, 5, x, y, top) + Pos(0, 0, top) * extrude(flat((8, -11), (x, -6), (x, 6), (8, 11)), 5)
     c += cyl(6, 0.5, x, y, top + 5)
     c -= holes(polar(3, OUT_R), 4.4, 20) + holes(polar(3, OUT_R), 8.5, 10, top - 3)
+    c += Pos(-(LUG_R + HUB_R - 1.5) / 2, 0, 0) * Box(LUG_R - HUB_R + 1.5, LUG_W, LUG_H, align=LOW)
     return c - cyl(17, 20) - cyl(4.1, 20, x, y) - hexagon(7.2, 2.4, x, y, top)
+
+
+def knee_pad():
+    """TPU bumper on the lug of the crank."""
+    h, ro = LUG_H - 0.3, LUG_R + 1.1
+    c = cyl(2 * ro, h, z=0.3) - cyl(2 * HUB_R + 0.3, h, z=0.3)
+    a, b = asin(KNEE_PAD / ro), asin(KNEE_PAD / (HUB_R + 0.15))
+    c &= Pos(0, 0, 0.3) * extrude(flat((-40 * cos(a), 40 * sin(a)), (-ro * cos(a), ro * sin(a)), (-(HUB_R + 0.15) * cos(b), KNEE_PAD), (-10, KNEE_PAD),
+                                       (-10, -KNEE_PAD), (-(HUB_R + 0.15) * cos(b), -KNEE_PAD), (-ro * cos(a), -ro * sin(a)), (-40 * cos(a), -40 * sin(a))), h)
+    c -= Pos(-(LUG_R + HUB_R - 2) / 2, 0, 0.3) * Box(LUG_R - HUB_R + 2.1, LUG_W + 0.1, h, align=LOW)
+    y = LUG_W / 2 + PAD_BASE + KNEE_GAP / 2
+    return c - [Pos(-21.7, s * y, 0.3) * Box(3.8, KNEE_GAP, h, align=LOW) for s in (-1, 1)]
 
 
 def shank():
@@ -279,6 +315,14 @@ def spine():
     return c
 
 
+def gusset():
+    """Holds the plate of the test bench, two pieces; the rest of the bench is not printed."""
+    c = Pos(0, -22, 0) * Box(30, 44, 6, align=LOW) + Pos(0, -4, 0) * Box(30, 8, 42, align=LOW)
+    c += extrude(Plane(origin=(-3.5, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0)) * flat((-8, 6), (-42, 6), (-8, 40)), 7)
+    c -= [Pos(0, 0, z) * Rot(90, 0, 0) * Cylinder(2.8, 7, align=LOW) for z in GUSSET_Z]                  # M4 inserts
+    return c - holes([(-9, -28), (9, -28)], 4.5, 6)
+
+
 # ------------------------------------------------------------------ checks and export
 def mesh_check():
     """2D: gears must not overlap in any phase, and the play must stay small."""
@@ -337,7 +381,7 @@ def leg_at(leg, knee, side=1):
     x, y = rod_hole(knee - KNEE_MID)
     zs, L1, L2 = THIGH_T + 1, p.L1 * 1000, p.L2 * 1000
     sh = Pos(0, -L1, zs) * Rot(0, 0, degrees(knee))
-    parts = {"thigh": leg["thigh"], "crank": Rot(0, 0, a) * leg["crank"], "shank": sh * leg["shank"],
+    parts = {"thigh": leg["thigh"], "crank": Rot(0, 0, a) * leg["crank"], "knee_pad": Rot(0, 0, a) * leg["knee_pad"], "shank": sh * leg["shank"],
              "foot": sh * Pos(0, -L2, 2.5) * leg["foot"], "rod": Pos(x, y, ROD_Z) * leg["rod"],
              "knee screw": cyl(9, 4, 0, -L1, zs + 5)}
     return parts if side > 0 else {k: v.mirror(Plane.YZ) for k, v in parts.items()}
@@ -356,6 +400,36 @@ def leg_check(leg):
     return bad
 
 
+def stop_check(act, leg):
+    """The bumpers must touch at the soft limit + STOP_GAP and nowhere before. 0.3 deg to both sides of it."""
+    bad = []
+    e = radians(0.3)
+
+    def volume(a, b):
+        r = a & b
+        return sum(s.volume for s in r.solids()) if r else 0.0
+
+    def ends(rng):
+        for q, s in ((rng[0], -1), (rng[1], 1)):
+            yield from ((q, False), (q + s * (STOP_GAP - e), False), (q + s * (STOP_GAP + e), True))
+        yield (rng[0] + rng[1]) / 2, False
+
+    for q, want in ends(p.HIP_RANGE):
+        for side, name in ((1, "cover_left"), (-1, "cover_right")):
+            c = Rot(0, 0, degrees(q) * side) * Pos(0, 0, p.ACT_L * 1000) * act[name]
+            if volume(c, act["ring_hip"]) > 0.01:
+                bad.append(f"hip {degrees(q):.1f}: {name} hits the finger itself")
+            if (volume(c, act["hip_pad"]) > 0.01) != want:
+                bad.append(f"hip {degrees(q):.1f}: {name} {'misses' if want else 'touches'} the bumper")
+    for q, want in ends(p.KNEE_RANGE):
+        a = degrees(q - KNEE_MID)
+        if volume(Rot(0, 0, a) * leg["crank"], leg["thigh"]) > 0.01:
+            bad.append(f"knee {degrees(q):.1f}: the crank hits the thigh itself")
+        if (volume(Rot(0, 0, a) * leg["knee_pad"], leg["thigh"]) > 0.01) != want:
+            bad.append(f"knee {degrees(q):.1f}: the bumper {'misses' if want else 'touches'} the ear of the thigh")
+    return bad
+
+
 def main():
     bad = mesh_check()
     act = {"cover": cover(), "can": can(), "ring": ring(), "hub": hub(), "sun": sun(), "carrier": carrier(),
@@ -364,6 +438,8 @@ def main():
     bearing = cyl(BRG[1], BRG[2], z=Z_BRG) - cyl(BRG[0], BRG[2], z=Z_BRG)
     bad += clash({**act, "motor": motor, "bearing": bearing})
     bad += teeth_check(act)
+    stops = {"cover_left": cover(1), "cover_right": cover(-1), "ring_hip": ring(True), "hip_pad": hip_pad()}
+    bad += clash({"ring_hip": stops["ring_hip"], "hip_pad": stops["hip_pad"], "can": act["can"], "bearing": bearing})
     if abs(Z_BRG + BRG[2] - Z_TOP + 0.2) > 0.05:
         bad.append(f"bearing ends at {Z_BRG + BRG[2]:.2f}, housing at {Z_TOP:.2f}: the 0.2 mm land of the thigh does not clamp it")
     want_y = (p.SPINE[1] / 2 + 2 * p.ACT_L) * 1000 + THIGH_T + 1 + 2.5
@@ -372,12 +448,14 @@ def main():
 
     L1 = p.L1 * 1000
     leg = {"thigh": thigh(), "crank": crank(), "shank": shank(), "foot": foot(), "rod": rod(), "spine": spine(),
-           "bay": bay(), "plate": brain_plate()}
+           "bay": bay(), "plate": brain_plate(), "knee_pad": knee_pad(), "bench_gusset": gusset()}
     bad += leg_check(leg)
-    printed = {**{k: v for k, v in act.items() if k not in ("planet1", "planet2")}, **leg}
-    rho = {"foot": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
+    bad += stop_check(stops, leg)
+    printed = {**{k: v for k, v in act.items() if k not in ("planet1", "planet2")}, **stops, **leg}
+    rho = {"foot": 1.21e-3, "hip_pad": 1.21e-3, "knee_pad": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
     print("| part | per robot | mass, g (solid) | size, mm |\n|---|---|---|---|")
-    count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "foot": 4, "rod": 4, "spine": 1, "bay": 1, "plate": 1}
+    count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "foot": 4, "rod": 4, "spine": 1, "bay": 1, "plate": 1,
+             "cover": 4, "cover_left": 2, "cover_right": 2, "ring": 4, "ring_hip": 4, "hip_pad": 4, "knee_pad": 4, "bench_gusset": 0}
     total = 0.0
     for k, v in printed.items():
         if not v.is_valid:
@@ -387,7 +465,7 @@ def main():
         b, g = v.bounding_box().size, v.volume * rho.get(k, 1.27e-3)
         total += g * count.get(k, 8)
         print(f"| {k.rstrip('0')} | {count.get(k, 8)} | {g:.0f} | {b.X:.0f} x {b.Y:.0f} x {b.Z:.0f} |")
-    one = sum(v.volume * rho.get(k, 1.27e-3) for k, v in act.items())
+    one = sum(v.volume * rho.get(k, 1.27e-3) for k, v in act.items()) + stops["ring_hip"].volume * 1.27e-3 - act["ring"].volume * 1.27e-3
     leg_g = [leg[k].volume * 1.27e-3 for k in ("thigh", "crank", "shank", "foot")]
     # bought parts on the thigh: 2 x 624, 2 x 625, screws 18 g; in the actuator: 6809 40 g, bushings and dowels 5 g, 4 x M3x60 13 g, small screws and inserts 8 g, board 12 g
     for what, got, lim in (("actuator", one + 40 + 5 + 13 + 8 + 12 + p.MOTOR_M * 1000, p.M_ACT * 1000),
@@ -414,7 +492,8 @@ def main():
     # whole robot, standing: X forward, Y left, Z up; one STL per colour for render.py
     knee = -2 * acos((p.STAND_H - p.FOOT_R) / (p.L1 + p.L2))
     hip = -knee / 2
-    shells = Compound(children=[act["cover"], act["can"], act["ring"]])
+    shells = {"hip": Compound(children=[act["cover"], act["can"], stops["ring_hip"]]),
+              **{s: Compound(children=[stops[k], act["can"], act["ring"]]) for s, k in ((1, "cover_left"), (-1, "cover_right"))}}
     core = Compound(children=[v for k, v in act.items() if k not in ("cover", "can", "ring")])
     plate = Rot(90, 0, 0)
     groups = {"metal": [plate * leg["spine"]], "bay": [plate * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"]],
@@ -424,13 +503,15 @@ def main():
         side = 1 if y > 0 else -1
         base = Pos(x * 1000, side * p.SPINE[1] * 500, 0) * Rot(-90 * side, 0, 0) * Rot(0, 0, 180 if side > 0 else 0)
         turn = base * Rot(0, 0, degrees(hip) * side)
-        for at in (base, turn * Pos(0, 0, a)):
-            groups["shell"].append(at * shells)
+        wires_up = Rot(0, 0, degrees(ACT_TURN))
+        groups["foot"].append(base * wires_up * stops["hip_pad"])
+        for key, at in (("hip", base * wires_up), (side, turn * Pos(0, 0, a) * wires_up)):
+            groups["shell"].append(at * shells[key])
             groups["gear"].append(at * core)
             groups["motor"].append(at * motor)
             groups["metal"].append(at * bearing)
         parts = {k: turn * Pos(0, 0, 2 * a) * v for k, v in leg_at(leg, knee, side).items()}
-        groups["foot"].append(parts["foot"])
+        groups["foot"] += [parts["foot"], parts["knee_pad"]]
         got = parts["foot"].bounding_box().center()
         if abs(got.X - x * 1000) > 1 or abs(got.Z + (p.STAND_H - p.FOOT_R) * 1000) > 1 or abs(got.Y - y * 1000) > 1:
             print(f"FAIL foot of the assembly is at {got}, not under the hip")
