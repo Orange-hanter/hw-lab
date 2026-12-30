@@ -1,0 +1,348 @@
+"""Drawing set of the robot RD-00: general view, kinematic scheme, leg assembly and the parts made in the workshop."""
+import sys
+from math import cos, degrees, pi, sin
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mech"))
+import dims as d  # noqa: E402
+from dims import p  # noqa: E402
+from draw_actuator import AXES, num  # noqa: E402
+from robot import A, HIP, HX, KNEE, L1, L2, SX, TOP  # noqa: E402
+from sheets import Drawing  # noqa: E402
+
+FLAT = ((0, 0, -1), (1, 0, 0))        # leg parts laid along the sheet: thigh direction to the right, part z towards the eye
+FLAT_EDGE = ((-1, 0, 0), (0, 0, 1))   # the same part seen along its x
+CNC = "ISO 2768-mK"
+
+
+def general(g):
+    g.sheet("RD-00 СБ", "a2", kind="Чертёж общего вида", scale="1:2", title="Робособака, 8 степеней свободы", number="RD-00 СБ",
+            tolerances="Размеры для справок")
+    f = g.view("front", 122, 330)
+    lv = g.view("left", 318, 330)
+    t = g.view("top", 122, 178)
+    iso = g.view("iso", 332, 148, scale="1:2.5")
+    bom = g.parts_list(levels="top")
+    frame = g.part("Хребтина")
+    g.faces(f, (-SX[0] / 2, 0, 0), (SX[0] / 2, 0, 0), 10, "horizontal", part=frame)
+    g.note(f"База по осям бёдер {num(2 * HX)}; колея по стопам {num(2 * p.LEG_XY[0][1] * 1000 + 0)}; высота оси бедра в стойке {num(p.STAND_H * 1000)};\n"
+           f"бедро {num(L1)}, голень {num(L2)}. Габарит в стойке {num(g.model.size[0], 0)} × {num(g.model.size[1], 0)} × {num(g.model.size[2], 0)}.", 24, 92, 2.8, wrap_mm=190)
+    g.balloon(f, frame, (120, 44, 1.5), (110, 52), bom)
+    g.balloon(f, g.part("Бедро", inside="Бедро в сборе:2"), (12, -100, 8), (110, -18), bom)
+    g.balloon(f, g.part("Голень правая"), (6, -80, 5), (110, -50), bom)
+    g.balloon(f, g.part("Кривошип", inside="Кривошип в сборе:2"), (d.CRANK, 6, TOP + 5), (110, 34), bom)
+    g.balloon(f, g.part("Тяга", inside="Тяга в сборе:2"), (5, -60, 5), (110, 6), bom)
+    g.balloon(lv, g.part("Голень левая"), (-6, -80, 5), (92, -30), bom)
+    g.balloon(t, g.part("Крышка", inside="Привод:2"), (d.OD / 2, 0, 9), (110, 60), bom)
+    g.note("Технические характеристики\n"
+           f"Приводов — 8, передаточное число {num(p.RATIO)}, момент на выходе до {num(p.TAU_PEAK, 1)} Н·м (расчёт, не измерено).\n"
+           f"Питание — 3S LiPo 11,1 В, 2200 мА·ч. Связь с приводами — CAN 1 Мбит/с, управление — ESP32-S3.\n"
+           f"Масса расчётная {num(p.M_TOTAL)} кг.\n\n"
+           "Технические требования\n"
+           "1. Приводы бедра крепить к раме 4 × M3×6 (ISO 7380) в резьбу M3 листа 3 мм, фиксатор средней прочности, 0,8 Н·м.\n"
+           "2. Стяжные винты M3×55 (бедро) и M3×60 (колено) затянуть крест-накрест 0,6 Н·м во втулки крышек.\n"
+           "3. Ноги FL, RL — левые (RD-06), FR, RR — правые (RD-07), зеркальные; бедро, кривошип и тяга одинаковые.\n"
+           "4. Перед первым включением проверить вручную ход бедра −34…+97° и колена −146…−26° без касаний.\n"
+           "5. Плата питания и выключатель не показаны: проект платы отсутствует, место — плита управления RD-03.03.", 424, 262, 2.8, wrap_mm=156)
+
+
+# ------------------------------------------------------------------ kinematic scheme, drawn as symbols from the same numbers as the model
+class Ink:
+    def __init__(self):
+        self.p = []
+
+    def line(self, *pts, kind="visible"):
+        segs = [{"type": "line", "a": list(a), "b": list(b)} for a, b in zip(pts, pts[1:])]
+        self.p.append({"stroke": {"path": segs, "closed": False, "line": kind}})
+
+    def circle(self, x, y, r, kind="visible"):
+        self.p.append({"stroke": {"path": [{"type": "arc", "center": [x, y], "radius": r, "start": 0, "sweep": 2 * pi}], "closed": True, "line": kind}})
+
+    def arc(self, x, y, r, a, b, kind="thin"):
+        self.p.append({"stroke": {"path": [{"type": "arc", "center": [x, y], "radius": r, "start": a, "sweep": b - a}], "closed": False, "line": kind}})
+
+    def text(self, x, y, s, cap=3.0, align="left"):
+        self.p.append({"text": {"at": [x, y], "content": [{"text": s}], "cap_mm": cap, "align": align}})
+
+    def pivot(self, x, y, r=1.8):
+        self.circle(x, y, r)
+
+    def ground(self, x0, x1, y, up=1):
+        self.line((x0, y), (x1, y))
+        n = int((x1 - x0) / 3)
+        for i in range(n):
+            q = x0 + 3 * i + 1.5
+            self.line((q, y), (q + 2, y + 3 * up), kind="thin")
+
+
+def scheme(g):
+    g.sheet("RD-00 К Кинематическая схема", "a3", kind="Схема кинематическая", title="Робособака", number="RD-00 К", tolerances="—")
+    a = Ink()                                                  # leg in its plane, 1:2, x forward
+    k = 1 / 2
+    P = lambda r, q: (k * r * sin(q), -k * r * cos(q))  # noqa: E731
+    o, ha = (0, 0), HIP
+    knee = tuple(v * -1 if i == 0 else v for i, v in enumerate(P(L1, ha)))
+    add = lambda u, v: (u[0] + v[0], u[1] + v[1])  # noqa: E731
+    foot = add(knee, (-k * L2 * sin(HIP + KNEE), -k * L2 * cos(HIP + KNEE)))
+    # crank: angle A from the direction square to the thigh, as in the model
+    pin = (-k * d.CRANK * cos(HIP + A), k * d.CRANK * sin(HIP + A))
+    pin2 = add(knee, pin)
+    a.line((9, 6), o, (9, -6))
+    a.line((9, 10), (9, -10))
+    for i in range(6):
+        a.line((9, 8 - 3.4 * i), (12, 10 - 3.4 * i), kind="thin")
+    a.line(o, knee)
+    a.line(knee, foot)
+    a.line(o, pin)
+    a.line(pin, pin2)
+    a.line(knee, pin2)
+    for q in (o, knee, pin, pin2):
+        a.pivot(*q)
+    a.circle(*foot, k * p.FOOT_R * 1000)
+    a.line((0, -4), (0, -92), kind="centre")
+    a.text(o[0] + 15, o[1] - 1, "O1: M1 (бедро), M2 (кривошип), соосны")
+    a.text(knee[0] + 5, knee[1] - 1, "O2")
+    a.text(knee[0] / 2 + 5, knee[1] / 2 - 4, f"1 бедро, {num(L1)}")
+    a.text(foot[0] + 14, (knee[1] + foot[1]) / 2, f"4 голень, {num(L2)}")
+    a.text(pin[0] - 4, pin[1] + 3, f"2 кривошип, {num(d.CRANK)}", align="right")
+    a.text((pin[0] + pin2[0]) / 2 - 4, (pin[1] + pin2[1]) / 2, f"3 тяга, {num(L1)}", align="right")
+    a.text(-60, 24, "Нога (параллелограммный привод колена), М 1:2", 3.5)
+    b = Ink()                                                  # planetary set, half symmetric scheme along the shaft
+    b.text(-10, 74, "Привод RD-01 (8 шт.)", 3.5)
+    b.line((-12, 0), (92, 0), kind="centre")
+    b.line((0, -9), (0, 9), (18, 9), (18, -9), (0, -9))
+    b.text(9, -1.5, "M", 4, "centre")
+    b.line((18, 0), (42, 0))
+    rs, rp, rr = (z * d.M * 0.75 for z in (p.Z_SUN, p.Z_PLANET, p.Z_RING))
+    c = (rs + rp)
+    b.line((42, -rs), (42, rs))
+    b.line((39, rs), (45, rs))
+    b.line((39, -rs), (45, -rs))
+    b.line((42, rs + 0.8), (42, rs + 2 * rp - 0.8))
+    b.line((39, rs + 0.8), (45, rs + 0.8))
+    b.line((39, rs + 2 * rp - 0.8), (45, rs + 2 * rp - 0.8))
+    b.line((38, rs + 2 * rp + 0.6), (46, rs + 2 * rp + 0.6))
+    b.line((42, rs + 2 * rp + 0.6), (42, rs + 2 * rp + 7))
+    b.ground(36, 48, rs + 2 * rp + 7)
+    b.line((36, c), (58, c), (58, 0), (84, 0))
+    for y in (-3, 3):                                          # output bearing
+        b.line((68, y), (76, y))
+    b.ground(68, 76, 3)
+    b.ground(68, 76, -3, -1)
+    b.text(30, -rs - 7, f"z1 = {p.Z_SUN}")
+    b.text(47, c + 5, f"z2 = {p.Z_PLANET} (3 шт.)")
+    b.text(49, rs + 2 * rp + 2, f"z3 = {p.Z_RING}, неподвижен")
+    b.text(86, 2, "H — выход")
+    b.text(-10, -26, f"i = 1 + z3/z1 = 1 + {p.Z_RING}/{p.Z_SUN} = {num(p.RATIO)};   m = {num(d.M)}, α = {num(p.PRESSURE_DEG)}°", 3)
+    b.text(-10, -33, f"соседство сателлитов: 2·aw·sin 60° = {num(2 * d.CD * sin(pi / 3), 1)} > da2 = {num(d.M * (p.Z_PLANET + 2), 1)}", 3)
+    b.text(-10, -40, f"сборка: (z1 + z3)/3 = {(p.Z_SUN + p.Z_RING) // 3}, целое; соосность: z3 = z1 + 2·z2 = {p.Z_SUN + 2 * p.Z_PLANET}", 3)
+    c = Ink()                                                  # layout of the drives, top view
+    c.text(-62, 48, "Расположение приводов (вид сверху)", 3.5)
+    c.line((-50, 0), (50, 0))
+    c.line((62, 0), (74, 0), kind="thin")
+    c.line((71, 1.5), (74, 0), (71, -1.5), kind="thin")
+    c.text(62, 3, "вперёд")
+    for i, (leg, (x, y)) in enumerate(zip(p.LEGS, p.LEG_XY)):
+        s, x0 = (1 if y > 0 else -1), x * 1000 * 0.3
+        for j in range(2):
+            y0, y1 = s * (2 + 13 * j), s * (13 + 13 * j)
+            c.line((x0 - 6, y0), (x0 + 6, y0), (x0 + 6, y1), (x0 - 6, y1), (x0 - 6, y0))
+            c.text(x0, (y0 + y1) / 2 - 1.3, f"M{2 * i + j + 1}", 2.8, "centre")
+        c.text(x0, s * 31 - (3 if s < 0 else 0), leg, 3.2, "centre")
+        c.line((x0, s * 26), (x0, s * 29))
+    c.text(-62, -46, "Нечётные — бедро, чётные — колено. CAN: два шлейфа, ID = номер привода.", 2.8)
+    n = "Число подвижностей ноги: W = 3·4 − 2·5 = 2 (бедро и колено независимы).\n" \
+        f"Угол колена равен углу кривошипа относительно бедра: φ4 = φ2 {num(degrees(d.KNEE_MID), 1).replace("−", "− ")}° (параллелограмм, передаточное отношение 1).\n" \
+        f"Кривошип приводится M2, закреплённым на бедре: кинематически развязан с M1.\n" \
+        f"Ход: бедро {num(degrees(p.HIP_RANGE[0]), 0)}…{num(degrees(p.HIP_RANGE[1]), 0)}°, колено {num(degrees(p.KNEE_RANGE[0]), 0)}…{num(degrees(p.KNEE_RANGE[1]), 0)}°.\n" \
+        f"Угол передачи параллелограмма {num(90 - degrees(p.KNEE_RANGE[1] - p.KNEE_RANGE[0]) / 2, 0)}…90°."
+    for name, ink, x, y in (("Нога", a, 92, 250), ("Планетарная передача", b, 238, 196), ("Приводы", c, 98, 78)):
+        q = g.q("drawing.symbol.define", ref="symbol", name=name, pieces=ink.p)
+        g.q("drawing.symbol.place", symbol=q, anchor={"sheet": g.cur}, at=[x, y])
+    g.note(n, 212, 122, 2.8, wrap_mm=185)
+
+
+def leg(g):
+    g.sheet("RD-04 СБ Нога", "a3", kind="Сборочный чертёж", scale="1:1.5", title="Нога левая", number="RD-04 СБ", tolerances="Размеры для справок")
+    th = g.part("Бедро в сборе")
+    group = [g.part(n).path for n in ("Бедро в сборе", "Кривошип в сборе", "Тяга в сборе", "Голень левая в сборе")]
+    v = g.view(FLAT, 125, 212, part=th, source={"occurrences": group})
+    s = g.section(v, [(-35, 0), (150, 0)], 125, 122, arrows="left")
+    g.view("iso_left", 335, 190, scale="1:1.5", source={"occurrences": group})
+    bom = g.parts_list(levels="flat")
+    g.q("drawing.table.delete", table=bom)
+    b, r, c, h = (g.part(n) for n in ("Бедро", "Тяга", "Кривошип", "Голень левая"))
+    for part, q, at, text in ((b, (13, -100, 8), (76, 42), "RD-04.01 Бедро"), (r, (-5, -50, 5), (-20, 60), "RD-08.01 Тяга"), (c, (17, 0, 14), (-98, 60), "RD-05.01 Кривошип"),
+                              (h, (7, -60, 5), (84, -20), "RD-06.01 Голень")):
+        g.call(v, q, at, text, part=part)
+    g.note("1. Подшипники 625ZZ вставить в бедро с двух сторон, между внутренними кольцами — втулка RD-04.02.\n"
+           "2. Гайку M5 затянуть до выборки люфта, контргайки нет — фиксатор средней прочности; голень проворачивается под собственным весом.\n"
+           "3. Подшипники 624ZZ запрессовать в тягу. Пальцы — винты M4×10 с низкой гайкой в шестигранном гнезде.\n"
+           "4. Плоскость тяги параллельна плоскости ноги; осевой зазор до головок винтов бедра не менее 1 мм.\n"
+           "5. Нога правая — зеркальная, с голенью RD-07.", 24, 68, 2.8, wrap_mm=200)
+
+
+def spine(g):
+    q = g.part("Хребтина")
+    g.sheet("RD-03.01 Хребтина", "a3", q, scale="1:1", tolerances=CNC)
+    t = g.view("top", 198, 208)
+    g.marks(t)
+    x, y, z = SX[0] / 2, SX[1 + 1] / 2, SX[1] / 2
+    e = g.view("front", 198, 140)
+    g.faces(t, (-x, 0, 0), (x, 0, 0), 40, "horizontal")
+    g.faces(t, (0, -y, 0), (0, y, 0), 14, "vertical")
+    g.between(t, (-HX, 23, z), (HX, 23, z), 14, tol=0.1, part=q)
+    g.faces(e, (0, 40, -z), (0, 40, z), 12, "vertical")
+    r = d.FLOOR_R
+    thr = [(HX + r * cos(pi / 8 + i * pi / 4) + 1.25, r * sin(pi / 8 + i * pi / 4), z) for i in range(8)]
+    g.dia(t, thr[0], (184, -30), override_text="16× M3-6H насквозь\nпо 8 отв. на Ø54")
+    hole = g.dia(t, (HX, 23, z), (118, -62), 2)
+    g.datum(t, "A", (134, -70), dim=hole)
+    g.dia(t, (d.BAY_HOLES[2][0] + 1.7, d.BAY_HOLES[2][1], z), (-20, -62), 6)
+    g.dia(t, (36 + 1.25, 0, z), (44, -62), override_text="2× M3-6H насквозь")
+    g.rad(t, (x - 12 + 12 * 0.7071, y - 12 + 12 * 0.7071, z), (188, 42), 4)
+    g.between(t, (-86, 37 + 1.7, z), (0, 37 + 1.7, z), 22, part=q)
+    g.between(t, (86 + 1.7, -37, z), (86 + 1.7, 37, z), 16, "vertical", part=q)
+    g.frame(t, "position", 0.1, (172, 64), edge=(thr[1][0], thr[1][1], z), datums="A", diameter=True)
+    g.note("1. Лист Д16Т 3 мм, фрезеровать за один установ; неплоскостность не более 0,2 мм на всей длине.\n"
+           "2. Резьбы M3: 16 отверстий на Ø54 вокруг осей бёдер через 45°, первое под 22,5°.\n"
+           "3. Окна облегчения: 4 × 34×20 (центры ±60; ±19) и 2 × 60×18 (0; ±18), углы R4.\n4. Острые кромки притупить 0,3. Покрытие — без покрытия или Ан.Окс.\n"
+           "5. Ø46 — окно под проводку привода и охлаждение платы.", 24, 108, 2.8, wrap_mm=200)
+
+
+def rod(g):
+    q = g.part("Тяга")
+    g.sheet("RD-08.01 Тяга", "a4", q, scale="1:1", tolerances=CNC)
+    t = g.view(FLAT, 110, 152)
+    g.marks(t)
+    s = g.section(t, [(-12, 0), (132, 0)], 110, 110)
+    g.view("iso", 236, 156, scale="1:1.5")
+    seat = g.dia(t, (d.ROD_BRG[1] / 2, 0, 5), (-52, 26), 2, fit="H7")
+    g.datum(t, "G", (-34, 34), dim=seat)
+    g.between(t, (d.ROD_BRG[1] / 2, 0, 5), (d.ROD_BRG[1] / 2, -L1, 5), 16, tol=0.03)
+    g.rad(t, (0, 9.5, 5), (-72, -20), 2)
+    g.rad(t, (5 + 1.2, -9.5, 5), (-30, 22), 4)
+    g.faces(s, (0, -8, 0), (0, -8, 5), -10, "vertical", tol=0.05)
+    g.note("1. Лист Д16Т 5 мм. Оба гнезда 624ZZ расточить за один установ, непараллельность осей не более 0,03 мм на 5 мм.\n"
+           "2. Стержень 10 × 5, паз облегчения 4 мм насквозь длиной 80 + 4.\n3. Острые кромки притупить 0,3.\n4. Кол. 4 шт.; межосевое всех четырёх — в пределах 0,03 от одного настроя.",
+           24, 86, 2.6, wrap_mm=88)
+
+
+def thigh(g):
+    q = g.part("Бедро")
+    g.sheet("RD-04.01 Бедро", "a3", q, scale="1.5:1")
+    t = g.view(FLAT, 165, 205)
+    g.marks(t)
+    s = g.section(t, [(-42, 0), (135, 0)], 165, 118)
+    g.marks(s, **AXES)
+    g.view("iso_low", 350, 122, scale="1:1.5")
+    z = d.THIGH_T
+    g.dia(t, (0, d.BRG[1] / 2 - 2.5, z), (-104, -66))
+    g.pcd(t, [(d.BOLT_R * cos(a) + 1.7, d.BOLT_R * sin(a), z - 4) for a in (pi / 4, 3 * pi / 4, 5 * pi / 4, 7 * pi / 4)], (-116, 50))
+    g.dia(t, (d.BOLT_R * 0.7071 + 3.1, d.BOLT_R * 0.7071, z), (-60, 72), 4, " ↧4; Ø3,4 насквозь")
+    g.dia(t, (0, d.OD / 2, z), (-118, 30))
+    seat = g.dia(t, (d.KNEE_BRG[1] / 2 + d.FIT / 2, -L1, z), (112, 44), 2, " ↧5 с двух сторон")
+    g.datum(t, "H", (146, 60), dim=seat)
+    g.dia(t, (0, -L1 - 5.5, z - 5), (118, -44))
+    g.rad(t, (0, -L1 - 13, z), (138, 24))
+    g.between(t, (0, d.BRG[1] / 2 - 2.5, z), (0, -L1 - 8, z), -26, tol=0.1)
+    g.faces(s, (0, -90, 0), (0, -44, z), 10, "vertical")
+    g.faces(s, (0, -L1 - 10, z - d.KNEE_T), (0, -L1 - 10, z), -10, "vertical", tol=0.1)
+    g.note("1. Печать наружной плоскостью на стол, 5 периметров, заполнение 50 %; корпус подшипников — сплошной.\n"
+           "2. Ø16,15 — размер модели с припуском на печать; готовое гнездо Ø16 +0,02…+0,08.\n"
+           "3. Фланец выступает на 0,5 мм за плоскость балки; поясок Ø57,6/Ø53 × 0,2 прижимает наружное кольцо 6809 привода колена.\n"
+           "4. Перекос осей: ось H параллельна оси фланца в пределах 0,2 мм на 14 мм. Кол. 4 шт.", 24, 84, 2.8, wrap_mm=205)
+
+
+def crank(g):
+    q = g.part("Кривошип")
+    g.sheet("RD-05.01 Кривошип", "a4", q, scale="2:1")
+    t = g.view("top", 78, 142)
+    g.marks(t)
+    s = g.section(t, [(-20, 0), (32, 0)], 200, 160)
+    g.marks(s, **AXES)
+    g.view("iso", 200, 100, scale="1:1")
+    z = d.THIGH_T + 6
+    g.dia(t, (0, 8.5, z), (-46, 42))
+    g.dia(t, (d.OUT_R * cos(2 * pi / 3) + 4.25, d.OUT_R * sin(2 * pi / 3), z), (6, 52), 3, " ↧8; Ø4,4 насквозь")
+    g.dia(t, (d.CRANK + 2.05, 0, z + 0.5), (52, 34))
+    g.pcd(t, [(d.OUT_R * cos(2 * pi * i / 3) + 4.25, d.OUT_R * sin(2 * pi * i / 3), z) for i in range(3)], (-46, -48))
+    g.between(t, (0, 8.5, z), (d.CRANK + 2.05, 0, z + 0.5), -48, tol=0.05)
+    g.faces(s, (-10, 0, 0), (-12, 0, z), 10, "vertical")
+    g.faces(s, (25, 4, z - 5), (22, 3, z), -10, "vertical")
+    g.note("1. Печать ступицей на стол, сплошное заполнение.\n2. Гнездо гайки M4 — шестигранник 7,2 × 2,4 с нижней стороны рычага.\n"
+           "3. Ø4,1 развернуть после печати: палец без люфта.\n4. Кол. 4 шт.", 24, 62, 2.6, wrap_mm=88)
+
+
+def shank(g):
+    q = g.part("Голень левая")
+    x, y = d.CRANK * cos(-d.KNEE_MID), d.CRANK * sin(-d.KNEE_MID)
+    g.sheet("RD-06.01 Голень левая", "a3", q, scale="1.5:1")
+    t = g.view(FLAT, 160, 215)
+    g.marks(t)
+    s = g.section(t, [(-20, 0), (135, 0)], 160, 140)
+    g.marks(s, **AXES)
+    g.view("iso", 345, 190, scale="1:1")
+    g.dia(t, (2.55, 0, 5), (-104, -28), note=" ось колена")
+    g.dia(t, (x + 2.05, y, 5.5), (-80, 52), note=" палец тяги")
+    g.between(t, (2.55, 0, 5), (4, -L2, 5), -30, tol=0.2)
+    g.between(t, (2.55, 0, 5), (x + 2.05, y, 5.5), 24, "aligned", tol=0.05)
+    g.dia(t, (4, -L2, 5), (100, 34), note=" замок стопы")
+    g.rad(t, (11, 0, 5), (-58, 36))
+    g.rad(t, (0, -L2 - 8, 5), (118, -22))
+    g.faces(s, (0, 8, 0), (0, 8, 5), 10, "vertical")
+    g.note(f"1. Печать плоскостью z = 0 на стол, 5 периметров, заполнение 50 %.\n2. Угол между осью голени и рычагом {num(180 - degrees(-d.KNEE_MID) + 0, 1)}° задан серединой хода колена.\n"
+           "3. Гнездо гайки M4 — шестигранник 7,2 × 2,4 со стороны бедра.\n4. Ребро 5 × 7 по оси, скосы 45°. Кол. 2 шт.; голень правая RD-07.01 — зеркально, 2 шт.", 24, 92, 2.8, wrap_mm=205)
+
+
+def bay(g):
+    q = g.part("Батарейный отсек")
+    l, h, w, _ = d.BAY
+    z = SX[1] / 2
+    g.sheet("RD-03.02 Отсек", "a3", q, scale="1:1.5")
+    t = g.view("bottom", 100, 215)
+    g.marks(t)
+    s = g.section(t, [(-100, 0), (100, 0)], 100, 142)
+    g.view("top", 262, 215)
+    g.view("iso_low", 290, 140)
+    g.faces(t, (-l / 2, 0, z + 20), (l / 2, 0, z + 20), 12, "horizontal")
+    g.faces(t, (0, -h / 2, z + 20), (0, h / 2, z + 20), 12, "vertical")
+    g.dia(t, (d.BAY_HOLES[0][0] + 2, d.BAY_HOLES[0][1], z), (-20, -42), 6, " ↧7 под втулку M3")
+    g.faces(s, (l / 2 - 0.6, 0, z), (40, 5, z + w), 10, "vertical")
+    g.note("1. Печать дном на стол, стенка 1,2 (3 периметра), без поддержек.\n2. Втулки M3×5,7 — 6 шт., вплавить заподлицо с фланцем.\n"
+           "3. Рёбра-ложементы 1,6 × 14 через 112 мм держат батарею; крепить стяжкой через щели.\n4. Габарит батареи 106 × 34 × 26 проверить по купленной.", 24, 92, 2.8, wrap_mm=200)
+
+
+def spacer(g):
+    q = g.part("Втулка дистанционная")
+    g.sheet("RD-04.02 Втулка дистанционная", "a4", q, scale="5:1", tolerances=CNC)
+    t = g.view("top", 72, 142)
+    g.marks(t)
+    s = g.section(t, [(-5, 0), (5, 0)], 168, 142)
+    g.marks(s, **AXES)
+    g.view("iso", 250, 142, scale="4:1")
+    g.dia(t, (0, 2.6, 4), (34, 34))
+    g.cyl(s, (-4, 0, 2), 14)
+    ln = g.faces(s, (-3.3, 0, 0), (-3.3, 0, 4), -10, tol=(0.05, 0.0))
+    g.datum(s, "J", (-34, -22), edge=(-4, 0, 0))
+    g.frame(s, "parallelism", 0.01, (22, -24), edge=(4, 0, 4), datums="J")
+    g.note("1. Точить из Д16Т, торцы за один установ.\n2. Длина 4 +0,05: наружные кольца 625 упираются в бедро, внутренние — во втулку.\n3. Кол. 4 шт.", 24, 66, 2.8, wrap_mm=85)
+    return ln
+
+
+SHEETS = (general, scheme, leg, spine, bay, thigh, spacer, crank, shank, rod)
+
+
+def main(path, pdf, skip=False, only=None):
+    g = Drawing(path, "RD-00 Робособака", skip)
+    for f in SHEETS:
+        if only in (None, f.__name__):
+            f(g)
+    return g.finish(pdf)
+
+
+if __name__ == "__main__":
+    r = main(sys.argv[1], sys.argv[2], len(sys.argv) > 3, sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "all" else None)
+    for f in r["findings"]:
+        if f["kind"] not in ("empty_field", "overridden"):
+            print(f["kind"], f["sheet"], f["object"]["kind"], f.get("item", ""), f["why"][:200])

@@ -7,53 +7,24 @@
     uv run mech/build.py            build, check fits, export
     uv run mech/build.py --check    checks only
 
-Actuator axis = Z, z = 0 at the plate it is bolted to, output face at z = ACT_L. Units: mm.
-Printed parts have the clearances built in (FIT, BACKLASH). Dimensions marked "motor" are the
-generic 5010 and must be measured on the delivered motor (docs/open-questions.md).
+Dimensions are in dims.py, shared with the SolidCraft model in cad/ that the drawings come from. This is a second,
+independent model of the same parts: it checks what has to fit, fails the build if it does not, and writes the
+files for the printer. Threads, inserts and small fillets are only in cad/.
 """
 import sys
 from math import acos, cos, degrees, pi, radians, sin, tan
 from pathlib import Path
 
-from build123d import (Align, Box, Compound, Cone, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
+from build123d import (Align, Box, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
                        export_step, export_stl, extrude)
 from shapely import affinity
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
+
+from dims import *  # noqa: F403
+from dims import p
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-import params as p  # noqa: E402
-
 LOW = (Align.CENTER, Align.CENTER, Align.MIN)
-FIT = 0.15                       # radial clearance of printed bearing seats and spigots
-BACKLASH = 0.12                  # tooth thinning per gear at the pitch circle
-M = p.MODULE_MM
-CD = M * (p.Z_SUN + p.Z_PLANET) / 2              # sun-planet centre distance
-
-# ---- actuator stack along z
-MOTOR_D, MOTOR_H = 50.0, 26.0                    # motor
-MOTOR_HOLES = (19.0, 25.0)                       # motor: M3 on a 19 or 25 mm circle, slots fit both
-ROTOR_HOLES = 12.0                               # motor: 4 x M3 on the bell
-Z_CAN = 9.0                                      # cover: 3 mm floor + 6 mm for the joint board
-Z_MOTOR = Z_CAN + 3.0
-Z_SUN = Z_MOTOR + MOTOR_H                        # sun flange, 3 mm, countersunk screws
-Z_RING = Z_SUN + 3.5
-Z_GEAR = Z_RING + 0.5
-Z_CARRIER = Z_GEAR + p.FACE_MM + 0.3
-Z_BRG = Z_CARRIER + 1.0
-BRG = (45.0, 58.0, 7.0)                          # 6809: bore, outside, width
-OD, BOLT_R, N_BOLTS = 70.4, 36.0, 4             # 4 x M3 through all housing parts, in bosses
-BOSS = 9.0
-PIN_D, PLANET_BRG = 3.0, (3.0, 8.0, 4.0)         # 693ZZ, two per planet
-OUT_R = 13.5                                     # 3 x M4 inserts on the output between the planet pins
-
-# ---- leg
-CRANK = 25.0                                     # crank and shank lever; rod = thigh length
-THIGH_T = 8.0
-ROD_T, ROD_BRG = 5.0, (4.0, 13.0, 5.0)           # aluminium rod, 624ZZ in both eyes
-ROD_Z = THIGH_T + 1 + 5 + 0.5                    # rod above the crank and the shank
-BAY = (184.0, 84.0, 42.0, 1.2)                   # battery bay on one side of the spine: L, H, depth, wall
-KNEE_BRG, KNEE_T = (5.0, 16.0, 5.0), 14.0       # 625ZZ, two per knee; depth of the knee boss
 
 
 # ------------------------------------------------------------------ gears
@@ -99,20 +70,37 @@ def holes(pts, d, h, z=0.0):
     return [cyl(d, h, x, y, z) for x, y in pts]
 
 
+def deg_polar(n, r, a):
+    return polar(n, r, radians(a))
+
+
+def flat(*pts):
+    """Outline in the XY plane, facing up whatever way round the points go."""
+    if sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1])) < 0:
+        pts = pts[::-1]
+    return Face(Wire(Polyline(*pts, close=True).edges()))
+
+
+def hexagon(af, h, x, y, z=0.0):
+    return Pos(x, y, z) * prism(polar(6, af / 3 ** 0.5), h)
+
+
 BOLTS = polar(N_BOLTS, BOLT_R, pi / 4)
 
 
 # ------------------------------------------------------------------ actuator parts (in place)
 def cover():
-    """Floor against the spine or the previous output; houses the joint board."""
+    """Floor against the spine or the previous output; houses the joint board, holds the inserts of the long screws."""
     c = cyl(OD, Z_CAN) + holes(BOLTS, BOSS, Z_CAN)
-    c -= cyl(OD - 5, Z_CAN, z=2.5) - holes(BOLTS, BOSS, Z_CAN)
-    c -= holes(BOLTS, 3.4, Z_CAN)
-    c -= holes(polar(3, OUT_R), 4.4, 3)                         # hip output -> knee actuator
-    c -= holes(polar(3, CD, pi / 3), 6.5, 3)                    # heads of the planet screws
-    c -= holes(polar(8, 27), 12, 3)                             # lighter, cable ties
-    c -= Pos(OD / 2, 0, 2.5) * Box(20, 16, 12, align=LOW)       # wires
-    return c
+    c -= cyl(OD - 5, Z_CAN, z=FLOOR) - holes(BOLTS, BOSS, Z_CAN)
+    posts = deg_polar(4, FLOOR_R, PCB_A)
+    c += holes(posts, 6, PCB_Z - FLOOR, FLOOR)
+    c -= holes(posts, 1.7, 4, PCB_Z - 4)                        # M2 into plastic
+    c -= holes(BOLTS, INS_D, INS_H, Z_CAN - INS_H)
+    c -= holes(polar(3, OUT_R), 4.4, FLOOR)                     # hip output -> knee actuator
+    c -= holes(deg_polar(4, FLOOR_R, FLOOR_A), 3.4, FLOOR)      # spine -> hip actuator
+    c -= holes(polar(8, FLOOR_R), 12, FLOOR)                    # lighter, cable ties
+    return c - Pos(OD / 2, 0, FLOOR) * Box(20, 16, 17, align=LOW)       # wires
 
 
 def can():
@@ -137,21 +125,31 @@ def can():
 
 def ring():
     """Ring gear and output bearing seat in one part."""
-    h = p.ACT_L * 1000 - 0.5 - Z_RING
-    c = cyl(OD, h, z=Z_RING) + [cyl(BOSS, h, x, y, Z_RING) for x, y in BOLTS]
+    h = Z_TOP - Z_RING
+    c = cyl(OD, h, z=Z_RING) + holes(BOLTS, BOSS, h, Z_RING)
     c -= Pos(0, 0, Z_RING) * prism(tooth_profile(p.Z_RING, internal=True), Z_CARRIER - Z_RING)
     c -= cyl(BRG[1] - 5, h, z=Z_RING)
     c -= cyl(BRG[1] + 2 * FIT, h, z=Z_BRG)
+    c -= holes(BOLTS, HEAD_D, HEAD_H, Z_TOP - HEAD_H)           # the next actuator turns 0.5 mm above
     return c - holes(BOLTS, 3.4, h, Z_RING)
 
 
+def cross(w, tip, h, z):
+    c = Pos(0, 0, z) * Box(2 * tip - w, w, h, align=LOW) + Pos(0, 0, z) * Box(w, 2 * tip - w, h, align=LOW)
+    return c + holes(polar(4, tip - w / 2), w, h, z)
+
+
+def hub():
+    """Aluminium disc screwed to the bell. The heads are below the teeth: a 12-tooth sun has no room for them."""
+    c = cyl(HUB_D, HUB_T, z=Z_HUB) - cross(KEY_W + 0.1, KEY_L / 2 + 0.05, HUB_T, Z_HUB) - cyl(SHAFT_D + 0.1, HUB_T, z=Z_HUB)
+    screws = polar(4, ROTOR_HOLES / 2, pi / 4)
+    return c - holes(screws, 3.2, HUB_T, Z_HUB) - holes(screws, 6, 1.7, Z_HUB + HUB_T - 1.7)
+
+
 def sun():
-    c = cyl(20, 3, z=Z_SUN) + Pos(0, 0, Z_SUN) * prism(tooth_profile(p.Z_SUN), Z_GEAR + p.FACE_MM - Z_SUN)
-    c -= cyl(4.1, 20, z=Z_SUN)                                  # motor shaft
-    for x, y in polar(4, ROTOR_HOLES / 2, pi / 4):
-        c -= cyl(3.2, 3, x, y, Z_SUN) + cyl(6.2, 30, x, y, Z_SUN + 3)
-        c -= Pos(x, y, Z_SUN + 1.4) * Cone(1.6, 3.1, 1.6, align=LOW)
-    return c
+    h = Z_GEAR + p.FACE_MM - Z_SUN
+    c = Pos(0, 0, Z_SUN) * prism(tooth_profile(p.Z_SUN), h) + cross(KEY_W, KEY_L / 2, KEY_H, Z_SUN - KEY_H)
+    return c - cyl(SHAFT_D + 0.1, h + KEY_H, z=Z_SUN - KEY_H)
 
 
 def planet(i=0):
@@ -159,8 +157,12 @@ def planet(i=0):
     g -= cyl(PLANET_BRG[1] + 2 * FIT * 0.5, PLANET_BRG[2])
     g -= cyl(PLANET_BRG[1] + 2 * FIT * 0.5, PLANET_BRG[2], z=p.FACE_MM - PLANET_BRG[2])
     g -= cyl(6.5, p.FACE_MM)
+    g -= holes(polar(5, 8.6), 4.6, p.FACE_MM)
     a = 2 * pi * i / p.N_PLANETS + pi / 3
     return Pos(CD * cos(a), CD * sin(a), Z_GEAR) * Rot(0, 0, planet_phase(a)) * g
+
+
+PLANET0 = Pos(CD * cos(pi / 3), CD * sin(pi / 3), 0)
 
 
 def planet_phase(a):
@@ -169,14 +171,13 @@ def planet_phase(a):
 
 
 def carrier():
-    """Output: runs in the 6809, carries the planet screws, 3 x M4 inserts for the crank or the next cover."""
-    top = p.ACT_L * 1000
+    """Output: runs in the 6809, carries the planet dowels, 3 x M4 inserts for the crank or the next cover."""
+    top, pins = p.ACT_L * 1000, polar(3, CD, pi / 3)
     c = cyl(BRG[0] - 2 * FIT * 0.5, top - Z_CARRIER, z=Z_CARRIER) + cyl(BRG[0] + 4, 1, z=Z_CARRIER)
-    c += holes(polar(3, CD, pi / 3), 5.0, 0.2, Z_CARRIER - 0.2)              # washers against the bearings
-    c -= holes(polar(3, CD, pi / 3), PIN_D + 0.2, 30, Z_CARRIER - 1)
-    c -= holes(polar(3, CD, pi / 3), 6.2, 3.2, top - 3.2)
+    c += holes(pins, 5.0, 0.2, Z_CARRIER - 0.2)                 # washers against the bushings
+    c -= holes(pins, PIN_D, Z_GEAR + PIN_L - Z_CARRIER + 0.2, Z_CARRIER - 0.2)
     c -= holes(polar(3, OUT_R), 5.6, 7.0, top - 7.0)
-    return c - cyl(12.5, 20, z=Z_CARRIER - 1)                                # clears the sun
+    return c - cyl(12.5, 20, z=Z_CARRIER - 1)                   # clears the sun
 
 
 # ------------------------------------------------------------------ leg, thigh frame: hip axis = Z, knee at -Y
@@ -185,20 +186,19 @@ def rod_hole(angle):
     return CRANK * cos(angle), CRANK * sin(angle)
 
 
-KNEE_MID = sum(p.KNEE_RANGE) / 2
-
 
 def thigh():
-    """Bolted to the front of the knee actuator (its bearing is locked by this plate)."""
+    """Bolted to the front of the knee actuator; a 0.2 mm land on the flange clamps its bearing."""
     L = p.L1 * 1000
-    c = cyl(OD, THIGH_T) + holes(BOLTS, BOSS, THIGH_T)
-    c += Pos(0, -L / 2, 0) * Box(26, L, THIGH_T, align=LOW)
-    c -= Pos(0, -L / 2 - 14, 0) * Box(14, L - 78, THIGH_T, align=LOW)
+    c = cyl(OD, THIGH_T + 0.5, z=-0.5) + holes(BOLTS, BOSS, THIGH_T + 0.5, -0.5)
+    c += extrude(flat((-19, -24), (19, -24), (13, -L), (-13, -L)), THIGH_T)
+    c -= extrude(flat((-10.5, -47), (10.5, -47), (8.6, 20 - L), (-8.6, 20 - L)), THIGH_T)
     c += cyl(26, KNEE_T, 0, -L, THIGH_T - KNEE_T)               # both knee bearings sit in the thigh
-    c -= cyl(BRG[1] - 5, THIGH_T)
-    c -= holes(BOLTS, 3.4, THIGH_T) + holes(BOLTS, 6.2, 4, THIGH_T - 4)
+    c += cyl(BRG[1] - 0.4, 0.2, z=-0.7)
+    c -= cyl(BRG[1] - 5, THIGH_T + 1, z=-1)
+    c -= holes(BOLTS, 3.4, THIGH_T + 1, -1) + holes(BOLTS, HEAD_D, 4, THIGH_T - 4)
     for z in (THIGH_T - KNEE_T, THIGH_T - KNEE_BRG[2]):
-        c -= cyl(KNEE_BRG[1] + 2 * FIT * 0.5, KNEE_BRG[2], 0, -L, z)
+        c -= cyl(KNEE_BRG[1] + FIT, KNEE_BRG[2], 0, -L, z)
     return c - cyl(11, KNEE_T, 0, -L, THIGH_T - KNEE_T)
 
 
@@ -206,9 +206,10 @@ def crank():
     """On the output of the knee actuator, inside and above the thigh plate."""
     x, y = rod_hole(0.0)
     top = THIGH_T + 1
-    c = cyl(38, top + 5) + cyl(12, 5, x, y, top) + Pos(x / 2, 0, top) * Box(x, 12, 5, align=LOW)
-    c -= holes(polar(3, OUT_R), 4.4, 20) + holes(polar(3, OUT_R), 8.5, 10, 6)
-    return c - cyl(17, 20) - cyl(4.0, 20, x, y)
+    c = cyl(38, top + 5) + cyl(12, 5, x, y, top) + Pos(0, 0, top) * extrude(flat((8, -11), (x, -6), (x, 6), (8, 11)), 5)
+    c += cyl(6, 0.5, x, y, top + 5)
+    c -= holes(polar(3, OUT_R), 4.4, 20) + holes(polar(3, OUT_R), 8.5, 10, top - 3)
+    return c - cyl(17, 20) - cyl(4.1, 20, x, y) - hexagon(7.2, 2.4, x, y, top)
 
 
 def shank():
@@ -218,10 +219,13 @@ def shank():
     L = p.L2 * 1000
     a = -KNEE_MID                                               # crank and lever turn together with the knee
     x, y = rod_hole(a)
-    c = cyl(22, 5) + Pos(0, -L / 2, 0) * Box(16, L, 5, align=LOW) + cyl(16, 5, x, y)
-    c += Rot(0, 0, degrees(a)) * Pos(CRANK / 2, 0, 0) * Box(CRANK, 16, 5, align=LOW)
-    c += Pos(0, -L / 2 - 8, 0) * Box(5, L - 24, 12, align=LOW)                # rib against sideways bending
-    c -= cyl(KNEE_BRG[0] + 0.1, 5) + cyl(4.0, 5, x, y)
+    c = cyl(22, 5) + cyl(16, 5, 0, -L) + cyl(16, 5, x, y)
+    c += extrude(flat((-9.5, 0), (9.5, 0), (7, -L), (-7, -L)), 5)
+    c += Rot(0, 0, degrees(a)) * extrude(flat((0, -8), (CRANK, -6.5), (CRANK, 6.5), (0, 8)), 5)
+    rib = Plane(origin=(-2.5, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))        # rib against sideways bending
+    c += extrude(rib * flat((-14, 0), (-28, 12), (26 - L, 12), (8 - L, 6), (4 - L, 0)), 5)
+    c += cyl(8, 1, z=-1) + cyl(6, 0.5, x, y, 5)                 # lands against the inner rings
+    c -= cyl(KNEE_BRG[0] + 0.1, 7, z=-1) + cyl(4.1, 6, x, y) + hexagon(7.2, 2.4, x, y)
     return c - cyl(8.0, 14, 0, -L, -1)
 
 
@@ -229,6 +233,7 @@ def rod():
     """5 mm aluminium; eyes at the origin (crank) and at -Y (shank lever)."""
     L = p.L1 * 1000
     c = cyl(19, ROD_T) + cyl(19, ROD_T, 0, -L) + Pos(0, -L / 2, 0) * Box(10, L, ROD_T, align=LOW)
+    c -= Pos(0, -L / 2, 0) * Box(4, L - 44, ROD_T, align=LOW) + cyl(4, ROD_T, 0, -22) + cyl(4, ROD_T, 0, 22 - L)
     return c - cyl(ROD_BRG[1], ROD_T) - cyl(ROD_BRG[1], ROD_T, 0, -L)
 
 
@@ -245,13 +250,18 @@ def bay():
 
 
 def foot():
-    """TPU 95A, pressed over the end of the shank."""
+    """TPU 95A, pressed over the eye at the end of the shank; origin in the middle of the 5 mm shank plate."""
     r = p.FOOT_R * 1000
-    b = Sphere(r) - Pos(0, r / 2, 0) * Box(16.2, r, 5.1) - Box(5.2, 2 * r, 5.1)
-    return b + Cylinder(3.9, 5.0)
+    b = Sphere(r) - Pos(0, r / 2 + 0.5, 0) * Box(16.2, r + 1, 5.1) - Cylinder(8.1, 5.1)
+    b -= Pos(0, 3.8 + r / 2, 2.5) * Box(5.2, r, 12, align=LOW)                # rib
+    return b + Cylinder(3.9, 6)
 
 
-BAY_HOLES = [(x, y) for x in (-86, 0, 86) for y in (-37, 37)]
+def brain_plate():
+    """Carries the ESP32-S3, the IMU and the CAN transceiver on the bare side of the spine."""
+    c = cyl(8, 8.4, -36) + cyl(8, 8.4, 36)
+    c += Pos(0, 0, 6) * (Box(88, 42, 2.4, align=LOW) + Box(78, 52, 2.4, align=LOW)) + holes([(x, y) for x in (-39, 39) for y in (-21, 21)], 10, 2.4, 6)
+    return c - cyl(3.4, 9, -36) - cyl(3.4, 9, 36)
 
 
 def spine():
@@ -260,12 +270,12 @@ def spine():
     c = Box(l, h, t)
     for sx in (-1, 1):
         hx = sx * p.HIP_X * 1000
-        c -= [Pos(hx + x, y, 0) * Cylinder(1.7, t) for x, y in BOLTS]
+        c -= [Pos(hx + x, y, 0) * Cylinder(1.25, t) for x, y in polar(8, FLOOR_R, radians(FLOOR_A))]       # M3, both sides
         c -= Pos(hx, 0, 0) * Cylinder(23, t)
         c -= [Pos(sx * 60, y, 0) * Box(34, 20, t) for y in (-19, 19)]
     c -= [Pos(x, y, 0) * Cylinder(1.7, t) for x, y in BAY_HOLES]
     c -= [Pos(0, y, 0) * Box(60, 18, t) for y in (-18, 18)]
-    c -= [Pos(x, 0, 0) * Cylinder(1.6, t) for x in (-36, 36)]                            # brain carrier
+    c -= [Pos(x, 0, 0) * Cylinder(1.25, t) for x in (-36, 36)]                           # M3, brain carrier
     return c
 
 
@@ -289,6 +299,23 @@ def mesh_check():
             o_r = g.difference(rg).area
             if o_s > 0.02 or o_r > 0.02:
                 bad.append(f"planet {i} step {step}: overlap sun {o_s:.3f}, ring {o_r:.3f} mm2")
+    return bad
+
+
+def teeth_check(act):
+    """3D: every gear must have all of its teeth over the whole mesh width, whatever was cut into it."""
+    bad = []
+    for name, z, internal, at in (("sun", p.Z_SUN, False, Pos()), ("planet0", p.Z_PLANET, False, PLANET0), ("ring", p.Z_RING, True, Pos())):
+        r, poly_ = M * z / 2, Polygon(tooth_profile(z, internal))
+        edge = Point(0, 0).buffer(r + 1.2 * M if internal else r - 1.2 * M, 256)
+        want = edge.difference(poly_).area if internal else poly_.difference(edge).area
+        for k in range(4):
+            z0 = Z_GEAR + p.FACE_MM * (k + 0.5) / 4
+            tool = cyl(2 * r + 2.4 * M, 0.1, z=z0) if internal else cyl(2 * r + 9, 0.1, z=z0) - cyl(2 * r - 2.4 * M, 0.1, z=z0)
+            r_ = act[name] & (at * tool)
+            got = sum(s.volume for s in r_.solids()) / 0.1 if r_ else 0.0
+            if abs(got - want) > 0.02 * want:
+                bad.append(f"{name}: teeth at z = {z0:.1f} have {got:.1f} mm2 of {want:.1f}")
     return bad
 
 
@@ -321,34 +348,36 @@ def leg_check(leg):
     for k in range(7):
         knee = p.KNEE_RANGE[0] + (p.KNEE_RANGE[1] - p.KNEE_RANGE[0]) * k / 6
         parts = leg_at(leg, knee)
-        foot = parts.pop("foot")                                # sits on the shank by design
+        foot = parts.pop("foot")
         bad += [f"knee {knee:.2f}: {m}" for m in clash(parts)]
         bad += [f"knee {knee:.2f}: foot, {m}" for m in clash({"foot": foot, "thigh": parts["thigh"],
                                                               "crank": parts["crank"], "rod": parts["rod"]})]
+    bad += clash({"foot": foot, "shank": parts["shank"]})
     return bad
 
 
 def main():
     bad = mesh_check()
-    act = {"cover": cover(), "can": can(), "ring": ring(), "sun": sun(), "carrier": carrier(),
+    act = {"cover": cover(), "can": can(), "ring": ring(), "hub": hub(), "sun": sun(), "carrier": carrier(),
            **{f"planet{i}": planet(i) for i in range(3)}}
     motor = cyl(MOTOR_D, MOTOR_H, z=Z_MOTOR)
     bearing = cyl(BRG[1], BRG[2], z=Z_BRG) - cyl(BRG[0], BRG[2], z=Z_BRG)
     bad += clash({**act, "motor": motor, "bearing": bearing})
-    if abs(Z_BRG + BRG[2] - (p.ACT_L * 1000 - 0.5)) > 0.3:
-        bad.append(f"bearing ends at {Z_BRG + BRG[2]:.1f}, housing at {p.ACT_L * 1000 - 0.5:.1f}")
+    bad += teeth_check(act)
+    if abs(Z_BRG + BRG[2] - Z_TOP + 0.2) > 0.05:
+        bad.append(f"bearing ends at {Z_BRG + BRG[2]:.2f}, housing at {Z_TOP:.2f}: the 0.2 mm land of the thigh does not clamp it")
     want_y = (p.SPINE[1] / 2 + 2 * p.ACT_L) * 1000 + THIGH_T + 1 + 2.5
     if abs(want_y - p.HIP_Y * 1000) > 1:
         bad.append(f"leg plane is at {want_y:.1f} mm, params.HIP_Y says {p.HIP_Y * 1000:.1f}")
 
     L1 = p.L1 * 1000
     leg = {"thigh": thigh(), "crank": crank(), "shank": shank(), "foot": foot(), "rod": rod(), "spine": spine(),
-           "bay": bay()}
+           "bay": bay(), "plate": brain_plate()}
     bad += leg_check(leg)
     printed = {**{k: v for k, v in act.items() if k not in ("planet1", "planet2")}, **leg}
-    rho = {"foot": 1.21e-3, "spine": 2.70e-3, "rod": 2.70e-3}
+    rho = {"foot": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
     print("| part | per robot | mass, g (solid) | size, mm |\n|---|---|---|---|")
-    count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "foot": 4, "rod": 4, "spine": 1, "bay": 1}
+    count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "foot": 4, "rod": 4, "spine": 1, "bay": 1, "plate": 1}
     total = 0.0
     for k, v in printed.items():
         if not v.is_valid:
@@ -358,17 +387,17 @@ def main():
         b, g = v.bounding_box().size, v.volume * rho.get(k, 1.27e-3)
         total += g * count.get(k, 8)
         print(f"| {k.rstrip('0')} | {count.get(k, 8)} | {g:.0f} | {b.X:.0f} x {b.Y:.0f} x {b.Z:.0f} |")
-    one = sum(v.volume for v in act.values()) * 1.27e-3
+    one = sum(v.volume * rho.get(k, 1.27e-3) for k, v in act.items())
     leg_g = [leg[k].volume * 1.27e-3 for k in ("thigh", "crank", "shank", "foot")]
-    # bought parts on the thigh: 2 x 624, 2 x 625, screws 18 g; in the actuator: 6809 40 g, 6 x 693 4 g, 4 x M3x60 13 g, small screws and inserts 8 g, board 12 g
-    for what, got, lim in (("actuator", one + 40 + 4 + 13 + 8 + 12 + p.MOTOR_M * 1000, p.M_ACT * 1000),
-                           ("thigh with crank and rod", leg_g[0] + leg_g[1] + leg["rod"].volume * 2.7e-3 + 18, p.M_THIGH_LINK * 1000),
+    # bought parts on the thigh: 2 x 624, 2 x 625, screws 18 g; in the actuator: 6809 40 g, bushings and dowels 5 g, 4 x M3x60 13 g, small screws and inserts 8 g, board 12 g
+    for what, got, lim in (("actuator", one + 40 + 5 + 13 + 8 + 12 + p.MOTOR_M * 1000, p.M_ACT * 1000),
+                           ("thigh with crank and rod", leg_g[0] + leg_g[1] + leg["rod"].volume * 2.78e-3 + 18, p.M_THIGH_LINK * 1000),
                            ("shank", leg_g[2] + leg_g[3], p.M_SHANK * 1000),
-                           ("spine with bay and screws", leg["spine"].volume * 2.7e-3 + leg["bay"].volume * 1.27e-3 + 20, p.M_FRAME * 1000)):
+                           ("spine with bay and screws", leg["spine"].volume * 2.78e-3 + leg["bay"].volume * 1.27e-3 + 20, p.M_FRAME * 1000)):
         print(f"mass of {what}: {got:.0f} g, params.py has {lim:.0f} g")
         if got > lim * 1.03:
             bad.append(f"{what} is heavier than in params.py")
-    print(f"\nprinted parts of one actuator {one:.0f} g, all made parts of the robot {total:.0f} g")
+    print(f"\nmade parts of one actuator {one:.0f} g, all made parts of the robot {total:.0f} g")
 
     if bad:
         print("\n".join("FAIL " + b for b in bad))
@@ -411,7 +440,7 @@ def main():
     for k, v in groups.items():
         export_stl(Compound(children=v), str(out / f"asm-{k}.stl"), tolerance=0.1, angular_tolerance=0.4)
     export_step(Compound(children=[Compound(children=v, label=k) for k, v in groups.items()]), str(out / "assembly.step"))
-    exploded = {"cover": -30, "can": -10, "motor": 25, "sun": 40, "ring": 95, "planet0": 65, "planet1": 65,
+    exploded = {"cover": -30, "can": -10, "motor": 25, "hub": 38, "sun": 52, "ring": 95, "planet0": 65, "planet1": 65,
                 "planet2": 65, "carrier": 135}
     for k, dz in exploded.items():
         export_stl(Pos(0, 0, dz) * {**act, "motor": motor}[k], str(out / f"exp-{k}.stl"), tolerance=0.05, angular_tolerance=0.3)
