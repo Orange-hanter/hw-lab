@@ -65,3 +65,19 @@ RT0603BRB073K32L,Yageo,resistor,3.32k 0.1% 10ppm 0603,Resistor_SMD:R_0603_1608Me
 CC0603KRX7R9BB104,Yageo,capacitor,100nF 50V X7R 0603,Capacitor_SMD:C_0603_1608Metric,Device:C,C14663,active,,
 0603B225K250NT,FH,capacitor,2.2uF 25V X7R 0603,Capacitor_SMD:C_0603_1608Metric,Device:C,C99228,active,https://www.lcsc.com/datasheet/C99228.pdf,
 CL21B475KAFNNNE,Samsung,capacitor,4.7uF 25V X7R 0805,Capacitor_SMD:C_0805_2012Metric,Device:C,C98195,active,https://www.lcsc.com/datasheet/C98195.pdf,
+AT32M412CBT7,Artery,mcu,Cortex-M4F 180MHz 128K flash 16K RAM 4 op-amps CAN LQFP48,Package_QFP:LQFP-48_7x7mm_P0.5mm,hw-lab:AT32M412CBT7,C47090501,active,https://datasheet.lcsc.com/datasheet/pdf/ec635d94c9edad95f2b62e3edff57b8e.pdf,"pinout from DS v2.00 (Chinese) table 8; CAN 2.0B only, FD is AT32M416"
+DRV8300DPWR,Texas Instruments,motor-driver,100V 3-phase gate driver bootstrap diodes TSSOP-20,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,hw-lab:DRV8300DPW,C3036056,active,https://www.ti.com/lit/ds/symlink/drv8300.pdf,GVDD 5-20 V; fixed 200 ns dead time in TSSOP; VIH 2.0 V
+AON6354,Alpha & Omega Semiconductor,mosfet,30V N-FET DFN5x6,Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm,Transistor_FET:AON6411,C404363,active,https://www.aosmd.com/sites/default/files/res/datasheets/AON6354.pdf,RDSon 3.3 mOhm max @ 10 V; Qg 20 nC typ @ 10 V; TODO verify footprint against AOS package drawing
+MT6701CT-STD-R,MagnTek,sensor,14-bit magnetic encoder SSI/I2C SOP-8,Package_SO:SO-8_3.9x4.9mm_P1.27mm,Sensor_Magnetic:MT6701CT,C3003196,active,https://datasheet.lcsc.com/datasheet/pdf/935357a86952b28e12ac9bd3d186d5d1.pdf,magnet D6x2.5 diametric; gap 0.5-2 mm; offset max 0.3 mm; SSI clock period min 64 ns
+TPS54202DDCR,Texas Instruments,regulator,4.5-28V 2A sync buck 500kHz SOT-23-6,Package_TO_SOT_SMD:SOT-23-6,Regulator_Switching:TPS54202DDC,C191884,active,https://www.ti.com/lit/ds/symlink/tps54202.pdf,VFB 0.596 V; 3.3 V: 10 uH 44 uF 100k/22.1k 56 pF (DS table 7-2)
+SN65HVD230DR,Texas Instruments,interface,CAN transceiver 3.3V 1Mbps SOIC-8,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Interface_CAN_LIN:SN65HVD230,C12084,active,https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf,RS to GND = high speed
+HoJLR2512-3W-5mR-1%,Milliohm,resistor,5mR 1% 3W 2512 shunt,Resistor_SMD:R_2512_6332Metric,Device:R,C2903482,unverified,,datasheet not read: TODO verify manufacturer name and TCR
+SM03B-GHS-TB(LF)(SN),JST,connector,GH 3-pin 1.25mm SMD side entry,Connector_JST:JST_GH_SM03B-GHS-TB_1x03-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x03,C514175,active,https://www.jst-mfg.com/product/pdf/eng/eGH.pdf,mating GHR-03V-S; 1 A
+SMBJ15A,TODO verify,protection,TVS 15V unidirectional SMB,Diode_SMD:D_SMB,Device:D_Zener,C188412,unverified,,VRWM 15 V VC 24.4 V per the SMBJ series; TODO verify manufacturer; pin 1 = K
+BZT52C18,JSCJ,diode,Zener 18V SOD-123,Diode_SMD:D_SOD-123,Device:D_Zener,C43490,active,,Vz 16.8-19.1 V 500 mW per LCSC page
+SWPA4030S100MT,Sunlord,inductor,10uH shielded 4x4x3,Inductor_SMD:L_Sunlord_SWPA4030S,Device:L,C38117,unverified,,TODO verify Isat >= 0.6 A in the datasheet
+X32258MOB4SI,YXC,crystal,8MHz 3225,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,C2682775,unverified,,"datasheet not read: TODO verify CL and ESR, then the load capacitors"
+CL31A226KAHNNNE,Samsung,capacitor,22uF 25V X5R 1206,Capacitor_SMD:C_1206_3216Metric,Device:C,C12891,active,,
+CL21A106KAYNNNE,Samsung,capacitor,10uF 25V X5R 0805,Capacitor_SMD:C_0805_2012Metric,Device:C,C15850,active,,
+NCP18XH103F03RB,Murata,thermistor,NTC 10k B3380 0603,Resistor_SMD:R_0603_1608Metric,Device:Thermistor_NTC,C13564,active,,B25/50 = 3380 K
+RVT1E101M0607,TODO verify,capacitor,100uF 25V alu SMD D6.3x7.7,Capacitor_SMD:CP_Elec_6.3x7.7,Device:C_Polarized,C72477,unverified,,"TODO verify manufacturer, ripple current"
