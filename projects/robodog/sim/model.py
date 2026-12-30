@@ -1,0 +1,66 @@
+"""MJCF of the robot, built from params.py."""
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import params as p  # noqa: E402
+
+
+def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0):
+    """rough: height of random ground slabs, m; tilt_deg: uphill slope along x."""
+    rnd = random.Random(seed)
+    can = f'type="cylinder" size="{p.ACT_R} {p.ACT_L / 2}" zaxis="0 1 0"'
+    legs, acts = [], []
+    for name, (x, y) in zip(p.LEGS, p.LEG_XY):
+        side = 1 if y > 0 else -1
+        y_hip = side * (p.SPINE[1] + p.ACT_L) / 2
+        legs.append(f"""
+      <geom {can} pos="{x} {y_hip} 0" mass="{p.M_ACT * mass_scale}"/>
+      <body name="{name}_thigh" pos="{x} {y} 0">
+        <joint name="{name}_hip" class="hip"/>
+        <geom {can} pos="0 {y_hip + side * p.ACT_L - y} 0" mass="{p.M_ACT}"/>
+        <geom type="capsule" size="0.009" fromto="0 0 0 0 0 {-p.L1}" mass="{p.M_THIGH_LINK}"/>
+        <body name="{name}_shank" pos="0 0 {-p.L1}">
+          <joint name="{name}_knee" class="knee"/>
+          <geom type="capsule" size="0.007" fromto="0 0 0 0 0 {-p.L2}" mass="{p.M_SHANK * 0.7}"/>
+          <geom name="{name}_foot" class="foot" pos="0 0 {-p.L2}" mass="{p.M_SHANK * 0.3}"/>
+        </body>
+      </body>""")
+        acts += [f'<motor name="{name}_{j}" joint="{name}_{j}"/>' for j in ("hip", "knee")]
+    slabs = "".join(
+        f'<geom class="ground" type="box" size="0.05 0.05 {rough}" pos="{0.35 + 0.1 * i} {-0.45 + 0.1 * k} '
+        f'{-rough + rnd.uniform(0, rough):.4f}" rgba=".6 .55 .5 1"/>'
+        for i in range(30) for k in range(10)) if rough else ""
+    sl, sw, sh = p.SPINE
+    return f"""<mujoco model="robodog">
+  <compiler angle="radian"/>
+  <option timestep="0.0005" integrator="implicitfast" cone="elliptic"/>
+  <visual><global offwidth="960" offheight="600"/></visual>
+  <default>
+    <joint type="hinge" axis="0 1 0" armature="{p.ROTOR_J * p.RATIO ** 2}" frictionloss="0.04" damping="0.005"/>
+    <geom friction="{friction} 0.01 0.001" contype="1" conaffinity="2" rgba=".85 .45 .15 1"/>
+    <default class="hip"><joint range="{p.HIP_RANGE[0]} {p.HIP_RANGE[1]}" limited="true"/></default>
+    <default class="knee"><joint range="{p.KNEE_RANGE[0]} {p.KNEE_RANGE[1]}" limited="true"/></default>
+    <default class="ground"><geom contype="2" conaffinity="1"/></default>
+    <default class="foot"><geom type="sphere" size="{p.FOOT_R}" solref="0.01 1" condim="4" rgba=".1 .1 .1 1"/></default>
+  </default>
+  <asset>
+    <texture name="g" type="2d" builtin="checker" rgb1=".75 .77 .8" rgb2=".65 .67 .7" width="200" height="200"/>
+    <material name="g" texture="g" texrepeat="100 100"/>
+  </asset>
+  <worldbody>
+    <light pos="0 -1 3" dir="0 .3 -1" directional="true"/>
+    <body name="ground" euler="0 {-tilt_deg * 3.14159265 / 180} 0">
+      <geom class="ground" type="plane" size="10 10 .1" material="g"/>{slabs}
+    </body>
+    <body name="base" pos="0 0 {p.STAND_H + 0.002}">
+      <freejoint/>
+      <camera name="side" pos="0.2 -0.85 0.22" xyaxes="1 .2 0 -.04 .2 1" mode="trackcom"/>
+      <geom type="box" size="{sl / 2} {sw / 2} {sh / 2}" mass="{p.M_FRAME * mass_scale}" rgba=".25 .3 .35 1"/>
+      <geom type="box" size="0.045 0.03 0.03" mass="{(p.M_BATTERY + p.M_ELEC) * mass_scale}" rgba=".2 .45 .7 1"/>
+      <site name="imu"/>{"".join(legs)}
+    </body>
+  </worldbody>
+  <actuator>{"".join(acts)}</actuator>
+</mujoco>"""
