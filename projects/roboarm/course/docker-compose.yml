@@ -1,0 +1,18 @@
+name: roboarm-course
+
+services:
+  course:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: roboarm-course:local
+    container_name: roboarm-course
+    restart: unless-stopped
+    ports:
+      - "4180:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/docs/index.html"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 3s

@@ -7,16 +7,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mech"))
 import dims as d  # noqa: E402
 from dims import p  # noqa: E402
 from actuator import H_CAR, H_RING, xy  # noqa: E402
-from sheets import Drawing  # noqa: E402
+from sheets import Drawing, num  # noqa: E402
 
 M, AL = d.M, p.PRESSURE_DEG
 FACE = p.FACE_MM
 R_OD = d.OD / 2
-
-
-def num(v, n=2):
-    s = f"{v:.{n}f}"
-    return (s.rstrip("0").rstrip(".") if "." in s else s).replace(".", ",").replace("-", "−")
 
 
 def gear_table(z, internal=False, mates=""):

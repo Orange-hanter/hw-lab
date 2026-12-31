@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make -C projects/robodog/firmware test
+      - run: projects/roboarm/firmware/test/run.sh
+      - run: node --test --test-reporter=dot tests/*.test.mjs && node scripts/check-docs.mjs
+        working-directory: projects/roboarm/course
       - run: make -C projects/pt100-4-20-mcu/firmware test
       - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi avra
       - run: make -C projects/pt100-4-20-mcu/firmware
@@ -48,6 +51,7 @@ jobs:
           - {check: erc, board: power-dist}
           - {check: erc, board: power-dist-lv}
           - {check: erc, board: robodog-joint}
+          - {check: erc, board: roboarm-ctrl}
     steps:
       - uses: actions/checkout@v7
       # a fresh container has no global library tables, every stock part would be "not found"

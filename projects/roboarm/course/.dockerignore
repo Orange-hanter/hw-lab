@@ -1,0 +1,10 @@
+.git
+.gitignore
+.vscode
+.playwright-mcp
+tests
+scripts
+README.md
+*.log
+node_modules
+firmware

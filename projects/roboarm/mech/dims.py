@@ -1,0 +1,79 @@
+"""Mechanical dimensions shared by the two CAD models: mech/build.py (checks) and cad/ (SolidCraft). Units: mm.
+
+Every link has its own frame: its joint axis at the origin, X along the arm, Y left, Z up when q = 0. The shoulder, the
+elbow and the wrist pitch are one and the same node: the servo sits in the inner link, its horn drives the +Y cheek of the
+next link, a 608 behind the servo carries the other cheek. Dimensions marked "servo" are from datasheet drawings and
+must be measured on the delivered parts (docs/open-questions.md).
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import params as p  # noqa: E402
+
+L1, L2, L3, L4 = (v * 1000 for v in (p.L1, p.L2, p.L3, p.L4))
+FIT = 0.1                        # radial clearance of printed bearing seats
+
+# ---- servo frame: shaft = Z, outer face of the horn at z = 0, case towards -Z, its long side towards -X
+STD = dict(case=(40.7, 20.0), off=10.2, bottom=-45.5, top=-5.1, ears=(-17.8, -15.3), ear_l=54.5, holes=(49.5, 10.0), hole=4.4)      # servo
+MICRO = dict(case=(22.8, 12.2), off=5.9, bottom=-35.5, top=-12.5, ears=(-17.0, -14.5), ear_l=32.5, holes=(27.8, 0.0), hole=2.0,      # servo
+             tower=(11.8, -6.5))                                          # tower around the shaft: diameter, top
+HORN = dict(d=20.0, t=2.5, hub=9.0, pcd=14.0)       # servo: aluminium disc horn 25T, 4 x M3 threads
+CROSS = dict(l=32.0, w=6.0, t=2.0, hub=8.0)         # servo: plastic double arm horn of the MG90S
+GAP = 0.25                       # case to the edge of its window, per side
+
+# ---- bearings: bore, outside, width
+B608, B6804, B6809 = (8.0, 22.0, 7.0), (20.0, 32.0, 7.0), (45.0, 58.0, 7.0)
+
+# ---- the common joint node, along Y
+Y_HORN = 27.5                    # horn face = inner face of the driven cheek
+CHEEK = 4.0
+Y_EARS = Y_HORN + STD["ears"][0]                  # ears rest on the servo wall from the +Y side
+WALL = 5.0                       # servo wall under the ears
+Y_BRG = (-26.5, -18.5)           # idler wall with the 608, 1 mm lip on the outside
+R_CHEEK, R_IDLER = 13.0, 14.0
+NOSE, NOSE_Z = 18.6, 8.0         # front end of the servo wall and where its corners are cut: stays inside R_CLEAR
+WALL_Z = 13.0                    # half height of the servo wall
+R_CLEAR = 21.5                   # nothing of the next link comes closer to the axis between the cheeks
+INS3 = (4.0, 6.5)                # hole for an M3 insert
+PIN = dict(d=8.0, flange=22.0, t=3.0, pcd=15.0)      # printed idler pin, 3 x M3
+
+# ---- base and turret, along Z
+Z_HORN1 = 48.5                   # base servo stands on the table side of the base, 3 mm above the table
+Z_BRG1 = (46.0, 53.0)
+BASE = (100.0, 53.0, 3.0)        # side, height, wall
+LUG = (54.0, 18.0, 5.0, 5.5)     # table lugs: position, diameter, thickness, hole
+TURRET = (53.5, 58.0, -42.0, 24.0, -33.0, 26.0)      # floor of the turret: z0, z1, x0, x1, y0, y1
+BOARD = (110.0, 80.0)            # controller board envelope, the layout has to fit it
+BOARD_HOLES = (102.0, 72.0)
+
+# ---- upper arm
+WEB2 = (59.0, 73.5)              # web between the outer cheeks and the elbow node
+
+# ---- forearm: roll servo along X
+X_HORN4 = 68.5                   # its bottom is at 23 mm, just outside R_CLEAR
+X_EARS4 = X_HORN4 + STD["ears"][1]                # the plate is in front of the ears, the servo goes in from behind
+PLATE4 = 5.5
+X_BRG4 = (X_HORN4, X_HORN4 + 7.0)
+HOUSE4 = 38.0
+
+# ---- wrist carrier
+X_BACK = (76.0, 83.0)            # back plate behind the pitch servo
+
+# ---- tool housing: roll servo of the gripper along X
+T_CHEEK = 3.0
+X_HORN6 = 57.5
+X_EARS6 = X_HORN6 + MICRO["ears"][1]
+X_BRG6 = (47.0, 54.0)
+
+# ---- gripper, frame of the tool
+PALM = (54.5, 58.5)
+G_M, G_Z, G_FACE = 1.0, 20, 8.0  # rack and pinion
+G_X = 74.5                       # pinion axis
+RACK_BACK = 3.0                  # rack body behind the root line
+G_Y0 = -4.0                      # lower face of racks and pinion; the servo is above
+FLOOR_G = 3.0
+JAW_T, JAW_W, PAD_T = 4.0, 14.0, 1.5
+RAIL = (89.2, 92.2)              # front guide of the front rack
+FINGER = (93.0, 117.0)
+PAD_C = L4                       # middle of the pads
