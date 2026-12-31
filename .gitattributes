@@ -1,0 +1,27 @@
+* text=auto eol=lf
+
+# KiCad: текст, но читается в KiCad. GitHub сворачивает diff и не считает эти файлы кодом
+*.kicad_sch       text eol=lf linguist-generated
+*.kicad_pcb       text eol=lf linguist-generated -merge
+*.kicad_pro       text eol=lf linguist-generated linguist-language=JSON
+*.kicad_sym       text eol=lf linguist-generated
+*.kicad_mod       text eol=lf linguist-generated
+*-lib-table       text eol=lf
+
+*.py              text diff=python
+*.c               text diff=cpp
+*.h               text diff=cpp linguist-language=C
+*.md              text diff=markdown
+hw                text eol=lf linguist-language=Shell
+*.sh              text eol=lf
+
+*.png             binary
+*.jpg             binary
+*.gif             binary
+*.pdf             binary
+*.step            binary
+*.sc              binary
+
+# Чужие заголовки и исходный проект хранятся байт в байт
+projects/*/firmware/vendor/**       -text linguist-vendored
+projects/pt100-4-20/docs/origin/**  -text linguist-generated

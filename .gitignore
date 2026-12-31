@@ -1,17 +1,67 @@
-# KiCad per-user / generated
+# ── KiCad: состояние окна, резервные копии, локальная история ────────
 *.kicad_prl
 *-backups/
+.history/
 _autosave-*
-*.bak
-*.lck
-~*.lck
-fp-info-cache
 *.kicad_sch-bak
 *.kicad_pcb-bak
-# hw outputs (fab packages are release assets, not sources)
+*.lck
+fp-info-cache
+freerouting.json
+
+# ── Результаты сборки: восстанавливаются командой ────────────────────
+# ./hw check|export|ai-pack, make, mech/build.py
 build/
-# misc
-.DS_Store
+*.dsn
+*.ses
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+
+# ── Тяжёлый CAD: лежит в релизах, а не в истории git ─────────────────
+# SolidCraft собирает cad/build.py, сетки для печати — mech/build.py
+*.sc
+*.stl
+*.3mf
+*.gcode
+*.step
+*.stp
+*.f3d
+*.FCStd
+*.FCStd1
+# модели корпусов нужны библиотеке футпринтов
+!lib/3dmodels/**
+
+# ── Архивы и производственные пакеты: тоже релизы ────────────────────
+*.zip
+*.7z
+*.tar.gz
+*.gbr
+*.drl
+
+# ── Python ───────────────────────────────────────────────────────────
 __pycache__/
+*.pyc
 .venv/
+.pytest_cache/
+.ruff_cache/
+
+# ── Секреты и локальное ──────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# ── Система и редакторы ──────────────────────────────────────────────
+.DS_Store
 .~*.lock
+~*.lck
+*.bak
+*.swp
+.idea/
+.vscode/

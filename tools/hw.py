@@ -17,6 +17,7 @@ Commands (PROJECT is a name under projects/ or a path to a project dir):
                       JLC/PCBWay assembly BOM + CPL
   ai-pack PROJECT     build/ai-pack.md for AI review
   list                projects and their status files
+  setup               once per clone: git hook against heavy files, git settings
 
 Zero third-party deps: stdlib + kicad-cli (KICAD_CLI env or PATH).
 """
@@ -442,6 +443,14 @@ def cmd_list(a) -> int:
     return 0
 
 
+def cmd_setup(a) -> int:
+    for key, value in (("core.hooksPath", "tools/git/hooks"), ("fetch.prune", "true"),
+                       ("diff.algorithm", "histogram"), ("merge.conflictStyle", "zdiff3")):
+        subprocess.run(["git", "-C", str(ROOT), "config", "--local", key, value], check=True)
+        print(f"git config {key} = {value}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="hw", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -456,6 +465,7 @@ def main() -> int:
     s = sub.add_parser("export"); s.add_argument("project")
     s.add_argument("--no-step", action="store_true"); s.set_defaults(fn=cmd_export)
     s = sub.add_parser("list"); s.set_defaults(fn=cmd_list)
+    s = sub.add_parser("setup"); s.set_defaults(fn=cmd_setup)
     s = sub.add_parser("pcb"); s.add_argument("project"); s.set_defaults(fn=cmd_pcb)
     s = sub.add_parser("route"); s.add_argument("project")
     s.add_argument("--passes", type=int, default=10)
