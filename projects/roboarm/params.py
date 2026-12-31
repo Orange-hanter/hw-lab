@@ -84,9 +84,8 @@ WRIST_LOW = 0.035            # lowest wrist centre: servo and idler wall around 
 TOOL_POINTS = tuple((x, s * y, z, 0.003) for x, y, z in           # corners of the gripper from the pitch axis, gap to the table
                     ((0.117, 0.021, -0.009), (0.117, 0.021, 0.009), (0.092, 0.027, -0.013), (0.081, 0.018, 0.038)) for s in (1, -1))
 
-# ---------------------------------------------------------------- controller board: currents, protection
-I_SHUNT = 0.020              # ohm, per servo
-OVERLOAD_STOP, OVERLOAD_OFF = 1.0, 3.0      # s above the limit until the arm stops, then until the servos are released
+# ---------------------------------------------------------------- controller board: protection
+OVERLOAD_STOP, OVERLOAD_OFF = 1.0, 3.0      # s above the limit until the arm stops and until the servos are released, both from its start
 
 
 def current(servo: Servo, tau: float) -> float:

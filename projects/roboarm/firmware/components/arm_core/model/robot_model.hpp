@@ -32,6 +32,9 @@ inline constexpr Joint JOINTS[6] = {
 inline constexpr uint8_t GRIPPER_CHANNEL = 6;
 inline constexpr float GRIPPER_CURRENT_LIMIT = 0.316f;
 inline constexpr float GRIPPER_TOUCH_CURRENT = 0.1735f;
+// Секунды тока выше предела: до остановки и до снятия момента, обе от начала перегрузки.
+inline constexpr float OVERLOAD_STOP = 1.0f;
+inline constexpr float OVERLOAD_OFF = 3.0f;
 
 // Запретные зоны: цилиндр базы, стол.
 inline constexpr float BASE_RADIUS = 0.085f;

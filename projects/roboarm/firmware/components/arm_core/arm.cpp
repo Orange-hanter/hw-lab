@@ -17,8 +17,6 @@ constexpr float ENABLE_PAUSE = 0.3f;    // с между включением к
 constexpr float UNCONFIRMED_STEP = 10;  // град за команду J, пока калибровка не сохранена
 constexpr float PULSE_STEP = 50;        // мкс за команду PULSE
 constexpr float GRIP_WIDTH_MM = robot::GRIP_WIDTH * 1000;
-constexpr float OVERLOAD_STOP = 1.0f;   // с тока выше предела до остановки
-constexpr float OVERLOAD_OFF = 3.0f;    // с до снятия момента: остановка сама по себе ток не снижает
 constexpr float RAIL_LOW = 4.8f;        // В, ниже этого серво теряют момент
 constexpr float RAIL_DELAY = 0.3f;      // с на заряд ёмкости шины серво до первого канала
 constexpr float GRIP_RATE = 600;        // мкс/с
@@ -465,8 +463,8 @@ void Arm::watchPower(float dt) {
     const float limit = i < 6 ? robot::JOINTS[i].currentLimit : robot::GRIPPER_CURRENT_LIMIT;
     const float was = overload_[i];
     overload_[i] = power_.amps[i] > limit ? was + dt : fmaxf(0, was - dt);
-    if (overload_[i] >= OVERLOAD_OFF) return release(i < 6 ? "overload" : "gripper overload");
-    if (was < OVERLOAD_STOP && overload_[i] >= OVERLOAD_STOP) {
+    if (overload_[i] >= robot::OVERLOAD_OFF) return release(i < 6 ? "overload" : "gripper overload");
+    if (was < robot::OVERLOAD_STOP && overload_[i] >= robot::OVERLOAD_STOP) {
       say("ERR overload of channel %d: %.2f A, limit %.2f", i + 1, power_.amps[i], limit);
       if (state_ != State::STOPPED) stop();
     }

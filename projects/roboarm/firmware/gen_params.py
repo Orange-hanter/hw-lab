@@ -40,6 +40,9 @@ def render(source, links, levers, payload, joints, grip, zones, points):
     out += ["};", f"inline constexpr uint8_t GRIPPER_CHANNEL = {grip[0]};"]
     const("GRIPPER_CURRENT_LIMIT", grip[2])
     const("GRIPPER_TOUCH_CURRENT", grip[3])
+    out += ["// Секунды тока выше предела: до остановки и до снятия момента, обе от начала перегрузки."]
+    const("OVERLOAD_STOP", p.OVERLOAD_STOP)
+    const("OVERLOAD_OFF", p.OVERLOAD_OFF)
     out += ["", "// Запретные зоны: цилиндр базы, стол."]
     for k, v in zip(("BASE_RADIUS", "BASE_HEIGHT", "WRIST_LOW"), zones):
         const(k, v)
