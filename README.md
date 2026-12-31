@@ -64,9 +64,9 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
       <sub>STM32F103 + W5500 · IEC 61131-2 тип 1 · схема, PCB</sub>
     </td>
     <td align="center">
-      <a href="projects/di-8ch-nano/"><img src="projects/di-8ch-nano/docs/card.jpg" alt="di-8ch-nano"></a><br>
-      <b><a href="projects/di-8ch-nano/">di-8ch-nano</a></b> — те же 8 входов на Arduino Nano, Modbus RTU по USB<br>
-      <sub>2 слоя · схема, PCB, прошивка</sub>
+      <a href="projects/di-8ch-din/"><img src="projects/di-8ch-din/docs/card.jpg" alt="di-8ch-din"></a><br>
+      <b><a href="projects/di-8ch-din/">di-8ch-din</a></b> — модуль 8 входов 24 В на DIN-рейку, 23,6 мм<br>
+      <sub>ISO1212 · STM32G0B1 · Modbus TCP и RTU, три домена развязки · схема, PCB, корпус</sub>
     </td>
   </tr>
 </table>

@@ -41,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         check: [check]
-        board: [pt100-4-20, pt100-4-20-head, pt100-4-20-mcu, di-8ch-stm32, di-8ch-nano]
+        board: [pt100-4-20, pt100-4-20-head, pt100-4-20-mcu, di-8ch-stm32, di-8ch-nano, di-8ch-din]
         # parts still being chosen or no layout yet: only the schematic is checked
         include:
           - {check: erc, board: example-led}
