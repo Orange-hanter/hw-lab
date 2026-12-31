@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import math
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,27 +21,35 @@ JAR = Path(os.environ.get("FREEROUTING_JAR",
                           Path.home() / ".cache/hw-lab/freerouting-2.6.0.jar"))
 
 
-def parse_pour(spec: str) -> list[tuple[str, tuple[float, float] | None]]:
+def parse_pour(spec: str) -> dict[str, list[tuple[float, ...]]]:
     """"GND" = whole board; "COM_F:0-26,GND:33-90" = isolated domains, each net only
-    between two heights of the board (mm from its top edge)."""
-    out = []
+    between two heights of the board (mm from its top edge); "GND:0-20/30-56" also limits
+    the width (mm from the left edge). Rectangles of a
+    net listed twice are joined."""
+    out: dict[str, list[tuple[float, ...]]] = {}
     for item in filter(None, spec.split(",")):
         net, _, span = item.partition(":")
-        out.append((net, tuple(float(v) for v in span.split("-")) if span else None))
+        out.setdefault(net, []).append(tuple(float(v) for v in re.split("[-/]", span)) if span else ())
     return out
 
 
-def pour(b, net: str, span: tuple[float, float] | None = None, inset_mm: float = 0.6):
-    """Outer-layer pour of `net` over the board outline (or a horizontal band of it), solid
+def pour(b, net: str, spans: list[tuple[float, ...]], inset_mm: float = 0.6):
+    """Outer-layer pour of `net` over the board outline (or rectangles of it), solid
     pad connection (reflow assembly; thermal spokes starve on QFN thermal vias), lowest
     priority."""
     ni = b.FindNet(net)
     bb = b.GetBoardEdgesBoundingBox()
     d = pcbnew.FromMM(inset_mm)
-    x0, y0, x1, y1 = bb.GetX() + d, bb.GetY() + d, bb.GetRight() - d, bb.GetBottom() - d
-    if span:
-        y0, y1 = (max(y0, bb.GetY() + pcbnew.FromMM(span[0])),
-                  min(y1, bb.GetY() + pcbnew.FromMM(span[1])))
+    area = pcbnew.SHAPE_POLY_SET()
+    for span in spans:
+        top, low, left, right = [pcbnew.FromMM(v) for v in (*span, *(0, 1e3, 0, 1e3)[len(span):])]
+        x0, x1 = max(bb.GetX() + d, bb.GetX() + left), min(bb.GetRight() - d, bb.GetX() + right)
+        y0, y1 = max(bb.GetY() + d, bb.GetY() + top), min(bb.GetBottom() - d, bb.GetY() + low)
+        rect = pcbnew.SHAPE_POLY_SET()
+        rect.NewOutline()
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            rect.Append(x, y)
+        area.BooleanAdd(rect)
     for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
         z = pcbnew.ZONE(b)
         z.SetLayer(layer)
@@ -50,10 +59,7 @@ def pour(b, net: str, span: tuple[float, float] | None = None, inset_mm: float =
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
         z.SetMinThickness(pcbnew.FromMM(0.25))
         z.SetLocalClearance(pcbnew.FromMM(0.3))
-        ol = z.Outline()
-        ol.NewOutline()
-        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
-            ol.Append(x, y)
+        z.Outline().BooleanAdd(area)            # SetOutline would take ownership of `area`
         b.Add(z)
 
 
@@ -117,8 +123,8 @@ def main() -> int:
             # start from the routed board: drop the outer pours (they would export as
             # planes) and let Freerouting finish the remaining connections
             for z in list(b.Zones()):
-                if z.GetZoneName() in {f"{n}_{ly}" for n, _ in pours for ly in ("F.Cu", "B.Cu")}:
-                    b.Remove(z)
+                if z.GetZoneName() in {f"{n}_{ly}" for n in pours for ly in ("F.Cu", "B.Cu")}:
+                    b.Delete(z)             # Remove() leaves the board broken for the second LoadBoard
             b.Save(str(pcb))
         if not pcbnew.ExportSpecctraDSN(b, str(dsn)):
             print("DSN export failed", file=sys.stderr)
@@ -134,12 +140,12 @@ def main() -> int:
     if not pcbnew.ImportSpecctraSES(b, str(ses)):
         print("SES import failed", file=sys.stderr)
         return 1
-    for net, span in pours:
-        pour(b, net, span)
+    for net, spans in pours.items():
+        pour(b, net, spans)
     filler = pcbnew.ZONE_FILLER(b)
     filler.Fill(b.Zones())
     if pours and a.stitch:
-        print(f"stitching vias: {sum(stitch(b, net, a.stitch) for net, _ in pours)}")
+        print(f"stitching vias: {sum(stitch(b, net, a.stitch) for net in pours)}")
         filler.Fill(b.Zones())
     b.Save(str(pcb))
     print(f"routed {pcb.name}")
