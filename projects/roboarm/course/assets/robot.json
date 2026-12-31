@@ -1,0 +1,27 @@
+{
+  "linksMm": { "L1": 90, "L2": 105, "L3": 95, "L4": 60 },
+  "massesKg": {
+    "upperArm": 0.14,
+    "forearm": 0.11,
+    "forearmRoll": 0.08,
+    "wrist": 0.07,
+    "gripper": 0.09,
+    "payloadMax": 0.2
+  },
+  "forearmRollOffsetMm": 35,
+  "supplyVoltage": 6,
+  "servos": {
+    "MG996R": { "stallTorqueKgCm": 11, "ratedVoltage": 6, "travelDeg": 180 },
+    "DS3235": { "stallTorqueKgCm": 32, "ratedVoltage": 6, "travelDeg": 180 },
+    "MG90S": { "stallTorqueKgCm": 2.2, "ratedVoltage": 6, "travelDeg": 180 }
+  },
+  "joints": [
+    { "id": "theta1", "name": "база", "channel": 0, "servo": "MG996R", "limitsDeg": [-90, 90] },
+    { "id": "theta2", "name": "плечо", "channel": 1, "servo": "DS3235", "limitsDeg": [-20, 90] },
+    { "id": "theta3", "name": "локоть", "channel": 2, "servo": "MG996R", "limitsDeg": [-90, 90] },
+    { "id": "theta4", "name": "поворот предплечья", "channel": 3, "servo": "MG996R", "limitsDeg": [-90, 90] },
+    { "id": "theta5", "name": "наклон кисти", "channel": 4, "servo": "MG996R", "limitsDeg": [-90, 90] },
+    { "id": "theta6", "name": "поворот кисти", "channel": 5, "servo": "MG90S", "limitsDeg": [-90, 90] }
+  ],
+  "gripper": { "channel": 6, "servo": "MG90S" }
+}

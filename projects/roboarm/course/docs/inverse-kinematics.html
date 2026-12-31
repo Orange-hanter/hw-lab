@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Обратная кинематика — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Обратная кинематика</h1>
+    <p class="subtitle">«Знаем нужную позу TCP — найди углы сочленений».</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#problem">Постановка задачи и трудности</a></li>
+        <li><a href="#methods-overview">Обзор методов IK</a></li>
+        <li><a href="#decoupling">Развязка положения и ориентации</a></li>
+        <li><a href="#geometric">Геометрическое решение для нашей руки</a></li>
+        <li><a href="#orientation">Ориентация: RPY и обратное восстановление</a></li>
+        <li><a href="#multiple">Множественность решений и выбор</a></li>
+        <li><a href="#code">Псевдокод</a></li>
+        <li><a href="#numerical">Численные методы</a></li>
+        <li><a href="#dls">Damped least squares (DLS)</a></li>
+        <li><a href="#ccd">CCD и FABRIK</a></li>
+        <li><a href="#branch-tracking">Отслеживание ветви</a></li>
+        <li><a href="#constraints">Ограничения и валидация</a></li>
+        <li><a href="#performance">Сравнение методов по производительности</a></li>
+      </ol>
+    </div>
+
+    <h2 id="problem">1. Постановка задачи и трудности</h2>
+    <p>
+      Дано: желаемая поза инструмента $T^{\star}$ (или, упрощённо, только положение
+      $\mathbf{p} = (x, y, z)$ и углы подхода). Требуется найти
+      $\mathbf{q} = (\theta_1, \theta_2, \theta_3, \theta_4, \theta_5, \theta_6)^\top$ такие, что:
+    </p>
+    <div class="formula">
+      $$ T^{0}_{T}(\mathbf{q}) \;=\; T^{\star}. $$
+      <span class="eq-num">(1)</span>
+    </div>
+
+    <p>В отличие от прямой задачи, у обратной есть четыре источника боли:</p>
+    <table class="compact">
+      <thead><tr><th>Проблема</th><th>Проявление</th><th>Что делать</th></tr></thead>
+      <tbody>
+        <tr><td>Множественность решений</td>      <td>«Локоть вверх» и «локоть вниз» дают тот же TCP</td><td>Явно выбирать ветвь</td></tr>
+        <tr><td>Отсутствие решения</td>           <td>Точка вне рабочего пространства</td>            <td>Возвращать ошибку, не молча клиппить</td></tr>
+        <tr><td>Сингулярности</td>                <td>Якобиан вырождается, IK «взрывается»</td>      <td>DLS или объезд</td></tr>
+        <tr><td>Нелинейность</td>                 <td>Общая аналитика не существует</td>             <td>Геометрическая декомпозиция или итерации</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Почему IK сложнее FK</h3>
+    <p>
+      Прямая кинематика — это композиция $n$ известных однонаправленных операций. Обратная —
+      обращение этой композиции, причём вход (поза) имеет 6 чисел, выход — $n$. Если $n = 6$,
+      система уравнений «6 на 6», но <em>нелинейная</em>; для общих параметров аналитического
+      решения может не существовать (теорема Пипера показывает, что нужно специальное
+      условие — три пересекающиеся оси или три параллельных оси).
+    </p>
+    <p>
+      При $n > 6$ — недоопределённая, нужно добавить критерий выбора. При $n < 6$ —
+      переопределённая, нужно отказаться от части ориентации. У нас $n = 6$: внутри рабочей зоны
+      и лимитов суставов можно задать и точку, и любую ориентацию инструмента. Условие Пипера
+      выполнено дважды: оси $\theta_4, \theta_5, \theta_6$ пересекаются в центре кисти, а оси
+      плеча и локтя параллельны.
+    </p>
+
+    <h2 id="methods-overview">2. Обзор методов IK</h2>
+    <table>
+      <thead><tr><th>Метод</th><th>Тип</th><th>Где применять</th></tr></thead>
+      <tbody>
+        <tr><td>Геометрическая декомпозиция</td>  <td>Аналитический</td><td>Простые архитектуры с явной геометрией</td></tr>
+        <tr><td>Теорема Пипера</td>                <td>Аналитический</td><td>6-DOF со сферической кистью</td></tr>
+        <tr><td>Метод Ньютона + $J^{+}$</td>      <td>Численный</td><td>Произвольные руки, начальное приближение известно</td></tr>
+        <tr><td>Damped least squares (DLS)</td>    <td>Численный</td><td>Устойчивая версия Ньютона около сингулярностей</td></tr>
+        <tr><td>CCD (Cyclic Coordinate Descent)</td><td>Геометрический итерационный</td><td>Длинные цепи, анимация, IK в реальном времени</td></tr>
+        <tr><td>FABRIK</td>                        <td>Геометрический итерационный</td><td>Гибкие/трос-приводные руки, аниматоры</td></tr>
+        <tr><td>Оптимизация (CMA-ES, IPOPT)</td>  <td>Глобальный поиск</td><td>Сложные ограничения, обход препятствий</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Для RoboArm мы используем <strong>геометрическую декомпозицию</strong> как основной метод —
+      быстро, надёжно, легко проверяется. DLS — как «страховку» для будущей версии с
+      энкодерами обратной связи.
+    </p>
+
+    <h2 id="decoupling">3. Развязка положения и ориентации</h2>
+    <p>
+      Когда оси трёх кистевых сочленений пересекаются в одной точке (<strong>spherical wrist</strong>),
+      задача распадается на две независимые:
+    </p>
+    <ol>
+      <li><strong>Позиционная подзадача</strong> — первые три сустава ($\theta_1, \theta_2, \theta_3$)
+          выводят центр кисти $\mathbf{p}_w$ в нужное положение.</li>
+      <li><strong>Ориентационная подзадача</strong> — последние три ($\theta_4, \theta_5, \theta_6$)
+          задают ориентацию TCP, не двигая центр.</li>
+    </ol>
+
+    <p>
+      У RoboArm именно такая кисть: ось поворота предплечья ($\theta_4$), ось наклона кисти
+      ($\theta_5$) и ось поворота инструмента ($\theta_6$) проходят через одну точку $\mathbf{p}_w$.
+      В DH-таблице это видно по нулям $a_4 = a_5 = a_6 = 0$ и $d_5 = 0$.
+    </p>
+
+    <h3>Почему развязка возможна</h3>
+    <p>
+      Идея простая: ориентация инструмента не зависит от позы плеча и локтя, если последние
+      кистевые сочленения пересекаются в центре кисти. Доказательство — лагранжев формализм
+      или просто наблюдение: вращение вокруг точки $\mathbf{p}_w$ не меняет её положения. Значит,
+      «куда смотрит» инструмент можно настраивать тремя «вращательными» сочленениями, не двигая
+      $\mathbf{p}_w$. Это превращает задачу 6 на 6 в две задачи 3 на 3 — каждая решается
+      аналитически.
+    </p>
+
+    <!-- fig:ik-decoupling -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 380" role="img" aria-label="Развязка положения и ориентации в центре кисти" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="30" y1="340" x2="690" y2="340" stroke="#2a3140" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M52 340 L66 262 L114 262 L128 340 Z" fill="#34405c" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="90" y1="262" x2="90" y2="230" stroke="#8b9ab8" stroke-width="12" stroke-linecap="round"/>
+        <circle cx="293.6" cy="143" r="90" fill="rgba(255,184,107,0.05)" stroke="#ffb86b" stroke-width="1.4" stroke-dasharray="5 4"/>
+        <line x1="293.6" y1="143" x2="314.6" y2="64.6" stroke="#a87b4c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M316.9 56.1 L310 64.7 L318.7 67 Z" fill="#a87b4c"/>
+        <circle cx="316.9" cy="56.1" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="293.6" y1="143" x2="369.9" y2="115.3" stroke="#ffb86b" stroke-width="3" stroke-linecap="round"/>
+        <path d="M378.2 112.3 L367.2 111.5 L370.3 119.9 Z" fill="#ffb86b"/>
+        <circle cx="378.2" cy="112.3" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="293.6" y1="143" x2="293.6" y2="224.2" stroke="#a87b4c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M293.6 233 L298.1 223 L289.1 223 Z" fill="#a87b4c"/>
+        <circle cx="293.6" cy="233" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="90" y1="230" x2="161.5" y2="89.7" stroke="#e6e8eb" stroke-width="7" stroke-linecap="round"/>
+        <line x1="161.5" y1="89.7" x2="293.6" y2="143" stroke="#e6e8eb" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="90" cy="230" r="9" fill="#1c2230" stroke="#6ea8ff" stroke-width="3"/>
+        <circle cx="161.5" cy="89.7" r="9" fill="#1c2230" stroke="#6ea8ff" stroke-width="3"/>
+        <circle cx="293.6" cy="143" r="8" fill="#ff7a7a" stroke="none" stroke-width="1.5"/>
+        <text x="72" y="232" fill="#6ea8ff" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₁, θ₂</text>
+        <text x="161.5" y="71.7" fill="#6ea8ff" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₃</text>
+        <text x="277.6" y="171" fill="#ff7a7a" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">p<tspan dy="4" font-size="75%">w</tspan></text>
+        <text x="390.2" y="117.3" fill="#7ce0a5" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TCP</text>
+        <text x="341.9" y="147.7" fill="#ffb86b" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₄</text>
+        <text x="560" y="60" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1. Суставы θ₁–θ₃</text>
+        <text x="560" y="79" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ставят центр кисти в p<tspan dy="4" font-size="75%">w</tspan></text>
+        <text x="560" y="290" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2. Суставы θ₄–θ₆</text>
+        <text x="560" y="309" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">поворачивают инструмент, p<tspan dy="4" font-size="75%">w</tspan><tspan dy="-4">&#160;на месте</tspan></text>
+      </svg>
+      <figcaption>Развязка: при любых $\theta_4, \theta_5, \theta_6$ центр кисти $\mathbf{p}_w$ остаётся на месте, а TCP движется по сфере радиуса $L_4$ вокруг него.</figcaption>
+    </figure>
+    <!-- /fig:ik-decoupling -->
+
+    <h2 id="geometric">4. Геометрическое решение для нашей руки</h2>
+    <p>
+      Пусть заданы положение TCP $\mathbf{p} = (x, y, z)$ и ориентация инструмента $R^\star$. Первый
+      столбец $R^\star$, вектор $\hat{\mathbf{a}} = R^\star\hat{\mathbf{x}}$, показывает, куда смотрит схват.
+      Матрицу не обязательно набирать вручную: удобно задать её тремя углами.
+    </p>
+    <div class="formula">
+      $$ R^\star \;=\; R_z(\beta + \psi)\,P(\phi)\,R_x(\rho), \qquad \beta = \operatorname{atan2}(y, x). $$
+      <span class="eq-num">(2)</span>
+    </div>
+    <ul>
+      <li>$\phi$ — наклон инструмента к горизонту: $0$ — горизонтально, $-90°$ — вниз;</li>
+      <li>$\psi$ — рысканье: отклонение вбок от направления «ось базы → TCP»;</li>
+      <li>$\rho$ — крен вокруг оси инструмента.</li>
+    </ul>
+    <p>
+      Здесь $P(\phi) = R_y(-\phi)$ — «поворот вверх» из урока <a href="forward-kinematics.html">FK</a>.
+      При $\psi = \rho = 0$ рука остаётся в одной вертикальной плоскости, и задача сводится к плоской.
+    </p>
+
+    <h3>Шаг 1. Центр кисти</h3>
+    <p>
+      TCP отстоит от центра кисти на $L_4$ вдоль инструмента. Значит, центр находится, если отступить
+      от TCP назад:
+    </p>
+    <div class="formula">
+      $$ \mathbf{p}_w \;=\; \mathbf{p} \,-\, L_4\,\hat{\mathbf{a}}, \qquad
+         r_w = \sqrt{x_w^2 + y_w^2}, \qquad z'_w = z_w - L_1. $$
+      <span class="eq-num">(3)</span>
+    </div>
+    <p>
+      При $\psi = 0$ это даёт знакомые плоские формулы $r_w = \sqrt{x^2+y^2} - L_4\cos\phi$ и
+      $z'_w = z - L_1 - L_4\sin\phi$ (пока $r_w$ не меняет знак).
+    </p>
+
+    <h3>Шаг 2. Угол базы $\theta_1$</h3>
+    <p>База разворачивает плоскость руки на центр кисти, а не на TCP:</p>
+    <div class="formula">
+      $$ \theta_1 \;=\; \operatorname{atan2}(y_w, x_w). $$
+      <span class="eq-num">(4)</span>
+    </div>
+    <div class="callout warn">
+      <span class="label">внимание</span>
+      <code>atan2(y_w, x_w)</code>, а не <code>arctan(y_w/x_w)</code> — иначе потеряете квадрант
+      и получите рывок на $\pi$ при пересечении оси. Вторая частая ошибка — подставить сюда $x, y$
+      самого TCP: при $\psi \ne 0$ база встанет не туда.
+    </div>
+
+    <h4>Что делать с особым случаем $r_w \to 0$</h4>
+    <p>
+      Если центр кисти попадает на ось $z_0$, <code>atan2(0, 0)</code> возвращает
+      0 — формально корректно, но «настоящего» $\theta_1$ нет: рука вырождается. В этой
+      сингулярности обычно <strong>сохраняют текущее</strong> значение $\theta_1$: не нужно
+      делать рывковое движение, если мы уже на оси.
+    </p>
+
+    <h3>Шаг 3. Углы плеча и локтя через теорему косинусов</h3>
+    <p>Образуем треугольник со сторонами $L_2$, $L_3$ и $D = \sqrt{r_w^2 + z_w'^2}$. Условие достижимости:</p>
+    <div class="formula">
+      $$ |L_2 - L_3| \;\le\; D \;\le\; L_2 + L_3. $$
+      <span class="eq-num">(5)</span>
+    </div>
+
+    <p>
+      Здесь полезно на минуту забыть про математику и представить циркуль. Точка плеча уже известна,
+      точка кисти $\mathbf{p}_w$ тоже известна после предыдущего шага. Локоть должен лежать там,
+      где пересекаются две окружности: радиус $L_2$ от плеча и радиус $L_3$ от кисти. Если окружности
+      не пересекаются, цель недостижима. Если пересекаются в двух точках, это две ветви IK:
+      «локоть вверх» и «локоть вниз».
+    </p>
+
+    <!-- fig:ik-triangle -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 450" role="img" aria-label="Треугольник плечо, локоть, центр кисти" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="40" y1="250" x2="690" y2="250" stroke="#2a3140" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="230" cy="250" r="183.8" fill="none" stroke="#6ea8ff" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.55"/>
+        <circle cx="475" cy="197.5" r="166.2" fill="none" stroke="#c47ce0" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.55"/>
+        <path d="M230 250 L390 340.4 L475 197.5" fill="none" stroke="#6c7689" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M230 250 L338.9 102 L475 197.5" fill="none" stroke="#e6e8eb" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="230" y1="250" x2="475" y2="197.5" stroke="#7ce0a5" stroke-width="1.8" stroke-dasharray="6 4"/>
+        <line x1="338.9" y1="102" x2="386.3" y2="37.6" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <line x1="475" y1="197.5" x2="475" y2="250" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <path d="M296 250 L295.8 245.3 L295.3 240.5 L294.5 235.8 L293.3 231.2 L291.8 226.7 L289.9 222.4 L287.8 218.1 L285.3 214 L282.6 210.1 L279.6 206.5 L276.3 203 L272.8 199.8" fill="none" stroke="#ffb86b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M269.1 196.8 L272.6 204.1 L276.8 199.1 Z" fill="#ffb86b"/>
+        <path d="M368.5 61.7 L371.3 63.9 L373.9 66.3 L376.3 68.8 L378.6 71.6 L380.6 74.4 L382.4 77.4 L384.1 80.5 L385.5 83.8 L386.6 87.1 L387.6 90.5 L388.3 93.9 L388.7 97.4 L388.9 100.9 L388.9 104.4 L388.6 108 L388 111.4 L387.2 114.9 L386.2 118.2 L385 121.5 L383.5 124.7 L381.8 127.8" fill="none" stroke="#ffb86b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M379.8 130.7 L386.4 126.1 L380.8 122.8 Z" fill="#ffb86b"/>
+        <circle cx="230" cy="250" r="8" fill="#1c2230" stroke="#6ea8ff" stroke-width="3"/>
+        <circle cx="338.9" cy="102" r="8" fill="#1c2230" stroke="#6ea8ff" stroke-width="3"/>
+        <circle cx="390" cy="340.4" r="6" fill="#1c2230" stroke="#6c7689" stroke-width="2.5"/>
+        <circle cx="475" cy="197.5" r="7" fill="#ff7a7a" stroke="none" stroke-width="1.5"/>
+        <line x1="230" y1="253" x2="230" y2="291" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="475" y1="253" x2="475" y2="291" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="234.8" y1="288" x2="470.2" y2="288" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M475 288 L469.5 285.6 L469.5 290.4 Z" fill="#9aa3b2"/>
+        <path d="M230 288 L235.5 290.4 L235.5 285.6 Z" fill="#9aa3b2"/>
+        <line x1="478" y1="197.5" x2="512" y2="197.5" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="478" y1="250" x2="512" y2="250" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="509" y1="202.3" x2="509" y2="245.2" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M509 250 L511.4 244.5 L506.6 244.5 Z" fill="#9aa3b2"/>
+        <path d="M509 197.5 L506.6 203 L511.4 203 Z" fill="#9aa3b2"/>
+        <text x="216" y="272" fill="#9aa3b2" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">плечо</text>
+        <text x="334.9" y="86" fill="#e6e8eb" font-size="14" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">локоть вверх</text>
+        <text x="390" y="364.4" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">локоть вниз</text>
+        <text x="489" y="191.5" fill="#ff7a7a" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">p<tspan dy="4" font-size="75%">w</tspan></text>
+        <text x="272.5" y="176" fill="#e6e8eb" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₂</text>
+        <text x="419" y="143.8" fill="#e6e8eb" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₃</text>
+        <text x="378.5" y="211.8" fill="#7ce0a5" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">D</text>
+        <text x="296" y="212" fill="#ffb86b" font-size="16" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₂</text>
+        <text x="396.9" y="94" fill="#ffb86b" font-size="16" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₃</text>
+        <text x="352.5" y="283" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">r<tspan dy="4" font-size="75%">w</tspan></text>
+        <text x="534" y="225.8" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z′<tspan dy="4" font-size="75%">w</tspan></text>
+        <text x="86.7" y="397.3" fill="#6ea8ff" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">радиус L₂</text>
+        <text x="594.7" y="330.5" fill="#c47ce0" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">радиус L₃</text>
+      </svg>
+      <figcaption>Локоть лежит на пересечении двух окружностей. Рисунок построен для $r_w = 140$, $z_w' = 30$ мм: $D \approx 143$ мм, $\theta_3 \approx \mp 88.7°$.</figcaption>
+    </figure>
+    <!-- /fig:ik-triangle -->
+
+    <p>Угол локтя:</p>
+    <div class="formula">
+      $$
+      \cos\theta_3 \;=\; \frac{r_w^2 + z_w'^2 - L_2^2 - L_3^2}{2\,L_2\,L_3}.
+      $$
+      <span class="eq-num">(6)</span>
+    </div>
+    <p>
+      Эта формула получается из теоремы косинусов в треугольнике: квадрат стороны $D$ выражается
+      через две другие и угол $\pi - \theta_3$ между ними (внутренний угол треугольника на
+      «локте»). Подставив и раскрыв $\cos(\pi - \theta_3) = -\cos\theta_3$, получаем (6).
+    </p>
+
+    <p>
+      Практически дробь в (6) лучше воспринимать как проверку формы треугольника. Значение близко
+      к $+1$ означает почти выпрямленный локоть, близко к $-1$ — почти полностью сложенный. Если
+      из-за округления получилось $1.0000003$ или $-1.0000002$, это не новая физика, а численная
+      погрешность: значение перед <code>acos</code> нужно ограничить диапазоном $[-1, 1]$.
+    </p>
+
+    <p>Из (6) два решения, отличающихся знаком:</p>
+    <div class="formula">
+      $$ \theta_3 \;=\; \pm\,\operatorname{acos}\!\left(\frac{r_w^2 + z_w'^2 - L_2^2 - L_3^2}{2\,L_2\,L_3}\right). $$
+    </div>
+    <p>Знак «$+$» — «локоть вниз», знак «$-$» — «локоть вверх». Обычно выбираем не пересекающее стол.</p>
+
+    <p>
+      Для собранной руки ветвь решения — это не абстрактный плюс или минус. Это решение о том,
+      с какой стороны рука обходит объект и не задевает ли стол, стойку, кабели или саму себя.
+      Поэтому хороший IK не просто считает оба варианта, а затем фильтрует их по ограничениям
+      суставов, столкновениям и близости к предыдущей позе.
+    </p>
+
+    <p>Угол плеча — сумма двух частей: «куда смотрит вектор на $\mathbf{p}_w$» и «как повёрнут треугольник внутри»:</p>
+    <div class="formula">
+      $$
+      \theta_2 \;=\; \operatorname{atan2}(z'_w, r_w) \;-\; \operatorname{atan2}\!\bigl(L_3 \sin\theta_3,\; L_2 + L_3 \cos\theta_3\bigr).
+      $$
+      <span class="eq-num">(7)</span>
+    </div>
+
+    <h4>Откуда берётся вторая <code>atan2</code></h4>
+    <p>
+      Первая <code>atan2</code> — угол вектора $(r_w, z'_w)$ относительно горизонта. Вторая —
+      угол внутри треугольника, на который нужно «отступить» вниз от этого направления, чтобы
+      попасть в верхнюю вершину $L_2$. Этот угол вычисляется из проекций $L_3$ на «продольное» и
+      «поперечное» направления относительно $L_2$: продольная проекция $L_2 + L_3\cos\theta_3$,
+      поперечная $L_3 \sin\theta_3$. Их соотношение и даёт нужный угол.
+    </p>
+
+    <h3>Шаг 4. Углы кисти</h3>
+    <p>
+      Первые три угла уже повернули предплечье: $R^0_3 = R_z(\theta_1)\,P(\theta_2 + \theta_3)$. Кисть
+      должна добавить недостающий поворот:
+    </p>
+    <div class="formula">
+      $$ r \;=\; (R^0_3)^\top R^\star \;=\; R_x(\theta_4)\,P(\theta_5)\,R_x(\theta_6). $$
+      <span class="eq-num">(8)</span>
+    </div>
+    <p>
+      Как извлечь из неё углы, показано в <a href="#orientation">§5</a>. Если $\psi = \rho = 0$, матрицы
+      не нужны: рука плоская, и решение короче.
+    </p>
+    <div class="formula">
+      $$ \theta_4 = 0, \qquad \theta_5 \;=\; \phi - \theta_2 - \theta_3, \qquad \theta_6 = 0. $$
+    </div>
+    <p>
+      Плечо и локоть повернули линию руки на $\theta_2+\theta_3$, кисть добавляет остаток до
+      нужного угла подхода $\phi$.
+    </p>
+
+    <div class="example">
+      <span class="tag">проверь себя</span>
+      <h4>Wrist center и две ветви решения</h4>
+      <p>
+        Возьмите цель TCP $(x,y,z)=(230,0,130)$ мм и углы $\phi=\psi=\rho=0$. Сначала
+        отступите от TCP на $L_4$ и получите wrist center, затем найдите $\theta_1$. После этого проверьте
+        условие достижимости (5) и найдите два возможных знака для $\theta_3$.
+      </p>
+      <div class="callout warn">
+        <span class="label">типичная ошибка</span>
+        Строить треугольник до TCP, а не до wrist center. Для IK плеча и локтя точкой назначения
+        является центр кисти $\mathbf{p}_w$, потому что последнее звено $L_4$ отвечает за подход
+        инструмента к объекту.
+      </div>
+      <div class="callout ok">
+        <span class="label">ориентир ответа</span>
+        При $\phi=0$ wrist center находится в $(r_w,z'_w)=(170,40)$ мм относительно оси
+        плеча, $D \approx 174.6$ мм. Это достижимо, потому что $10 \le 174.6 \le 200$. В <a href="playground.html">playground</a>
+        обе ветви должны попадать TCP в ту же точку, но локоть окажется по разные стороны
+        диагонали $D$.
+      </div>
+    </div>
+
+    <div class="example">
+      <span class="tag">пример 6</span>
+      <h4>Поднять предмет с пола перед роботом</h4>
+      <p>Целевая поза: $\mathbf{p} = (200, 0, 30)$ мм, $\phi = -\pi/2$ (схват смотрит вниз).
+         Рука остаётся в плоскости: $\psi = \rho = 0$. Подставляем в (3)–(8) с $L_1 = 90$, $L_2 = 105$, $L_3 = 95$, $L_4 = 60$ мм.</p>
+      <ol>
+        <li>Инструмент смотрит вниз, $\hat{\mathbf{a}} = (0, 0, -1)$, поэтому центр кисти выше TCP на 60 мм: $\mathbf{p}_w = (200, 0, 90)$, то есть $r_w = 200$ мм, $z'_w = 90 - 90 = 0$ мм.</li>
+        <li>$\theta_1 = \operatorname{atan2}(0, 200) = 0$ — рука смотрит вперёд.</li>
+        <li>$D^2 = 200^2 + 0 = 40000$. Но $L_2 + L_3 = 200$, поэтому $D^2 \le (L_2+L_3)^2 = 40000$ — точка на самой границе.</li>
+        <li>$\cos\theta_3 = (40000 - 105^2 - 95^2)/(2\cdot 105 \cdot 95) = (40000 - 20050)/19950 = 1$, значит $\theta_3 = 0$ — локоть выпрямлен.</li>
+        <li>$\theta_2 = \operatorname{atan2}(0, 200) - \operatorname{atan2}(0, 200) = 0$ — плечо горизонтально.</li>
+        <li>$\theta_4 = 0$, $\theta_5 = -\pi/2 - 0 - 0 = -\pi/2$, $\theta_6 = 0$ — кисть смотрит ровно вниз.</li>
+      </ol>
+      <p class="callout warn">
+        <span class="label">оп</span>
+        Эта поза — на самой границе рабочего пространства, что соответствует сингулярности.
+        Реально брать предметы стоит на $D = 0.8\cdot(L_2+L_3) = 160$ мм, не дальше.
+      </p>
+    </div>
+
+    <div class="example">
+      <span class="tag">пример 7</span>
+      <h4>Аккуратная точка внутри рабочего пространства</h4>
+      <p>$\mathbf{p} = (150, 100, 100)$ мм, $\phi = 0$ (горизонтальный подход), $\psi = \rho = 0$.</p>
+      <ol>
+        <li>$\sqrt{x^2 + y^2} = \sqrt{32500} \approx 180.3$ мм. $r_w = 180.3 - 60 \cdot 1 = 120.3$ мм. $z'_w = 100 - 90 - 0 = 10$ мм.</li>
+        <li>Центр кисти лежит на том же луче, что и TCP: $\theta_1 = \operatorname{atan2}(100, 150) \approx 0.588$ рад $\approx 33.7°$.</li>
+        <li>$D^2 = 120.3^2 + 10^2 = 14572$. $D \approx 120.7$ мм. Проверка: $|105-95| = 10 < 120.7 < 200$ — достижимо.</li>
+        <li>$\cos\theta_3 = (14572 - 11025 - 9025)/19950 = -5478/19950 \approx -0.275$. $\theta_3 = \pm \operatorname{acos}(-0.275) \approx \pm 1.85$ рад $\approx \pm 106°$. Берём «локоть вверх»: $\theta_3 = -106°$.</li>
+        <li>$\theta_2 = \operatorname{atan2}(10, 120.3) - \operatorname{atan2}(95\sin(-106°), 105 + 95\cos(-106°))$
+            $= 0.083 - \operatorname{atan2}(-91.3, 79.1) \approx 0.083 - (-0.857) = 0.94$ рад $\approx 53.9°$.</li>
+        <li>$\theta_5 = 0 - 0.94 - (-1.85) = 0.91$ рад $\approx 52°$ — кисть «выправляет» суммарный наклон до горизонтального.</li>
+      </ol>
+      <p class="callout warn">
+        <span class="label">лимит</span>
+        Геометрически решение верное, но серво RoboArm поворачивают локоть только на $\pm 90°$, и угол $-106°$
+        прошивка отклонит. Для этого лимита нужно $D \ge \sqrt{L_2^2 + L_3^2} \approx 141.6$ мм. Если отодвинуть
+        цель до $x = 180$ мм, получится $D \approx 146$ мм и $\theta_3 \approx -86°$ — такая поза проходит.
+      </p>
+      <p>Проверка через FK: подставляем эти углы в формулы (5)–(7) FK и должны получить исходное $\mathbf{p}$. Это и есть главный тест корректности IK.</p>
+    </div>
+
+    <div class="example">
+      <span class="tag">пример 8</span>
+      <h4>Инструмент повёрнут вбок: нужны все шесть осей</h4>
+      <p>$\mathbf{p} = (200, 0, 120)$ мм, $\phi = 0$, рысканье $\psi = 30°$, крен $\rho = 0$. Так подходят к детали,
+         которая стоит под углом к руке.</p>
+      <ol>
+        <li>$\hat{\mathbf{a}} = (\cos 30°, \sin 30°, 0) = (0.866, 0.5, 0)$, поэтому $\mathbf{p}_w = (200 - 52.0,\ -30,\ 120) = (148.0,\ -30,\ 120)$ мм.</li>
+        <li>$\theta_1 = \operatorname{atan2}(-30, 148.0) \approx -11.5°$: база отвернулась от TCP, чтобы кисть могла зайти сбоку.</li>
+        <li>$r_w = 151.1$ мм, $z'_w = 30$ мм, $D = 154.0$ мм — достижимо.</li>
+        <li>Локоть вверх: $\theta_3 \approx -79.4°$, $\theta_2 \approx 48.6°$. Предплечье наклонено на $\theta_2 + \theta_3 \approx -30.9°$.</li>
+        <li>Из матрицы (8): $\theta_4 \approx -59.9°$, $\theta_5 \approx 50.0°$, $\theta_6 \approx 47.9°$.</li>
+      </ol>
+      <p>
+        Все углы внутри лимитов. Сравните с $\psi = 0$: там $\theta_1 = \theta_4 = \theta_6 = 0$, $\theta_5 \approx 35.1°$.
+        Проверить обе позы можно в <a href="playground.html">playground</a>.
+      </p>
+    </div>
+
+    <h2 id="orientation">5. Ориентация: RPY и обратное восстановление</h2>
+    <p>
+      После трёх первых суставов ориентация предплечья известна, и на кисть остаётся матрица
+      $r = R^3_T$:
+    </p>
+    <div class="formula">
+      $$ R^{3}_{T} \;=\; (R^{0}_{3})^\top R^{\star}. $$
+      <span class="eq-num">(9)</span>
+    </div>
+    <p>Перемножим $R_x(\theta_4)\,P(\theta_5)\,R_x(\theta_6)$ и выпишем элементы, которые нужны для углов:</p>
+    <div class="formula">
+      $$
+      r \;=\;
+      \begin{bmatrix}
+        \cos\theta_5 & -\sin\theta_5\sin\theta_6 & -\sin\theta_5\cos\theta_6 \\
+        -\sin\theta_4\sin\theta_5 & \cdot & \cdot \\
+        \cos\theta_4\sin\theta_5 & \cdot & \cdot
+      \end{bmatrix}.
+      $$
+    </div>
+    <p>Первый столбец даёт $\theta_4$ и $\theta_5$, первая строка — $\theta_6$:</p>
+    <div class="formula">
+      $$
+      \begin{aligned}
+      \theta_5 &= \pm\operatorname{atan2}\!\Bigl(\sqrt{r_{21}^2 + r_{31}^2},\; r_{11}\Bigr), \\
+      \theta_4 &= \operatorname{atan2}(\mp r_{21},\, \pm r_{31}), \\
+      \theta_6 &= \operatorname{atan2}(\mp r_{12},\, \mp r_{13}).
+      \end{aligned}
+      $$
+      <span class="eq-num">(10)</span>
+    </div>
+    <p>
+      Верхние знаки берутся вместе, нижние — вместе. Это два решения для одной и той же ориентации:
+      $(\theta_4, \theta_5, \theta_6)$ и $(\theta_4 + \pi,\, -\theta_5,\, \theta_6 + \pi)$. Второе называют
+      <em>flip</em>. При лимитах $\pm 90°$ в допустимый диапазон обычно попадает только одно из них.
+    </p>
+
+    <h3>Где появляется gimbal lock</h3>
+    <p>
+      При $\theta_5 = 0$ кисть выпрямлена, и оси $\theta_4$ и $\theta_6$ ложатся на одну прямую. Тогда
+      $r_{21} = r_{31} = r_{12} = r_{13} = 0$, формула (10) теряет смысл, а матрица содержит только сумму
+      углов:
+    </p>
+    <div class="formula">
+      $$ \theta_4 + \theta_6 \;=\; \operatorname{atan2}(r_{32},\, r_{22}). $$
+    </div>
+    <p>
+      Стратегия обработки: если $\sqrt{r_{21}^2 + r_{31}^2} < \varepsilon$ (например, $\varepsilon = 0.01$),
+      <em>зафиксировать</em> $\theta_4$ на текущем значении и отдать остаток $\theta_6$. Тогда углы
+      меняются непрерывно даже через сингулярность.
+    </p>
+
+    <div class="callout warn">
+      <span class="label">нулевая поза</span>
+      Поза $\mathbf{q} = 0$ лежит ровно в этой сингулярности, поэтому траекторию с управлением
+      ориентацией из неё не начинают. Рядом с $\theta_5 = 0$ малое боковое отклонение инструмента
+      требует поворота $\theta_4$ на десятки градусов. Рабочие позы выбирайте с $|\theta_5| \ge 10°$.
+    </div>
+
+    <h2 id="multiple">6. Множественность решений и выбор</h2>
+    <p>У 6-DOF руки со сферической кистью <strong>до 8 решений</strong> аналитической IK:</p>
+    <ul>
+      <li>2 варианта поворота базы ($\theta_1$ и $\theta_1 + \pi$, рука «через спину»);</li>
+      <li>2 варианта локтя (вверх / вниз);</li>
+      <li>2 варианта кисти: $(\theta_4, \theta_5, \theta_6)$ и flip $(\theta_4 + \pi, -\theta_5, \theta_6 + \pi)$.</li>
+    </ul>
+
+    <p>
+      Для целей перед рукой лимиты $\pm 90°$ отсекают поворот «через спину» и почти всегда flip, поэтому на
+      практике выбирают между двумя положениями локтя. «Через спину» нужен, когда рука поднята и центр кисти
+      уходит за ось базы: с $\theta_1 + \pi$ меняется и знак $r_w$. Политика выбора:
+    </p>
+
+    <table>
+      <thead><tr><th>Стратегия</th><th>Когда применять</th></tr></thead>
+      <tbody>
+        <tr><td>Ближайшее к текущему $\mathbf{q}$</td><td>Стандарт для плавных траекторий; минимизирует движение</td></tr>
+        <tr><td>Фиксированная ветвь («локоть вверх»)</td><td>Для коротких операций; легко предсказуема</td></tr>
+        <tr><td>Минимизация энергии $\sum \tau_i^2$</td><td>Когда питание ограничено</td></tr>
+        <tr><td>Обход препятствий</td><td>В сложных задачах с известной картой среды</td></tr>
+        <tr><td>Максимизация манипулируемости $w(\mathbf{q})$</td><td>Чтобы держаться подальше от сингулярностей</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Как считать «ближайшее»</h3>
+    <p>Расстояние между конфигурациями в пространстве сочленений можно мерить по-разному:</p>
+    <ul>
+      <li><strong>Евклид по углам</strong>: $\|\mathbf{q}_1 - \mathbf{q}_2\|_2$. Простой, но «не справедливый» — поворот базы на 1° «весит» столько же, сколько поворот кисти на 1°, хотя усилия и время разные.</li>
+      <li><strong>Взвешенный</strong>: $\sqrt{\sum w_i (\theta_{1,i} - \theta_{2,i})^2}$. Веса $w_i$ выбирают пропорционально «стоимости» движения — например, по моменту инерции звена.</li>
+      <li><strong>Бесконечная норма</strong>: $\max_i |\theta_{1,i} - \theta_{2,i}|$. Соответствует «худшему» сочленению; используют, когда суставы движутся параллельно с одинаковой максимальной скоростью.</li>
+    </ul>
+
+    <h2 id="code">7. Псевдокод</h2>
+    <pre><code>import numpy as np
+from itertools import product
+from math import sin, cos, hypot, atan2, acos, pi
+from fk import Rz, Rx, P, forward_kinematics   # код из урока FK
+
+class Unreachable(Exception): pass
+
+def tool_rotation(x, y, phi, yaw=0.0, roll=0.0):
+    """Формула (2): ориентация инструмента по трём углам."""
+    return Rz(atan2(y, x) + yaw) @ P(phi) @ Rx(roll)
+
+def wrist_angles(r, t4_now, flip=False, eps=0.01):
+    """Формула (10): (t4, t5, t6) из матрицы кисти."""
+    s = hypot(r[1, 0], r[2, 0])
+    if s &lt; eps:                                 # t5 = 0: известна только сумма t4 + t6
+        return t4_now, 0.0, atan2(r[2, 1], r[1, 1]) - t4_now
+    k = -1 if flip else 1
+    return (atan2(-k * r[1, 0], k * r[2, 0]),
+            atan2(k * s, r[0, 0]),
+            atan2(-k * r[0, 1], -k * r[0, 2]))
+
+def inverse_kinematics(p, R, L, elbow_up=True, flip=False, back=False, q_now=(0,) * 6):
+    """
+    p — положение TCP (мм), R — ориентация инструмента 3x3.
+    back — рука «через спину»: база развёрнута на 180° от цели.
+    Возвращает [t1..t6] в радианах.
+    """
+    L1, L2, L3, L4 = L
+
+    # 1. Центр кисти
+    xw, yw, zw = np.asarray(p) - L4 * R[:, 0]
+    r_w = hypot(xw, yw)
+    z_w = zw - L1
+
+    # 2. База
+    t1 = atan2(yw, xw) if r_w > 1e-6 else q_now[0]
+    if back:
+        t1 += pi
+        r_w = -r_w                              # центр кисти позади оси базы
+
+    # 3. Проверка достижимости
+    D2 = r_w*r_w + z_w*z_w
+    cos_t3 = (D2 - L2*L2 - L3*L3) / (2 * L2 * L3)
+    if abs(cos_t3) > 1.0 + 1e-6:
+        raise Unreachable(f"target out of workspace: D={D2**0.5:.1f}")
+    cos_t3 = max(-1.0, min(1.0, cos_t3))        # защита acos от округления
+
+    # 4. Локоть и плечо
+    t3 = -acos(cos_t3) if elbow_up else acos(cos_t3)
+    t2 = atan2(z_w, r_w) - atan2(L3 * sin(t3), L2 + L3 * cos(t3))
+
+    # 5. Кисть
+    r = (Rz(t1) @ P(t2 + t3)).T @ R
+    t4, t5, t6 = wrist_angles(r, q_now[3], flip)
+
+    # Углы приводим к (-pi, pi], иначе лимиты отвергнут верное решение
+    return [atan2(sin(a), cos(a)) for a in (t1, t2, t3, t4, t5, t6)]
+
+
+def solve_with_check(p, R, L, q_now):
+    """Перебираем ветви, отсеиваем по лимитам и FK, выбираем ближайшую."""
+    candidates = []
+    for elbow_up, flip, back in product((True, False), repeat=3):
+        try:
+            q = inverse_kinematics(p, R, L, elbow_up, flip, back, q_now)
+        except Unreachable:
+            continue
+        T = forward_kinematics(q, L)
+        ok = (np.linalg.norm(T[:3, 3] - p) &lt; 1.0          # мм
+              and np.linalg.norm(T[:3, :3] - R) &lt; 0.02     # с учётом eps в кисти
+              and inside_limits(q))
+        if ok:
+            candidates.append(q)
+    if not candidates:
+        raise Unreachable("no valid IK branch")
+    return min(candidates, key=lambda q: joint_dist(q, q_now))</code></pre>
+
+    <h2 id="numerical">8. Численные методы</h2>
+    <p>
+      Когда аналитика неудобна (нестандартные оси, дополнительные ограничения, 7+ DOF, замкнутые
+      цепи), используют итерационное решение. Самый прямой подход — метод Ньютона по позе:
+    </p>
+    <div class="formula">
+      $$ \mathbf{q}_{k+1} \;=\; \mathbf{q}_k \,+\, J^{+}(\mathbf{q}_k)\,\Delta \mathbf{x}_k, $$
+      <span class="eq-num">(11)</span>
+    </div>
+    <p>
+      где $\Delta\mathbf{x}_k = \mathbf{x}^\star - \mathbf{x}(\mathbf{q}_k)$ — ошибка в задаче,
+      $J^{+}$ — псевдообратный якобиан (Moore-Penrose):
+    </p>
+    <div class="formula">
+      $$ J^{+} \;=\; J^\top (J J^\top)^{-1} \quad \text{(для } m \le n\text{)}. $$
+      <span class="eq-num">(12)</span>
+    </div>
+
+    <h3>Алгоритм</h3>
+    <ol>
+      <li>Берём начальное $\mathbf{q}_0$ — обычно текущее положение руки или результат предыдущего шага.</li>
+      <li>Считаем $\mathbf{x}_k = $ прямая кинематика$(\mathbf{q}_k)$.</li>
+      <li>Вычисляем ошибку $\Delta\mathbf{x}_k$ и якобиан $J(\mathbf{q}_k)$.</li>
+      <li>Обновляем $\mathbf{q}_{k+1}$ по формуле (11).</li>
+      <li>Повторяем, пока $\|\Delta\mathbf{x}_k\| > \varepsilon$ или $k > k_{\max}$.</li>
+    </ol>
+
+    <p>Сходимость квадратичная вдали от сингулярностей, но рядом с ними — расходимость, обычно с «выбросом» в одну из сочленений.</p>
+
+    <h3>Шаг с обрезкой (clamped step)</h3>
+    <p>
+      Чтобы избежать «выбросов», шаг $\Delta\mathbf{x}_k$ часто обрезают по норме:
+    </p>
+    <div class="formula">
+      $$
+      \Delta\mathbf{x}_k^{\text{шаг}} \;=\; \min\!\Bigl(1,\; \frac{\Delta x_{\max}}{\|\Delta\mathbf{x}_k\|}\Bigr) \cdot \Delta\mathbf{x}_k.
+      $$
+      <span class="eq-num">(13)</span>
+    </div>
+    <p>
+      Типичный $\Delta x_{\max} = 5$ мм. Это превращает Ньютона из «прыжка» в «шаги» — медленнее,
+      но устойчивее. Линейная сходимость, зато никогда не уходит в бесконечность.
+    </p>
+
+    <h3>Гибридная стратегия</h3>
+    <p>
+      В реальной реализации обычно используется <strong>гибрид</strong>: аналитическое решение
+      даёт «горячий старт», от которого делается одна итерация Ньютона для коррекции (компенсация
+      погрешностей измерения геометрии). Это сочетает скорость аналитики и надёжность численного
+      метода — типичная итоговая ошибка падает ниже 0.1 мм.
+    </p>
+
+    <h2 id="dls">9. Damped least squares (DLS)</h2>
+    <p>Чтобы получить устойчивость рядом с сингулярностями, к (12) добавляется демпфирующий член:</p>
+    <div class="formula">
+      $$ J^{+}_{\lambda} \;=\; J^{\top}\,(J J^{\top} + \lambda^{2} I)^{-1}. $$
+      <span class="eq-num">(14)</span>
+    </div>
+
+    <p>
+      Это эквивалентно решению задачи наименьших квадратов с регуляризацией:
+    </p>
+    <div class="formula">
+      $$ \dot{\mathbf{q}} \;=\; \arg\min_{\dot{\mathbf{q}}}\, \|J\dot{\mathbf{q}} - \dot{\mathbf{x}}\|^2 \,+\, \lambda^2 \|\dot{\mathbf{q}}\|^2. $$
+      <span class="eq-num">(15)</span>
+    </div>
+
+    <p>
+      Формула выглядит пугающе, но её смысл очень бытовой. Первая часть
+      $\|J\dot{\mathbf{q}} - \dot{\mathbf{x}}\|^2$ говорит: «двигай TCP туда, куда просим».
+      Вторая часть $\lambda^2\|\dot{\mathbf{q}}\|^2$ говорит: «но не делай ради этого огромные
+      скорости суставов». Без второго условия псевдообратная матрица около сингулярности может
+      потребовать почти бесконечную скорость в суставе, потому что робот пытается двигаться в
+      направление, которое геометрически почти потеряно.
+    </p>
+
+    <p>
+      Поэтому DLS — это не «менее точный Newton», а честный компромисс между точностью и
+      безопасностью. Малое $\lambda$ ведёт себя почти как обычный псевдообратный якобиан: точно,
+      но нервно около сингулярности. Большое $\lambda$ делает шаги мягкими: TCP может чуть не
+      дойти до цели на этом шаге, зато суставы не дёргаются и не выходят за физические пределы.
+    </p>
+
+    <p>
+      Параметр $\lambda$ (≈ $0.01$–$0.1$ от характерной длины звена) гасит резкие движения вблизи
+      сингулярностей за счёт небольшой ошибки позиционирования. В районе сингулярности TCP «лениво»
+      приближается к цели, не пытаясь «прорваться» через бесконечную скорость сустава.
+    </p>
+
+    <h3>Адаптивный $\lambda$</h3>
+    <p>
+      Идея: использовать <strong>большой</strong> $\lambda$ только тогда, когда $\sigma_{\min}$
+      мало, и почти выключать демпфирование вдали от сингулярностей. Один из вариантов
+      (Nakamura, Hanafusa):
+    </p>
+    <div class="formula">
+      $$
+      \lambda^2 \;=\;
+      \begin{cases}
+        0, & \sigma_{\min} \ge \sigma_0, \\
+        \lambda_0^2 \bigl(1 - (\sigma_{\min}/\sigma_0)^2\bigr), & \sigma_{\min} < \sigma_0.
+      \end{cases}
+      $$
+      <span class="eq-num">(16)</span>
+    </div>
+    <p>
+      $\sigma_0$ — порог «опасности» (например, $0.01 R$), $\lambda_0$ — максимальное демпфирование.
+      Так контроллер плавно переключается между «точностью» и «устойчивостью».
+    </p>
+
+    <p>
+      С практической стороны это похоже на вождение: на прямой дороге можно ехать точно по
+      центру полосы, а на льду лучше ехать медленнее и не делать резких движений рулём.
+      $\sigma_{\min}$ играет роль датчика «скользкости» геометрии. Чем меньше минимальное
+      сингулярное число, тем сильнее контроллер должен беречь суставы от резких команд.
+    </p>
+
+    <pre><code>def dls_step(q, target, L, lam=0.05):
+    """Один шаг DLS-итерации."""
+    T = forward_kinematics(q, L)
+    p = T[:3, 3]
+    dx = target - p             # ошибка положения (3-вектор)
+    J  = jacobian(q, L)[:3, :]  # только линейная часть
+    JJt = J @ J.T
+    A   = JJt + (lam**2) * np.eye(3)
+    dq  = J.T @ np.linalg.solve(A, dx)
+    return q + dq</code></pre>
+
+    <div class="callout note">
+      <span class="label">аналитика vs итерации</span>
+      Для RoboArm аналитическое решение всегда быстрее и не требует подбора параметров.
+      Численная IK имеет смысл, если: (а) добавляется виртуальное сочленение или (б) нужно
+      одновременно учитывать препятствия в виде «отталкивающих» полей. Иначе — лишняя сложность.
+    </div>
+
+    <h2 id="ccd">10. CCD и FABRIK</h2>
+    <p>Альтернативные геометрические подходы — особенно популярны в анимации, но работают и для физических роботов.</p>
+
+    <h3>Cyclic Coordinate Descent (CCD)</h3>
+    <p>Алгоритм: поочерёдно вращать каждый сустав так, чтобы максимально приблизить TCP к цели, начиная с самого дальнего от базы.</p>
+    <ol>
+      <li>Для текущего сустава $i$ (от $n$ до 1) вычислить $\hat{\mathbf{e}}_i$ — единичный вектор от сустава к TCP, $\hat{\mathbf{t}}_i$ — единичный вектор от сустава к цели.</li>
+      <li>Найти угол поворота: $\Delta\theta_i = \arccos(\hat{\mathbf{e}}_i \cdot \hat{\mathbf{t}}_i)$ вокруг оси $\hat{\mathbf{e}}_i \times \hat{\mathbf{t}}_i$.</li>
+      <li>Обновить $\theta_i$, пересчитать FK.</li>
+      <li>Повторять, пока не сойдётся.</li>
+    </ol>
+
+    <p>
+      Плюсы: не требует якобиана, прост в реализации, работает с цепями любой длины. Минусы:
+      сходится медленно (линейно), не учитывает ограничения и не находит «лучшее» решение из
+      нескольких возможных.
+    </p>
+
+    <h3>FABRIK (Forward And Backward Reaching IK)</h3>
+    <p>
+      Алгоритм Aristidou &amp; Lasenby (2011) работает в пространстве позиций, а не углов.
+      Не нужен якобиан. Идея: поочерёдно «притягивать» конец цепи к цели и «притягивать» базу
+      обратно к исходному положению, сохраняя длины звеньев.
+    </p>
+
+    <h4>Алгоритм (3D, $n$ звеньев)</h4>
+    <ol>
+      <li>Хранить позиции суставов $p_0, p_1, \ldots, p_n$ и длины $l_i = |p_i - p_{i-1}|$.</li>
+      <li><strong>Forward pass</strong> (от конца к базе):
+        <ul>
+          <li>$p_n \leftarrow \mathbf{t}$ (цель)</li>
+          <li>Для $i = n-1 \ldots 0$: $p_i \leftarrow p_{i+1} + l_{i+1} \cdot \dfrac{p_i - p_{i+1}}{|p_i - p_{i+1}|}$</li>
+        </ul>
+      </li>
+      <li><strong>Backward pass</strong> (от базы к концу):
+        <ul>
+          <li>$p_0 \leftarrow \mathbf{b}$ (основание, неподвижно)</li>
+          <li>Для $i = 1 \ldots n$: $p_i \leftarrow p_{i-1} + l_i \cdot \dfrac{p_i - p_{i-1}}{|p_i - p_{i-1}|}$</li>
+        </ul>
+      </li>
+      <li>Повторять шаги 2–3, пока $|p_n - \mathbf{t}| &lt; \varepsilon$ или не исчерпаны итерации.</li>
+    </ol>
+
+    <pre><code>// FABRIK для цепи из n+1 суставов (p[0]=база, p[n]=TCP)
+// Возвращает позиции суставов; углы — через atan2 над разностями
+struct Vec3 { float x, y, z; };
+
+// Точка на расстоянии `length` от `from` в направлении `to`.
+// Если from == to, возвращаем from (защита от деления на 0).
+Vec3 stepAlong(Vec3 from, Vec3 to, float length) {
+    Vec3 d = {to.x - from.x, to.y - from.y, to.z - from.z};
+    float len = sqrtf(d.x*d.x + d.y*d.y + d.z*d.z);
+    if (len &lt; 1e-6f) return from;
+    float k = length / len;
+    return {from.x + d.x*k, from.y + d.y*k, from.z + d.z*k};
+}
+
+static float dist(Vec3 a, Vec3 b) {
+    float dx = a.x-b.x, dy = a.y-b.y, dz = a.z-b.z;
+    return sqrtf(dx*dx + dy*dy + dz*dz);
+}
+
+// p[]   — массив из n+1 точек: p[0]..p[n]
+// l[i]  — длина звена от p[i-1] до p[i], i = 1..n
+// Возвращает true, если за &lt;= maxIter итераций ошибка стала &lt; eps.
+bool fabrik(Vec3 p[], const float l[], int n, Vec3 target,
+            float eps, int maxIter) {
+    Vec3 base = p[0];
+    // Проверка достижимости: цель дальше суммы длин — недостижима.
+    float totalReach = 0;
+    for (int i = 1; i &lt;= n; i++) totalReach += l[i];
+    if (dist(base, target) &gt; totalReach) return false;
+
+    for (int iter = 0; iter &lt; maxIter; iter++) {
+        // Forward pass: тянем хвост к цели, длины сохраняются.
+        p[n] = target;
+        for (int i = n - 1; i &gt;= 0; i--)
+            p[i] = stepAlong(p[i+1], p[i], l[i+1]);
+        // Backward pass: тянем базу обратно на место.
+        p[0] = base;
+        for (int i = 1; i &lt;= n; i++)
+            p[i] = stepAlong(p[i-1], p[i], l[i]);
+        if (dist(p[n], target) &lt; eps) return true;
+    }
+    return false;
+}</code></pre>
+
+    <div class="callout note">
+      <span class="label">ограничение FABRIK для RoboArm</span>
+      FABRIK решает задачу <strong>положения</strong> — он не учитывает ориентацию TCP
+      ($\phi$, $\psi$, $\rho$). Для физической руки с фиксированной ориентацией хвата нужно либо добавить
+      ограничение ориентации внутрь петли (усложняет алгоритм), либо постобработать результат
+      дополнительными суставами. Именно поэтому для RoboArm предпочтительна аналитическая
+      декомпозиция: она даёт и положение, и ориентацию одним шагом.
+    </div>
+
+    <h4>Когда FABRIK полезен в нашем проекте</h4>
+    <p>
+      FABRIK удобен как <em>проверка</em> аналитического решения и для задач, где ориентация
+      кисти не фиксирована (например, «коснуться точки любым захватом»):
+    </p>
+    <ul>
+      <li>Итеративный fallback, когда аналитика «ломается» вблизи сингулярности.</li>
+      <li>Визуализация возможных конфигураций (playground).</li>
+      <li>Быстрый прототип IK для новой кинематики без вывода формул.</li>
+    </ul>
+
+    <h2 id="branch-tracking">11. Отслеживание ветви</h2>
+    <p>
+      При движении вдоль траектории нельзя «перескакивать» между ветвями IK — это вызовет
+      резкое движение всех суставов. Стратегия:
+    </p>
+    <ol>
+      <li>Зафиксировать ветвь («локоть вверх») в начале траектории.</li>
+      <li>На каждом шаге решать IK с этой ветвью.</li>
+      <li>Перед потенциальной сменой ветви (приближение к сингулярности) — заранее планировать
+          «гладкий переход» через промежуточную позу.</li>
+    </ol>
+
+    <p>
+      Для непрерывных траекторий внутри одной ветви аналитика даёт <strong>$C^1$-гладкое</strong>
+      отображение траектории TCP в траекторию углов — производные углов по времени конечны,
+      команды на серво не «прыгают». Это одно из главных преимуществ аналитического IK перед
+      численным.
+    </p>
+
+    <h2 id="constraints">12. Ограничения и валидация</h2>
+    <p>После решения IK <strong>обязательно</strong> проверять:</p>
+
+    <table>
+      <thead><tr><th>Проверка</th><th>Описание</th></tr></thead>
+      <tbody>
+        <tr><td>Диапазоны сочленений</td>      <td>Каждое $\theta_i$ в допустимом интервале серво (например, $[-20°, 90°]$ для плеча)</td></tr>
+        <tr><td>Невырожденность</td>            <td>$\sigma_{\min}(J) > \sigma_{\text{th}}$, иначе предупреждение и осторожный обход</td></tr>
+        <tr><td>Прямая кинематика-обратная</td><td>Прогоняем $\mathbf{q}$ через прямую функцию, ошибка $\le 1$ мм</td></tr>
+        <tr><td>Скорости и ускорения</td>       <td>$\|\dot{\mathbf{q}}\|_\infty$, $\|\ddot{\mathbf{q}}\|_\infty$ в пределах серво</td></tr>
+        <tr><td>Самопересечения</td>            <td>В простом случае — проверка через геометрию AABB; для сложных корпусов — отдельная функция</td></tr>
+        <tr><td>Стол и стенки</td>              <td>$z_{\text{TCP}} \ge z_{\min}$ (например, 5 мм для зазора)</td></tr>
+        <tr><td>Кабельные обмотки</td>          <td>Провода к кисти идут через оси $\theta_4$ и $\theta_6$. Держите обе в лимитах $\pm 90°$: IK может вернуть тот же угол плюс $2\pi$</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout danger">
+      <span class="label">опасно</span>
+      Никогда не отправляйте на сервопривод результат IK без проверки. Хобби-серво легко
+      «уходит за край» по углу и упирается в физический упор, перегревая обмотки. Драйвер
+      PCA9685 не имеет защиты от этого — нужна программная.
+    </div>
+
+    <h3>Атаки на устойчивость</h3>
+    <p>Полезный тест-сет для функции IK:</p>
+    <ol>
+      <li><strong>На границе.</strong> Точка ровно на $L_2 + L_3 + L_4$ от плеча, инструмент вдоль руки. Должно вернуть «выпрямленная рука» или Unreachable, но не NaN.</li>
+      <li><strong>На оси.</strong> Точка вида $(0, 0, h)$, инструмент вертикально. Должно вернуть любой $\theta_1$, не NaN.</li>
+      <li><strong>Сингулярность кисти.</strong> Ориентация, при которой $\theta_5 = 0$. Сумма $\theta_4 + \theta_6$ верна, скачка $\theta_4$ нет.</li>
+      <li><strong>За пределами.</strong> Точка в 1 м от руки — Unreachable, не «случайное» решение.</li>
+      <li><strong>Случайные.</strong> 10000 случайных $\mathbf{q}$ из допустимых диапазонов, считаем прямую, кормим IK, снова считаем прямую — поза TCP должна совпасть. Сами углы могут отличаться: это другая ветвь.</li>
+      <li><strong>Траектория.</strong> Пройти круг радиуса $R$ в плоскости $XY$, проверить, что углы непрерывны (никаких скачков ≥ π/2 между соседними точками).</li>
+    </ol>
+
+    <h2 id="performance">13. Сравнение методов по производительности</h2>
+    <p>
+      Порядки величин для ESP32 (240 МГц, <code>float</code>). Это оценка по числу операций, а не
+      замер: точные цифры снимите на своей плате через <code>micros()</code>.
+    </p>
+
+    <table>
+      <thead><tr><th>Метод</th><th>Время на решение, мкс</th><th>Память, КБ</th><th>Качество</th></tr></thead>
+      <tbody>
+        <tr><td>Аналитический</td>                 <td>~20</td>      <td>0.2</td><td>точное, $C^1$</td></tr>
+        <tr><td>Ньютон + численный $J$</td>        <td>~500</td>     <td>1</td>  <td>зависит от стартового приближения</td></tr>
+        <tr><td>DLS с адаптивным $\lambda$</td>    <td>~700</td>     <td>1</td>  <td>устойчиво, но «вяло» у сингулярностей</td></tr>
+        <tr><td>CCD до сходимости</td>              <td>~2000</td>    <td>0.5</td><td>медленно, но без проблем со старта</td></tr>
+        <tr><td>FABRIK</td>                          <td>~800</td>     <td>0.5</td><td>устойчиво, не учитывает ориентацию</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Для большинства задач — аналитика выигрывает на порядок. Численные методы стоит держать
+      «в запасе» на случай экзотических конфигураций или для следующих итераций проекта с
+      дополнительными ограничениями.
+    </p>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>

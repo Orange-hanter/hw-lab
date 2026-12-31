@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Подшипники — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Подшипники</h1>
+    <p class="subtitle">Опоры вращательных сочленений: типы, нагрузки, расчёт, посадки. Отдельно — поворотный узел в основании.</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#why">Зачем нужен подшипник</a></li>
+        <li><a href="#loads">Нагрузки в сочленении: радиал, ось, момент</a></li>
+        <li><a href="#types">Типы подшипников и их геометрия</a></li>
+        <li><a href="#marking">Маркировка и стандарты</a></li>
+        <li><a href="#life">Ресурс и расчёт по нагрузке</a></li>
+        <li><a href="#fits">Посадки в металле и в 3D-печати</a></li>
+        <li><a href="#base">Поворотный узел основания: главная задача</a>
+          <ol>
+            <li><a href="#base-loads">Нагрузки на базу</a></li>
+            <li><a href="#base-A">Вариант A: один радиальный — почему плохо</a></li>
+            <li><a href="#base-B">Вариант B: два радиальных, разнесённых по оси</a></li>
+            <li><a href="#base-C">Вариант C: радиальный + упорный</a></li>
+            <li><a href="#base-D">Вариант D: пара радиально-упорных</a></li>
+            <li><a href="#base-E">Вариант E: крестовый ролик / slewing ring</a></li>
+            <li><a href="#base-F">Вариант F: «ленивая Сюзан» (lazy susan)</a></li>
+            <li><a href="#base-G">Вариант G: 3D-печатный шариковый круг</a></li>
+            <li><a href="#base-pick">Что выбрано для RoboArm и почему</a></li>
+          </ol>
+        </li>
+        <li><a href="#preload">Преднатяг и зазор</a></li>
+        <li><a href="#lube">Смазка, уплотнения, обслуживание</a></li>
+        <li><a href="#seats">Посадочные места под подшипник в 3D-печати</a></li>
+        <li><a href="#diagnostics">Диагностика по звуку и моменту</a></li>
+        <li><a href="#summary">Сводка по суставам RoboArm</a></li>
+      </ol>
+    </div>
+
+    <h2 id="why">1. Зачем нужен подшипник</h2>
+    <p>
+      Вращательное сочленение в идеализированной кинематике — точка (или линия) без размера, вокруг
+      которой одно звено крутится относительно другого. В железе эту идею воплощают тремя способами:
+    </p>
+    <ol>
+      <li><strong>Скольжение</strong>: вал ходит во втулке. Просто, но трение и износ велики.</li>
+      <li><strong>Качение</strong>: между валом и обоймой — шарики или ролики. Дороже, но трение в 10–100 раз меньше.</li>
+      <li><strong>Бесконтактные</strong>: гидростатические, магнитные. В DIY-роботах не применяются.</li>
+    </ol>
+    <p>
+      Подшипник делает <em>три</em> вещи одновременно: <strong>позиционирует</strong> ось вращения,
+      <strong>передаёт</strong> нагрузку с одной детали на другую, и <strong>минимизирует</strong>
+      потери на трение. Когда любая из этих функций нарушена — сочленение либо разрушается, либо
+      перестаёт быть точным.
+    </p>
+
+    <div class="definition">
+      <span class="term">подшипник</span>
+      Конструктивный узел, обеспечивающий относительное вращение (или линейное движение) двух деталей
+      при заданной точности позиционирования и с минимальным трением.
+    </div>
+
+    <h2 id="loads">2. Нагрузки в сочленении: радиальная, осевая, момент</h2>
+    <p>
+      Любая нагрузка на подшипник раскладывается в его системе координат на три независимые компоненты:
+    </p>
+
+    <!-- fig:loads -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 330" role="img" aria-label="Радиальная, осевая и опрокидывающая нагрузки" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <path d="M106 72 L154 72 L154 90 L106 90 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M106 108 L154 108 L154 123 L106 123 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M106 208 L154 208 L154 190 L106 190 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M106 172 L154 172 L154 157 L106 157 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M68 123 L192 123 L192 157 L68 157 Z" fill="#56658a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="48" y1="140" x2="212" y2="140" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <circle cx="130" cy="99" r="13" fill="#ff7a7a" stroke="#dbe7ff" stroke-width="1"/>
+        <circle cx="130" cy="181" r="13" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <path d="M366 72 L414 72 L414 90 L366 90 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M373 108 L421 108 L421 123 L373 123 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M366 208 L414 208 L414 190 L366 190 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M373 172 L421 172 L421 157 L373 157 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M335 123 L459 123 L459 157 L335 157 Z" fill="#56658a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="308" y1="140" x2="472" y2="140" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <circle cx="393" cy="99" r="13" fill="#ff7a7a" stroke="#dbe7ff" stroke-width="1"/>
+        <circle cx="393" cy="181" r="13" fill="#ff7a7a" stroke="#dbe7ff" stroke-width="1"/>
+        <line x1="383" y1="112" x2="403" y2="86" stroke="#e6e8eb" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <line x1="383" y1="168" x2="403" y2="194" stroke="#e6e8eb" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <path d="M626 72 L674 72 L674 90 L626 90 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M631.3 104.6 L678.7 112.1 L676.4 127 L629 119.5 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M626 208 L674 208 L674 190 L626 190 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M621.3 167.9 L668.7 175.4 L671 160.5 L623.6 153 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M591.4 113.5 L713.9 132.9 L708.6 166.5 L586.1 147.1 Z" fill="#56658a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="568" y1="140" x2="732" y2="140" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <circle cx="650" cy="99" r="13" fill="#ff7a7a" stroke="#dbe7ff" stroke-width="1"/>
+        <circle cx="650" cy="181" r="13" fill="#ff7a7a" stroke="#dbe7ff" stroke-width="1"/>
+        <line x1="641" y1="113" x2="659" y2="85" stroke="#e6e8eb" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <line x1="659" y1="167" x2="641" y2="195" stroke="#e6e8eb" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <line x1="130" y1="28" x2="130" y2="60.4" stroke="#ff7a7a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M130 70 L134.9 59 L125.1 59 Z" fill="#ff7a7a"/>
+        <line x1="268" y1="140" x2="324.4" y2="140" stroke="#ff7a7a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M334 140 L323 135.1 L323 144.9 Z" fill="#ff7a7a"/>
+        <path d="M606.8 58.8 L612.6 56 L618.5 53.5 L624.6 51.6 L630.9 50 L637.2 48.9 L643.6 48.2 L650 48 L656.4 48.2 L662.8 48.9 L669.1 50 L675.4 51.6 L681.5 53.5 L687.4 56" fill="none" stroke="#ff7a7a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M693.2 58.8 L685.2 49.8 L681.2 58.8 Z" fill="#ff7a7a"/>
+        <text x="130" y="254" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Радиальная</text>
+        <text x="130" y="276" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">поперёк оси:</text>
+        <text x="130" y="294" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">работают шарики с одной стороны</text>
+        <text x="390" y="254" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Осевая</text>
+        <text x="390" y="276" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вдоль оси:</text>
+        <text x="390" y="294" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шарики упираются в борт дорожки</text>
+        <text x="650" y="254" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Опрокидывающая</text>
+        <text x="650" y="276" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">пара сил:</text>
+        <text x="650" y="294" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">внутреннее кольцо перекашивается</text>
+        <text x="142" y="46" fill="#ff7a7a" font-size="16" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan></text>
+        <text x="290" y="128" fill="#ff7a7a" font-size="16" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">a</tspan></text>
+        <text x="650" y="38" fill="#ff7a7a" font-size="16" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">M</text>
+      </svg>
+      <figcaption>Три типа нагрузки в осевом сечении подшипника. Красным отмечены нагруженные шарики, пунктир показывает линию контакта. Радиальная сила прижимает шарики одной стороны, осевая сдвигает их к борту дорожки, опрокидывающий момент перекашивает внутреннее кольцо.</figcaption>
+    </figure>
+    <!-- /fig:loads -->
+
+    <ul>
+      <li><strong>Радиальная</strong> $F_r$ — перпендикулярно оси вала. Возникает от веса звена, от тяги ремня, от реакции зубчатой передачи.</li>
+      <li><strong>Осевая</strong> $F_a$ — вдоль оси. От веса (если ось вертикальная), от наклона руки, от компонента силы по диагонали.</li>
+      <li><strong>Момент</strong> $M$ — пара сил, стремящаяся «опрокинуть» внутреннюю обойму относительно наружной. Возникает, когда нагрузка приложена с рычагом от плоскости подшипника.</li>
+    </ul>
+
+    <p>
+      Ключевая мысль: <strong>один подшипник почти никогда не держит момент</strong>. Стандартный
+      радиальный шариковый рассчитан на $F_r$ с малой долей $F_a$. Чтобы поглотить момент,
+      нужно либо два подшипника на расстоянии $d$ (момент превращается в пару радиальных
+      $F = M/d$), либо специальный подшипник — крестовый ролик, конический, четырёхточечный.
+    </p>
+
+    <div class="formula">
+      $$ M \;=\; F \cdot d \;\;\Longrightarrow\;\; F \;=\; \frac{M}{d}. $$
+      <span class="eq-num">(1)</span>
+    </div>
+
+    <p>
+      Эта простая формула — главная при проектировании любого вращающегося узла с вылетом нагрузки.
+      Маленькое $d$ = большая радиальная сила на каждый из двух подшипников.
+    </p>
+
+    <h2 id="types">3. Типы подшипников и их геометрия</h2>
+
+    <p>
+      Прежде чем разбирать таблицу свойств, полезно увидеть, чем отличается «начинка» каждого
+      семейства. Ниже даны схематические осевые полусечения (ось — внизу каждой ячейки) — стандартное
+      представление подшипников в инженерной графике.
+    </p>
+
+    <!-- fig:catalog -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 914" role="img" aria-label="Двенадцать типов подшипников в полусечении" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="52" y1="154" x2="208" y2="154" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M98 60 L162 60 L162 84 L98 84 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M98 106 L162 106 L162 130 L98 130 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="130" cy="95" r="18" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <rect x="52" y="164" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="106" y="164" width="48" height="22" rx="6" fill="none" stroke="#ffb86b" stroke-width="1.3"/>
+        <rect x="160" y="164" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="312" y1="154" x2="468" y2="154" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M358 60 L422 60 L422 74 L396 78 L358 86 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M358 116 L384 112 L422 104 L422 130 L358 130 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="390" cy="95" r="18" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <line x1="369" y1="62" x2="423" y2="147" stroke="#ffb86b" stroke-width="1.6" stroke-dasharray="5 3"/>
+        <line x1="390" y1="95" x2="390" y2="146" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 3"/>
+        <rect x="312" y="164" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="366" y="164" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="420" y="164" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="572" y1="154" x2="728" y2="154" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M614 60 L686 60 L686 82.6 L682 80.7 L678 79.1 L674 77.7 L670 76.5 L666 75.6 L662 74.9 L658 74.4 L654 74.1 L650 74 L646 74.1 L642 74.4 L638 74.9 L634 75.6 L630 76.5 L626 77.7 L622 79.1 L618 80.7 L614 82.6 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M614 97 L686 97 L686 130 L614 130 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="634.3" cy="88.4" r="12.5" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <circle cx="665.7" cy="88.4" r="12.5" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <rect x="572" y="164" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="626" y="164" width="48" height="22" rx="6" fill="none" stroke="#ffb86b" stroke-width="1.3"/>
+        <rect x="680" y="164" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="52" y1="380" x2="208" y2="380" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M94 282 L166 282 L166 290.3 L94 308 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M90 319.9 L99 318.2 L99 323.2 L161 311.4 L161 302.4 L170 300.7 L170 356 L90 356 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M101 307.3 L159 293 L159 310.8 L101 321.8 Z" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="52" y="390" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="106" y="390" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="160" y="390" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="312" y1="380" x2="468" y2="380" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M358 288 L381 288 L381 354 L358 354 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M399 288 L422 288 L422 354 L399 354 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="390" cy="321" r="18" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <line x1="314" y1="321" x2="344.8" y2="321" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"/>
+        <path d="M352 321 L343.8 317.3 L343.8 324.7 Z" fill="#ff7a7a"/>
+        <line x1="466" y1="321" x2="435.2" y2="321" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"/>
+        <path d="M428 321 L436.2 324.7 L436.2 317.3 Z" fill="#ff7a7a"/>
+        <rect x="312" y="390" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <rect x="366" y="390" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="420" y="390" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="572" y1="380" x2="728" y2="380" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M608 306 L692 306 L692 328 L687 328 L687 313 L613 313 L613 328 L608 328 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M616 314 L684 314 L684 326 L616 326 Z" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M590 327 L710 327 L710 380 L590 380 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="572" y="390" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="626" y="390" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <rect x="680" y="390" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="52" y1="606" x2="208" y2="606" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M90 512 L170 512 L170 544 L153 544 L130 521 L107 544 L90 544 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M90 550 L107 550 L130 573 L153 550 L170 550 L170 582 L90 582 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M130 523 L154 547 L130 571 L106 547 Z" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="111" y1="528" x2="149" y2="566" stroke="#24407a" stroke-width="1.2" stroke-dasharray="6 3 2 3"/>
+        <rect x="52" y="616" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="106" y="616" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="160" y="616" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <line x1="312" y1="606" x2="468" y2="606" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M354 512 L426 512 L426 534.6 L422 532.7 L418 531.1 L414 529.7 L410 528.5 L406 527.6 L402 526.9 L398 526.4 L394 526.1 L390 526 L386 526.1 L382 526.4 L378 526.9 L374 527.6 L370 528.5 L366 529.7 L362 531.1 L358 532.7 L354 534.6 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M354 548 L426 548 L426 582 L354 582 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M359.7 535.3 L360.5 534.5 L361.4 533.7 L362.2 533 L363.1 532.3 L364 531.6 L364.9 531 L365.7 530.5 L366.7 530 L367.6 529.5 L368.5 529.1 L369.5 528.8 L370.4 528.5 L371.4 528.2 L372.4 528 L373.3 527.8 L374.3 527.7 L375.4 527.7 L376.4 527.6 L377.4 527.7 L378.5 527.8 L379.5 527.9 L380.6 528.1 L381.7 528.3 L382.8 528.6 L383.9 528.9 L385 529.3 L388.6 544.4 L387.8 545.2 L387 546 L386.1 546.8 L385.2 547.5 L384.4 548.1 L383.5 548.7 L382.6 549.3 L381.7 549.8 L380.8 550.2 L379.8 550.6 L378.9 551 L377.9 551.3 L377 551.5 L376 551.7 L375 551.9 L374 552 L373 552.1 L372 552.1 L370.9 552.1 L369.9 552 L368.8 551.8 L367.7 551.7 L366.7 551.4 L365.6 551.2 L364.5 550.8 L363.3 550.5 Z" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M395 529.3 L396.1 528.9 L397.2 528.6 L398.3 528.3 L399.4 528.1 L400.5 527.9 L401.5 527.8 L402.6 527.7 L403.6 527.6 L404.6 527.7 L405.7 527.7 L406.7 527.8 L407.6 528 L408.6 528.2 L409.6 528.5 L410.5 528.8 L411.5 529.1 L412.4 529.5 L413.3 530 L414.3 530.5 L415.1 531 L416 531.6 L416.9 532.3 L417.8 533 L418.6 533.7 L419.5 534.5 L420.3 535.3 L416.7 550.5 L415.5 550.8 L414.4 551.2 L413.3 551.4 L412.3 551.7 L411.2 551.8 L410.1 552 L409.1 552.1 L408 552.1 L407 552.1 L406 552 L405 551.9 L404 551.7 L403 551.5 L402.1 551.3 L401.1 551 L400.2 550.6 L399.2 550.2 L398.3 549.8 L397.4 549.3 L396.5 548.7 L395.6 548.1 L394.8 547.5 L393.9 546.8 L393 546 L392.2 545.2 L391.4 544.4 Z" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="312" y="616" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="366" y="616" width="48" height="22" rx="6" fill="none" stroke="#ffb86b" stroke-width="1.3"/>
+        <rect x="420" y="616" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="572" y1="606" x2="728" y2="606" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M610 512 L690 512 L690 544 L610 544 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M610 550 L690 550 L690 582 L610 582 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M610 517 L690 517 L690 525 L610 525 Z" fill="#11151e" stroke="#6c7689" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M610 569 L690 569 L690 577 L610 577 Z" fill="#11151e" stroke="#6c7689" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="650" cy="547" r="16" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <circle cx="661.3" cy="558.3" r="2.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <circle cx="638.7" cy="558.3" r="2.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <circle cx="638.7" cy="535.7" r="2.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <circle cx="661.3" cy="535.7" r="2.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="572" y="616" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="626" y="616" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="680" y="616" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <line x1="52" y1="832" x2="208" y2="832" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M84 742 L176 742 L176 764 L84 764 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M70 783 L190 783 L190 832 L70 832 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M90 764 L170 764 L170 780 L90 780 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="52" y="842" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="106" y="842" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <rect x="160" y="842" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="312" y1="832" x2="468" y2="832" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M358 734 L368 734 L368 744 L422 744 L422 762 L358 762 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M358 784 L422 784 L422 808 L358 808 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="390" cy="773" r="18" fill="#8db4ff" stroke="#dbe7ff" stroke-width="1"/>
+        <rect x="312" y="842" width="48" height="22" rx="6" fill="none" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="366" y="842" width="48" height="22" rx="6" fill="none" stroke="#ffb86b" stroke-width="1.3"/>
+        <rect x="420" y="842" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <line x1="572" y1="832" x2="728" y2="832" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M604 742 L696 742 L696 764 L604 764 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M590 783 L710 783 L710 832 L590 832 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M610 764 L690 764 L690 780 L610 780 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="616" y1="765" x2="616" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="622" y1="765" x2="622" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="628" y1="765" x2="628" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="634" y1="765" x2="634" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="640" y1="765" x2="640" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="646" y1="765" x2="646" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="652" y1="765" x2="652" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="658" y1="765" x2="658" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="664" y1="765" x2="664" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="670" y1="765" x2="670" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="676" y1="765" x2="676" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="682" y1="765" x2="682" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <line x1="688" y1="765" x2="688" y2="779" stroke="#7ce0a5" stroke-width="0.8" opacity="0.6" stroke-linecap="round"/>
+        <rect x="572" y="842" width="48" height="22" rx="6" fill="none" stroke="#ffb86b" stroke-width="1.3"/>
+        <rect x="626" y="842" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <rect x="680" y="842" width="48" height="22" rx="6" fill="none" stroke="#6c7689" stroke-width="1.3"/>
+        <text x="130" y="26" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Радиальный шариковый</text>
+        <text x="130" y="44" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">608, 6804</text>
+        <text x="76" y="179" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="130" y="179" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> ±</text>
+        <text x="184" y="179" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="130" y="205" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">самый распространённый</text>
+        <text x="390" y="26" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Радиально-упорный</text>
+        <text x="390" y="44" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">7000, α = 15–40°</text>
+        <text x="401" y="144" fill="#ffb86b" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">α</text>
+        <text x="336" y="179" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="390" y="179" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="444" y="179" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="390" y="205" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">осевая в одну сторону</text>
+        <text x="650" y="26" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Самоустанавливающийся</text>
+        <text x="650" y="44" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1200, 2200</text>
+        <text x="596" y="179" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="650" y="179" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> ±</text>
+        <text x="704" y="179" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="650" y="205" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">прощает перекос до 2°</text>
+        <text x="130" y="252" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Конический ролик</text>
+        <text x="130" y="270" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">30000</text>
+        <text x="76" y="405" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="130" y="405" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="184" y="405" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="130" y="431" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">осевая в одну сторону</text>
+        <text x="390" y="252" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Упорный шариковый</text>
+        <text x="390" y="270" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">51100, F8-19M</text>
+        <text x="336" y="405" fill="#6c7689" font-size="12" text-anchor="middle">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> −</text>
+        <text x="390" y="405" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="444" y="405" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="390" y="431" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">осевая в одну сторону</text>
+        <text x="650" y="252" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Игольчатый</text>
+        <text x="650" y="270" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">HK, NA</text>
+        <text x="650" y="358" fill="#9aa3b2" font-size="12" text-anchor="middle">вал</text>
+        <text x="596" y="405" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="650" y="405" fill="#6c7689" font-size="12" text-anchor="middle">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> −</text>
+        <text x="704" y="405" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="650" y="431" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">малая высота</text>
+        <text x="130" y="478" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Крестовой ролик</text>
+        <text x="130" y="496" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">RB, CRB</text>
+        <text x="76" y="631" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="130" y="631" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="184" y="631" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">M +</text>
+        <text x="130" y="657" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">все нагрузки в одном узле</text>
+        <text x="390" y="478" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Сферический ролик</text>
+        <text x="390" y="496" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">22000</text>
+        <text x="336" y="631" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="390" y="631" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> ±</text>
+        <text x="444" y="631" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="390" y="657" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">прощает перекос до 1,5°</text>
+        <text x="650" y="478" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Поворотный круг</text>
+        <text x="650" y="496" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">slewing ring, lazy susan</text>
+        <text x="596" y="631" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="650" y="631" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="704" y="631" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">M +</text>
+        <text x="650" y="657" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">большой диаметр, крепёж в кольцах</text>
+        <text x="130" y="704" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Втулка скольжения</text>
+        <text x="130" y="722" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">бронза, PTFE, полимер</text>
+        <text x="130" y="757" fill="#9aa3b2" font-size="11" text-anchor="middle">корпус</text>
+        <text x="130" y="812" fill="#9aa3b2" font-size="12" text-anchor="middle">вал</text>
+        <text x="180" y="778" fill="#9aa3b2" font-size="11" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">зазор</text>
+        <text x="76" y="857" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="130" y="857" fill="#6c7689" font-size="12" text-anchor="middle">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> −</text>
+        <text x="184" y="857" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="130" y="883" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">трение без тел качения</text>
+        <text x="390" y="704" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Фланцевый радиальный</text>
+        <text x="390" y="722" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F608, F623</text>
+        <text x="336" y="857" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> +</text>
+        <text x="390" y="857" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> ±</text>
+        <text x="444" y="857" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="390" y="883" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фланец фиксирует вдоль оси</text>
+        <text x="650" y="704" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Печатная втулка</text>
+        <text x="650" y="722" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">PETG, PA, POM</text>
+        <text x="650" y="757" fill="#9aa3b2" font-size="11" text-anchor="middle">корпус</text>
+        <text x="650" y="812" fill="#9aa3b2" font-size="12" text-anchor="middle">вал</text>
+        <text x="700" y="778" fill="#9aa3b2" font-size="11" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,15–0,25</text>
+        <text x="596" y="857" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#8203;</tspan> ±</text>
+        <text x="650" y="857" fill="#6c7689" font-size="12" text-anchor="middle">F<tspan dy="4" font-size="75%">a</tspan><tspan dy="-4">&#8203;</tspan> −</text>
+        <text x="704" y="857" fill="#6c7689" font-size="12" text-anchor="middle">M −</text>
+        <text x="650" y="883" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">малые нагрузки, прототип</text>
+      </svg>
+      <figcaption>Каталог подшипников в осевом полусечении: показана половина над осью, сама ось — штрихпунктир. Значки относятся к одиночному подшипнику: «+» — основная нагрузка, «±» — держит ограниченно, «−» — не рассчитан.</figcaption>
+    </figure>
+    <!-- /fig:catalog -->
+
+    <table>
+      <thead><tr><th>Тип</th><th>Тела качения</th><th>F_r</th><th>F_a</th><th>M</th><th>Замечание</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Радиальный шариковый</strong> (deep-groove)</td><td>шарики</td><td><span class="ok">высокая</span></td><td><span class="meh">малая</span></td><td><span class="bad">нет</span></td><td>608ZZ, 625ZZ, 6800. Универсальная рабочая лошадка.</td></tr>
+        <tr><td><strong>Упорный шариковый</strong> (thrust)</td><td>шарики между шайбами</td><td><span class="bad">нет</span></td><td><span class="ok">высокая</span></td><td><span class="bad">нет</span></td><td>51100-серия. Только вертикальная ось.</td></tr>
+        <tr><td><strong>Радиально-упорный</strong> (angular contact)</td><td>шарики под углом 15°–40°</td><td><span class="ok">высокая</span></td><td><span class="meh">средняя</span></td><td>в паре</td><td>7000-серия. Ставятся парой.</td></tr>
+        <tr><td><strong>Конический</strong> (taper roller)</td><td>конические ролики</td><td><span class="ok">очень высокая</span></td><td><span class="ok">высокая</span></td><td>в паре</td><td>30000-серия. Колёса машин, велосипедные каретки.</td></tr>
+        <tr><td><strong>Игольчатый</strong> (needle)</td><td>длинные тонкие ролики</td><td><span class="ok">очень высокая</span></td><td><span class="bad">нет</span></td><td><span class="bad">нет</span></td><td>HK-серия. Компактен по диаметру.</td></tr>
+        <tr><td><strong>Сферический</strong> (self-aligning)</td><td>двойной ряд шариков</td><td><span class="ok">высокая</span></td><td><span class="meh">малая</span></td><td>компенсирует перекос</td><td>1200-серия. Прощает несоосность ±2°.</td></tr>
+        <tr><td><strong>Крестовый ролик</strong> (crossed roller)</td><td>ролики, оси через 90°</td><td><span class="ok">высокая</span></td><td><span class="ok">высокая</span></td><td><span class="ok">высокая</span></td><td>RB/CRBC. Один подшипник = весь набор нагрузок.</td></tr>
+        <tr><td><strong>Поворотный круг</strong> (slewing ring)</td><td>один-два-три ряда шариков/роликов</td><td><span class="ok">высокая</span></td><td><span class="ok">высокая</span></td><td><span class="ok">высокая</span></td><td>Краны, экскаваторы. Уменьшенные версии — для DIY.</td></tr>
+        <tr><td><strong>Втулка скольжения</strong></td><td>—</td><td><span class="meh">средняя</span></td><td><span class="meh">средняя</span></td><td><span class="bad">нет</span></td><td>Бронза, PTFE, иглифур. Дёшево, но трение.</td></tr>
+        <tr><td><strong>Печатная втулка</strong> (PETG/POM/PA)</td><td>—</td><td><span class="bad">малая</span></td><td><span class="bad">малая</span></td><td><span class="bad">нет</span></td><td>Только для лёгких суставов кисти.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Геометрия радиального шарикового</h3>
+    <p>Самый частый случай. Обозначения:</p>
+
+    <!-- fig:b608 -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 760 380" role="img" aria-label="Подшипник 608ZZ: вид вдоль оси и осевое сечение" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="180" cy="180" r="121" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.8"/>
+        <circle cx="180" cy="180" r="100.1" fill="#11151e" stroke="#c8d1e3" stroke-width="1.2"/>
+        <circle cx="180" cy="180" r="64.9" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.2"/>
+        <circle cx="180" cy="180" r="44" fill="#11151e" stroke="#c8d1e3" stroke-width="1.8"/>
+        <circle cx="180" cy="180" r="82.5" fill="none" stroke="#ffb86b" stroke-width="1.2" stroke-dasharray="6 4"/>
+        <circle cx="180" cy="97.5" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.4"/>
+        <circle cx="115.5" cy="128.6" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.4"/>
+        <circle cx="99.6" cy="198.4" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.4"/>
+        <circle cx="144.2" cy="254.3" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.4"/>
+        <circle cx="215.8" cy="254.3" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.4"/>
+        <circle cx="260.4" cy="198.4" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.4"/>
+        <circle cx="244.5" cy="128.6" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.4"/>
+        <line x1="59" y1="183" x2="59" y2="328" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="301" y1="183" x2="301" y2="328" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="63.8" y1="325" x2="296.2" y2="325" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M301 325 L295.5 322.6 L295.5 327.4 Z" fill="#9aa3b2"/>
+        <path d="M59 325 L64.5 327.4 L64.5 322.6 Z" fill="#9aa3b2"/>
+        <line x1="140.8" y1="180" x2="219.2" y2="180" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M224 180 L218.5 177.6 L218.5 182.4 Z" fill="#9aa3b2"/>
+        <path d="M136 180 L141.5 182.4 L141.5 177.6 Z" fill="#9aa3b2"/>
+        <line x1="260.4" y1="161.4" x2="320" y2="88" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="260.4" cy="161.4" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="491.5" y="59" width="77" height="26.4" rx="1" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.5"/>
+        <rect x="491.5" y="109.6" width="77" height="26.4" rx="1" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.5"/>
+        <circle cx="530" cy="97.5" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="564.5" y1="108.5" x2="564.5" y2="86.5" stroke="#7ce0a5" stroke-width="3" stroke-linecap="round"/>
+        <line x1="495.5" y1="108.5" x2="495.5" y2="86.5" stroke="#7ce0a5" stroke-width="3" stroke-linecap="round"/>
+        <rect x="491.5" y="274.6" width="77" height="26.4" rx="1" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.5"/>
+        <rect x="491.5" y="224" width="77" height="26.4" rx="1" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.5"/>
+        <circle cx="530" cy="262.5" r="21.8" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="564.5" y1="251.5" x2="564.5" y2="273.5" stroke="#7ce0a5" stroke-width="3" stroke-linecap="round"/>
+        <line x1="495.5" y1="251.5" x2="495.5" y2="273.5" stroke="#7ce0a5" stroke-width="3" stroke-linecap="round"/>
+        <line x1="440" y1="180" x2="620" y2="180" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <line x1="491.5" y1="304" x2="491.5" y2="328" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="568.5" y1="304" x2="568.5" y2="328" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="496.3" y1="325" x2="563.7" y2="325" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M568.5 325 L563 322.6 L563 327.4 Z" fill="#9aa3b2"/>
+        <path d="M491.5 325 L497 327.4 L497 322.6 Z" fill="#9aa3b2"/>
+        <line x1="556" y1="70" x2="604" y2="62" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="556" cy="70" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="540" y1="97.5" x2="604" y2="108" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="540" cy="97.5" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="564.5" y1="103" x2="604" y2="142" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="564.5" cy="103" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="556" y1="235" x2="604" y2="242" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="556" cy="235" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <text x="180" y="28" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вид вдоль оси, шайба снята</text>
+        <text x="180" y="320" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">D = 22</text>
+        <text x="180" y="173" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">d = 8</text>
+        <text x="326" y="92" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">7 шариков Ø3,97</text>
+        <text x="326" y="108" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">на окружности Ø15</text>
+        <text x="560" y="28" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">осевое сечение</text>
+        <text x="530" y="320" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">B = 7</text>
+        <text x="610" y="66" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">наружное кольцо</text>
+        <text x="610" y="82" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">стоит в корпусе</text>
+        <text x="610" y="112" fill="#6ea8ff" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шарик</text>
+        <text x="610" y="146" fill="#7ce0a5" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шайба Z</text>
+        <text x="610" y="162" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">закрывает от пыли</text>
+        <text x="610" y="246" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">внутреннее кольцо</text>
+        <text x="610" y="262" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сидит на валу</text>
+        <text x="434" y="184" fill="#9aa3b2" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось</text>
+      </svg>
+      <figcaption>Геометрия 608ZZ, размеры в миллиметрах. Слева — вид вдоль оси: 7 шариков на делительной окружности Ø15. Справа — осевое сечение: кольца с дорожками, шарики и защитные шайбы Z.</figcaption>
+    </figure>
+    <!-- /fig:b608 -->
+
+    <p>Стандартные семейства (внутренний диаметр в мм):</p>
+    <ul>
+      <li><strong>Миниатюрные</strong> MR-серия: 623, 624, 625, 685, 695 ($d = 3$–$5$ мм). Для кисти, кистевых редукторов, малых шкивов.</li>
+      <li><strong>608</strong> ($d = 8$, $D = 22$): «скейтбордовый», самый дешёвый ($\sim 50$ ₽). Идеален для среднего сустава.</li>
+      <li><strong>6800-серия</strong> (тонкостенная): большое внутреннее отверстие, малая ширина. Удобно для полого вала.</li>
+      <li><strong>6000, 6200, 6300</strong>: «нормальная», «средняя», «тяжёлая» серии — растёт грузоподъёмность при том же $d$.</li>
+    </ul>
+
+    <h2 id="marking">4. Маркировка и стандарты</h2>
+    <p>Расшифровка типичного обозначения <code>608-2RS C3</code>:</p>
+    <table class="compact">
+      <thead><tr><th>Сегмент</th><th>Значение</th></tr></thead>
+      <tbody>
+        <tr><td>6</td><td>Тип: шариковый радиальный однорядный</td></tr>
+        <tr><td>0</td><td>Серия диаметров: 0 = лёгкая (узкая обойма)</td></tr>
+        <tr><td>8</td><td>$d = 8$ мм (для 04 и более — умножается на 5: 04 → 20 мм)</td></tr>
+        <tr><td>2RS</td><td>Уплотнения: 2 резиновых сальника. ZZ — две стальные шайбы. Открытый — без суффикса.</td></tr>
+        <tr><td>C3</td><td>Радиальный зазор: C2 (малый), CN (нормальный), C3, C4, C5 (увеличенный)</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Уплотнения важны: <strong>ZZ</strong> почти не увеличивает трение, но пропускает мелкую пыль;
+      <strong>2RS</strong> герметичнее, но сопротивление вращению выше — критично для прецизионных
+      применений (гимбалы, оптика).
+    </p>
+
+    <h3>Двойные коды</h3>
+    <p>
+      Иногда встречается двойная маркировка: <code>608ZZ / 8×22×7</code> или просто
+      <code>F623ZZ</code> — где F значит «фланцевый» (есть буртик с одного торца, удобно для
+      запрессовки в сквозное отверстие). Для печатных корпусов фланцевые подшипники часто
+      проще в монтаже.
+    </p>
+
+    <h2 id="life">5. Ресурс и расчёт по нагрузке</h2>
+    <p>У подшипника три предельных параметра:</p>
+    <ol>
+      <li><strong>Динамическая грузоподъёмность</strong> $C_r$ — нагрузка, при которой 90% подшипников переживают 1 млн оборотов.</li>
+      <li><strong>Статическая грузоподъёмность</strong> $C_{0r}$ — нагрузка, после которой остаётся остаточная деформация дорожки 0.0001$d$ (брекинелирование).</li>
+      <li><strong>Предельная частота</strong> $n_{\max}$ — выше начинается перегрев и центробежное разрушение сепаратора.</li>
+    </ol>
+
+    <h3>Базовая формула ресурса (ISO 281)</h3>
+    <div class="formula">
+      $$ L_{10} \;=\; \left(\frac{C_r}{P}\right)^k \;\;\text{[млн оборотов]}, $$
+      <span class="eq-num">(2)</span>
+    </div>
+    <p>где $P$ — эквивалентная нагрузка, $k = 3$ для шариковых, $k = 10/3$ для роликовых.</p>
+
+    <p>Эквивалентная нагрузка $P$ при действии радиальной и осевой:</p>
+    <div class="formula">
+      $$ P \;=\; X \cdot F_r \,+\, Y \cdot F_a, $$
+      <span class="eq-num">(3)</span>
+    </div>
+    <p>
+      где $X, Y$ — табличные коэффициенты. Для радиального шарикового и чисто радиальной нагрузки
+      $X = 1, Y = 0$. Если $F_a / F_r > e$ (где $e \approx 0.2$–$0.4$, зависит от $F_a / C_{0r}$),
+      переходим на $X = 0.56, Y \approx 1.4$–$2$.
+    </p>
+
+    <h3>Ресурс в часах</h3>
+    <div class="formula">
+      $$ L_h \;=\; \frac{10^6 \cdot L_{10}}{60 \cdot n} \;\;\text{[ч]}, $$
+      <span class="eq-num">(4)</span>
+    </div>
+    <p>где $n$ — обороты в минуту.</p>
+
+    <div class="example">
+      <span class="tag">пример</span>
+      <h4>608ZZ в плече RoboArm</h4>
+      <p>Нагрузка на плечо: вес локтя + кисти + груза $\approx 0.5$ кг → $F_r \approx 5$ Н; с запасом отдадим всё одному подшипнику. $F_a \approx 0$ (ось горизонтальная, нет осевой компоненты при работе в плоскости). $C_r = 3.55$ кН.</p>
+      <p>По формуле (2): $L_{10} = (3550/5)^3 = 710^3 = 3.6 \cdot 10^8$ млн оборотов.</p>
+      <p>При типичной скорости 30 об/мин: $L_h = 10^6 \cdot 3.6 \cdot 10^8 / (60 \cdot 30) = 2 \cdot 10^{11}$ часов. Около <strong>23 миллионов лет</strong>.</p>
+      <p>Вывод: формула (2) для DIY-роботов <em>бесполезна</em>. Подшипник никогда не выйдет из строя по усталостной долговечности. Реальные причины отказа — пыль, потеря смазки, разрушение пластикового посадочного места.</p>
+    </div>
+
+    <div class="callout note">
+      <span class="label">когда формула работает</span>
+      Расчёт $L_{10}$ имеет смысл для индустриальных роботов: $n \sim 3000$ об/мин на входе мотора,
+      $F_r \sim 100$–$500$ Н, цикл $\sim$ 24/7. Там подшипник реально умирает через 5–10 лет, и
+      запас по $C_r$ нужно проектировать осмысленно.
+    </div>
+
+    <h3>Статическая нагрузка — что реально важно</h3>
+    <p>
+      Для DIY-руки актуальнее проверять, что <strong>пиковая статическая нагрузка</strong> (при
+      ударе, при «зацепе» захвата за стол) не превышает $C_{0r}$. Простой критерий безопасности:
+    </p>
+    <div class="formula">
+      $$ s_0 \;=\; \frac{C_{0r}}{P_0} \;\ge\; 1.5, $$
+      <span class="eq-num">(5)</span>
+    </div>
+    <p>
+      где $P_0$ — наибольшая ожидаемая статическая нагрузка. Для 608ZZ $C_{0r} = 1.68$ кН — даже
+      падение руки с грузом на конце даст $P_0 \sim 50$ Н, запас $s_0 = 33$. Спокойно.
+    </p>
+
+    <h2 id="fits">6. Посадки в металле и в 3D-печати</h2>
+    <p>
+      Подшипник должен быть зажат по той обойме, которая <em>вращается относительно нагрузки</em>,
+      и свободно сидеть на другой. Это правило ISO 286, и оно не зависит от материала корпуса.
+    </p>
+
+    <table class="compact">
+      <thead><tr><th>Случай</th><th>Вал</th><th>Корпус</th></tr></thead>
+      <tbody>
+        <tr><td>Вал вращается, корпус неподвижен (типично)</td><td>посадка с натягом (k6, m6)</td><td>с зазором (H7, J7)</td></tr>
+        <tr><td>Вал неподвижен, корпус вращается (планетарка)</td><td>с зазором (h6, g6)</td><td>с натягом (N7, P7)</td></tr>
+        <tr><td>Оба вращаются с грузом</td><td>с натягом</td><td>с натягом</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Реальность FDM-печати</h3>
+    <p>
+      Принтер с соплом 0.4 даёт отверстия меньше номинала на 0.1–0.3 мм (усадка + «горб» первого слоя
+      внутри). Прямая запрессовка металлического подшипника в пластик возможна, но <strong>один раз</strong>:
+      при повторной разборке посадка разбивается. Решения:
+    </p>
+    <ul>
+      <li><strong>Расточить отверстие</strong> до номинала $+0.05$ мм и фиксировать клеем или винтом сбоку (грубо, но работает).</li>
+      <li><strong>Зажимная крышка</strong>: посадочное место сделано чуть больше ($+0.2$ мм), сверху прижимается напечатанной крышкой через стенку. Подшипник можно вынуть без разрушения.</li>
+      <li><strong>Металлическая втулка-вставка</strong> (heat-set insert): запрессовать паяльником латунную втулку с внутренним диаметром под подшипник. Дорого, но прецизионно.</li>
+      <li><strong>Шесть рёбер-«пружин»</strong>: посадочное отверстие $-0.3$ мм, но из стенки выпущено 6 тонких рёбер, которые сминаются при запрессовке. Сохраняет центровку, прощает повторную сборку.</li>
+    </ul>
+
+    <h3>Каталог способов фиксации подшипника</h3>
+    <p>
+      Помимо посадки по диаметру, подшипник нужно зафиксировать в осевом направлении —
+      чтобы он не «уехал» вдоль вала под действием $F_a$. Шесть основных приёмов:
+    </p>
+
+    <!-- fig:fixing -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 590" role="img" aria-label="Шесть способов фиксации подшипника" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="187" y="82" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="179" y="154" width="9" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="32" y="82" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="76" y="154" width="9" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="112" y="66" width="40" height="130" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="175.8" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="152" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="169.5" cy="136.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="77" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="100.8" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="94.5" cy="136.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="132" y1="58" x2="132" y2="204" stroke="#6c7689" stroke-width="1.1" stroke-dasharray="9 3 2 3"/>
+        <line x1="183.5" y1="170" x2="192" y2="220" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="183.5" cy="170" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <rect x="445" y="82" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="290" y="82" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="370" y="66" width="40" height="130" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="433.8" y="100.5" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="410" y="100.5" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="427.5" cy="118" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="335" y="100.5" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="358.8" y="100.5" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="352.5" cy="118" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="390" y1="58" x2="390" y2="204" stroke="#6c7689" stroke-width="1.1" stroke-dasharray="9 3 2 3"/>
+        <rect x="445" y="115" width="48" height="6" rx="1" fill="#b9793a" stroke="#ffb86b" stroke-width="1.2"/>
+        <rect x="490" y="111" width="9" height="14" rx="1" fill="#b9793a" stroke="#ffb86b" stroke-width="1.2"/>
+        <rect x="287" y="115" width="48" height="6" rx="1" fill="#b9793a" stroke="#ffb86b" stroke-width="1.2"/>
+        <rect x="281" y="111" width="9" height="14" rx="1" fill="#b9793a" stroke="#ffb86b" stroke-width="1.2"/>
+        <line x1="475" y1="120" x2="450" y2="220" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="475" cy="120" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="703" y="82" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="695" y="154" width="9" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="548" y="82" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="592" y="154" width="9" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="628" y="66" width="40" height="130" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="691.8" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="668" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="685.5" cy="136.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="593" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="616.8" y="119" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="610.5" cy="136.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="648" y1="58" x2="648" y2="204" stroke="#6c7689" stroke-width="1.1" stroke-dasharray="9 3 2 3"/>
+        <rect x="696" y="112" width="14" height="6" rx="1" fill="#b9793a" stroke="#ffb86b" stroke-width="1.3"/>
+        <rect x="586" y="112" width="14" height="6" rx="1" fill="#b9793a" stroke="#ffb86b" stroke-width="1.3"/>
+        <line x1="703" y1="115" x2="708" y2="220" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="703" cy="115" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="187" y="382" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="32" y="382" width="45" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="112" y="366" width="40" height="130" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="177" y="376" width="21" height="6" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="66" y="376" width="21" height="6" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="175.8" y="376" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="152" y="376" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="169.5" cy="393.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="77" y="376" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="100.8" y="376" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="94.5" cy="393.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="132" y1="358" x2="132" y2="504" stroke="#6c7689" stroke-width="1.1" stroke-dasharray="9 3 2 3"/>
+        <line x1="194" y1="379" x2="192" y2="520" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="194" cy="379" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <rect x="460" y="382" width="30" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="437" y="454" width="24" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="290" y="382" width="30" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="319" y="454" width="24" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="370" y="366" width="40" height="130" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="433.8" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="410" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="427.5" cy="436.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="335" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="358.8" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="352.5" cy="436.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="390" y1="358" x2="390" y2="504" stroke="#6c7689" stroke-width="1.1" stroke-dasharray="9 3 2 3"/>
+        <rect x="445" y="382" width="15" height="72" rx="1" fill="#8a6a2c" stroke="#ffb86b" stroke-width="1.3"/>
+        <rect x="320" y="382" width="15" height="72" rx="1" fill="#8a6a2c" stroke="#ffb86b" stroke-width="1.3"/>
+        <line x1="452.5" y1="410" x2="450" y2="520" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="452.5" cy="410" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="711" y="382" width="37" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="695" y="454" width="17" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="548" y="382" width="37" height="100" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="584" y="454" width="17" height="28" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="628" y="366" width="40" height="130" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="691.8" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="668" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="685.5" cy="436.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="593" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="616.8" y="419" width="11.2" height="35" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="610.5" cy="436.5" r="10.1" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="648" y1="358" x2="648" y2="504" stroke="#6c7689" stroke-width="1.1" stroke-dasharray="9 3 2 3"/>
+        <path d="M711 420 L703 424 L711 428 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M711 430 L703 434 L711 438 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M711 440 L703 444 L711 448 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M585 420 L593 424 L585 428 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M585 430 L593 434 L585 438 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M585 440 L593 444 L585 448 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="708" y1="424" x2="708" y2="520" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="708" cy="424" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <text x="132" y="30" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">A. Запрессовка и буртик</text>
+        <text x="132" y="48" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">металл или жёсткий пластик</text>
+        <text x="132" y="254" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">натяг 0,01–0,03 мм</text>
+        <text x="192" y="233" fill="#7ce0a5" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">буртик 1–1,5 мм</text>
+        <text x="390" y="30" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">B. Скользящая посадка и винт</text>
+        <text x="390" y="48" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">типично для FDM-печати</text>
+        <text x="390" y="254" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">разбирается без поломки</text>
+        <text x="450" y="233" fill="#ffb86b" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">винт M3 сбоку</text>
+        <text x="648" y="30" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">C. Стопорное кольцо</text>
+        <text x="648" y="48" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DIN 471 / 472</text>
+        <text x="648" y="254" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фиксация без натяга</text>
+        <text x="708" y="233" fill="#ffb86b" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">пружинное кольцо</text>
+        <text x="132" y="330" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">D. Фланцевый подшипник</text>
+        <text x="132" y="348" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F608, F623</text>
+        <text x="132" y="554" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">упор в торец корпуса</text>
+        <text x="192" y="533" fill="#6ea8ff" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фланец</text>
+        <text x="390" y="330" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">E. Латунная втулка</text>
+        <text x="390" y="348" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вплавляется в пластик</text>
+        <text x="390" y="554" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">твёрдая посадка в корпусе</text>
+        <text x="450" y="533" fill="#ffb86b" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">латунная втулка</text>
+        <text x="648" y="330" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F. Рёбра-пружины</text>
+        <text x="648" y="348" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">только для 3D-печати</text>
+        <text x="648" y="554" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сминаются при запрессовке</text>
+        <text x="708" y="533" fill="#7ce0a5" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6 рёбер</text>
+      </svg>
+      <figcaption>Шесть способов фиксации подшипника в осевом и радиальном направлении. <strong>A, B</strong> — классические машиностроительные посадки; <strong>C, D</strong> — стандартизованные элементы (стопорные кольца, фланцы); <strong>E, F</strong> — приёмы для FDM-печатных корпусов, где материал слишком мягкий для прямой запрессовки.</figcaption>
+    </figure>
+    <!-- /fig:fixing -->
+
+    <h2 id="base">7. Поворотный узел основания: главная задача</h2>
+    <p>
+      Базовый сустав ($\theta_1$ в нашей DH-таблице, см. <a href="dh-parameters.html">DH-параметры</a>) —
+      самый нагруженный во всей руке. Вокруг его вертикальной оси вращается <em>вся остальная
+      механика</em>: плечо, локоть, кисть, схват, груз. Это не «ещё одно вращательное сочленение»,
+      это специальный узел, который проектируется отдельно.
+    </p>
+
+    <h3 id="base-loads">7.1. Анализ нагрузок на базу</h3>
+    <p>Зафиксируем геометрию RoboArm в наихудшем положении:</p>
+    <ul>
+      <li>Рука полностью вытянута горизонтально (плечо и локоть в плоскости).</li>
+      <li>На схвате — максимальный груз 200 г.</li>
+      <li>Масса руки без груза — $0.49$ кг: плечо 0.14, предплечье 0.11, серво $\theta_4$ 0.08, кисть 0.07, схват 0.09. Её центр масс — в 153 мм от оси базы.</li>
+      <li>TCP отстоит от оси базы на $L = L_2 + L_3 + L_4 \approx 260$ мм.</li>
+    </ul>
+
+    <!-- fig:fbd -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 760 370" role="img" aria-label="Силы на базе при вытянутой руке" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="30" y1="300" x2="730" y2="300" stroke="#8b9ab8" stroke-width="2" stroke-linecap="round"/>
+        <rect x="78" y="220" width="104" height="80" rx="4" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <line x1="130" y1="220" x2="130" y2="130" stroke="#56658a" stroke-width="16" stroke-linecap="round"/>
+        <line x1="130" y1="130" x2="639.6" y2="130" stroke="#56658a" stroke-width="10" stroke-linecap="round"/>
+        <line x1="130" y1="40" x2="130" y2="312" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <circle cx="130" cy="130" r="10" fill="#1c2230" stroke="#6ea8ff" stroke-width="2.6"/>
+        <circle cx="335.8" cy="130" r="10" fill="#1c2230" stroke="#6ea8ff" stroke-width="2.6"/>
+        <circle cx="522" cy="130" r="10" fill="#1c2230" stroke="#6ea8ff" stroke-width="2.6"/>
+        <circle cx="429.3" cy="130" r="9" fill="#e6e8eb" stroke="#e6e8eb" stroke-width="1.5"/>
+        <path d="M429.3 130 v-9 a9 9 0 0 1 9 9 Z M429.3 130 v9 a9 9 0 0 1 -9 -9 Z" fill="#11151e" stroke="#11151e" stroke-width="0.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="429.3" y1="142" x2="429.3" y2="213.2" stroke="#ff7a7a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M429.3 222 L433.8 212 L424.8 212 Z" fill="#ff7a7a"/>
+        <circle cx="639.6" cy="130" r="8" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <line x1="639.6" y1="142" x2="639.6" y2="179.2" stroke="#ff7a7a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M639.6 188 L644.1 178 L635.1 178 Z" fill="#ff7a7a"/>
+        <line x1="130" y1="127" x2="130" y2="93" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="429.3" y1="127" x2="429.3" y2="93" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="134.8" y1="96" x2="424.5" y2="96" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M429.3 96 L423.8 93.6 L423.8 98.4 Z" fill="#9aa3b2"/>
+        <path d="M130 96 L135.5 98.4 L135.5 93.6 Z" fill="#9aa3b2"/>
+        <line x1="130" y1="127" x2="130" y2="59" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="639.6" y1="127" x2="639.6" y2="59" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="134.8" y1="62" x2="634.8" y2="62" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M639.6 62 L634.1 59.6 L634.1 64.4 Z" fill="#9aa3b2"/>
+        <path d="M130 62 L135.5 64.4 L135.5 59.6 Z" fill="#9aa3b2"/>
+        <line x1="100" y1="298" x2="100" y2="244.8" stroke="#7ce0a5" stroke-width="3" stroke-linecap="round"/>
+        <path d="M100 236 L95.5 246 L104.5 246 Z" fill="#7ce0a5"/>
+        <path d="M151 163.6 L148.4 162.2 L145.6 161 L142.8 160 L139.9 159.2 L137 158.6 L134.1 158.2 L131.1 158 L128.1 158 L125.1 158.3 L122.2 158.7 L119.3 159.4 L116.4 160.3 L113.6 161.3 L110.9 162.6 L108.3 164 L105.8 165.7 L103.4 167.5 L101.2 169.5 L99.1 171.6 L97.1 173.8 L95.4 176.2 L93.8 178.8 L92.3 181.4 L91.1 184.1 L90.1 186.9 L89.3 189.8" fill="none" stroke="#ffb86b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M88.6 192.7 L95.4 184.1 L86.7 181.9 Z" fill="#ffb86b"/>
+        <text x="138" y="52" fill="#9aa3b2" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось θ₁</text>
+        <text x="439.3" y="200" fill="#ff7a7a" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4,8 Н</text>
+        <text x="439.3" y="217" fill="#9aa3b2" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">рука, 0,49 кг</text>
+        <text x="629.6" y="170" fill="#ff7a7a" font-size="14" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2,0 Н</text>
+        <text x="629.6" y="187" fill="#9aa3b2" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">груз, 0,2 кг</text>
+        <text x="279.6" y="91" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">r = 153 мм</text>
+        <text x="384.8" y="57" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L = 260 мм</text>
+        <text x="70" y="262" fill="#7ce0a5" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">a</tspan></text>
+        <text x="70" y="282" fill="#7ce0a5" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6,8 Н</text>
+        <text x="80" y="176" fill="#ffb86b" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">M<tspan dy="4" font-size="75%">t</tspan></text>
+        <text x="80" y="196" fill="#ffb86b" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1,24 Н·м</text>
+        <text x="480" y="334" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">осевая: 4,8 + 2,0 = 6,8 Н</text>
+        <text x="480" y="355" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">момент: 4,8 · 0,153 + 2,0 · 0,26 ≈ 1,24 Н·м</text>
+      </svg>
+      <figcaption>Силы на базе в наихудшем положении. Вес руки приложен к её общему центру масс на расстоянии $r \approx 153$ мм от оси, вес груза — на $L = 260$ мм. Из равновесия получаются осевая реакция $F_a$ и опрокидывающий момент $M_t$.</figcaption>
+    </figure>
+    <!-- /fig:fbd -->
+
+    <p>Расчёт нагрузок:</p>
+    <div class="formula">
+      $$ \begin{aligned}
+        F_a &\;=\; (m_{\text{arm}} + m_{\text{pl}}) \cdot g \;=\; (0.49 + 0.2) \cdot 9.81 \;\approx\; 6.8\ \text{Н}, \\[4pt]
+        M_t &\;=\; m_{\text{arm}}\,g\,r_{\text{cog}} \,+\, m_{\text{pl}}\,g\,L \\
+            &\;=\; 0.49 \cdot 9.81 \cdot 0.153 \,+\, 0.2 \cdot 9.81 \cdot 0.26 \\
+            &\;\approx\; 0.73 \,+\, 0.51 \;\approx\; 1.24\ \text{Н·м}.
+      \end{aligned} $$
+      <span class="eq-num">(6)</span>
+    </div>
+
+    <p>Радиальная сила на базе (от тяги при движении) мала по сравнению с этим моментом и оси.
+       Главные нагрузки — <strong>осевая около 7 Н</strong> и <strong>опрокидывающий момент 1.24 Н·м</strong>,
+       тот же, что держит <a href="mechanics-motors.html#per-joint">серво плеча</a>. Турель со своим серво добавит к осевой
+       ещё 1–2 Н, а моменту — почти ничего: она стоит на оси.
+       Это типичная «нагрузка слевинг-узла», и обычный 608ZZ <em>в одиночку</em> с ней не справится.</p>
+
+    <h3 id="base-A">7.2. Вариант A: один радиальный — почему плохо</h3>
+    <p>
+      Соблазн прост: «возьму 608ZZ, пропущу через него вал серво — и готово». Что не так:
+    </p>
+    <ul>
+      <li>608ZZ имеет ширину $B = 7$ мм. Опрокидывающий момент 1.24 Н·м распределяется на этом плече: реактивная сила $F = M / B = 1.24 / 0.007 \approx 177$ Н. Половина шариков нагружена, половина — нет.</li>
+      <li>Это меньше статической грузоподъёмности $C_{0r}$, но она задана для радиальной силы, распределённой по дорожке. Здесь сила приходится на <strong>края дорожек</strong>, и контактные напряжения там намного выше расчётных.</li>
+      <li>Самое неприятное: подшипник <em>работает в режиме рычага</em>. Внутренняя обойма наклоняется относительно наружной, шарики проскакивают, конструкция стучит.</li>
+      <li>Через несколько десятков циклов посадочное отверстие в пластике разбивается, и рука начинает «гулять».</li>
+    </ul>
+
+    <div class="callout danger">
+      <span class="label">не делайте так</span>
+      Один радиальный шариковый подшипник на вертикальной оси с вылетом руки 200+ мм — гарантия
+      разбитого узла за неделю эксплуатации. Это самая частая ошибка в DIY-руках первого поколения.
+    </div>
+
+    <h3 id="base-B">7.3. Вариант B: два радиальных, разнесённых по оси</h3>
+    <p>
+      Ставим два 608ZZ на одном валу, разнесённых на расстояние $d_b$. Опрокидывающий момент
+      превращается в пару радиальных сил:
+    </p>
+    <div class="formula">
+      $$ F_r \;=\; \frac{M_t}{d_b}. $$
+      <span class="eq-num">(7)</span>
+    </div>
+
+    <!-- fig:pair -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 380" role="img" aria-label="Два разнесённых подшипника принимают момент парой сил" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="396" y="66" width="60" height="260" rx="2" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="204" y="66" width="60" height="260" rx="2" fill="#27324a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="306" y="40" width="48" height="312" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.4"/>
+        <rect x="382.6" y="89" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="354" y="89" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="375" cy="110" r="12.2" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="264" y="89" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="292.6" y="89" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="285" cy="110" r="12.2" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="382.6" y="259" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="354" y="259" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="375" cy="280" r="12.2" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="264" y="259" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="292.6" y="259" width="13.4" height="42" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="285" cy="280" r="12.2" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="330" y1="26" x2="330" y2="366" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <path d="M279.4 35.6 L282.5 32.2 L285.8 29 L289.4 26 L293.1 23.3 L297 20.8 L301.1 18.7 L305.3 16.8 L309.6 15.2 L314 14 L318.5 13 L323.1 12.4 L327.7 12 L332.3 12 L336.9 12.4 L341.5 13 L346 14 L350.4 15.2 L354.7 16.8 L358.9 18.7 L363 20.8 L366.9 23.3 L370.6 26 L374.2 29 L377.5 32.2" fill="none" stroke="#ffb86b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M380.6 35.6 L376.5 24.3 L369.4 31.1 Z" fill="#ffb86b"/>
+        <line x1="530" y1="110" x2="469.6" y2="110" stroke="#ff7a7a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M460 110 L471 114.9 L471 105.1 Z" fill="#ff7a7a"/>
+        <line x1="130" y1="280" x2="190.4" y2="280" stroke="#ff7a7a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M200 280 L189 275.1 L189 284.9 Z" fill="#ff7a7a"/>
+        <line x1="96" y1="114.8" x2="96" y2="275.2" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M96 280 L98.4 274.5 L93.6 274.5 Z" fill="#9aa3b2"/>
+        <path d="M96 110 L93.6 115.5 L98.4 115.5 Z" fill="#9aa3b2"/>
+        <line x1="90" y1="110" x2="204" y2="110" stroke="#6c7689" stroke-width="1" stroke-dasharray="3 4"/>
+        <line x1="90" y1="280" x2="128" y2="280" stroke="#6c7689" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="392" y="26" fill="#ffb86b" font-size="16" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">M<tspan dy="4" font-size="75%">t</tspan></text>
+        <text x="496" y="98" fill="#ff7a7a" font-size="16" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan></text>
+        <text x="164" y="268" fill="#ff7a7a" font-size="16" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan></text>
+        <text x="85" y="199" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">d<tspan dy="4" font-size="75%">b</tspan></text>
+        <text x="588" y="206" fill="#e6e8eb" font-size="17" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">&#160;= M</tspan><tspan dy="4" font-size="75%">t</tspan><tspan dy="-4">&#160;/ d</tspan><tspan dy="4" font-size="75%">b</tspan></text>
+        <text x="588" y="232" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1,24 Н·м на базе 35 мм — 35 Н</text>
+      </svg>
+      <figcaption>Принципиальная схема варианта B. Опрокидывающий момент $M_t$, приложенный к валу, переходит в две радиальные реакции $\pm F_r$ на верхнем и нижнем подшипнике (равные по модулю, противоположные по направлению). Чем больше плечо $d_b$, тем меньше нагрузка на каждый подшипник. Осевая компонента $F_a$ при этом не воспринимается — нужен дополнительный упорный (см. вариант C).</figcaption>
+    </figure>
+    <!-- /fig:pair -->
+
+    <p>При $d_b = 35$ мм для нашего $M_t = 1.24$ Н·м: $F_r \approx 35$ Н — комфортно для 608ZZ.
+       При $d_b = 15$ мм: $F_r \approx 83$ Н — всё ещё хорошо, но требует жёсткой посадки.</p>
+
+    <p>
+      Что осталось разобрать: <strong>осевая сила около 7 Н</strong>. 608ZZ может её взять (примерно до
+      30% от $F_r$), но это уменьшает ресурс и шумит. Решение — нагрузить осью только
+      <em>один</em> из двух подшипников (нижний, по направлению силы), а верхний оставить свободно
+      ходить по валу: он держит только момент.
+    </p>
+
+    <h3 id="base-C">7.4. Вариант C: радиальный + упорный</h3>
+    <p>
+      Логичное разделение функций: радиальный 608ZZ ловит момент опрокидывания, а упорный
+      шариковый F8-19M (или 51100) принимает осевую нагрузку отдельно.
+    </p>
+    <div class="proscons">
+      <div class="pros">
+        <h4>Плюсы</h4>
+        <ul>
+          <li>Каждый подшипник работает в своём режиме — нет паразитных компонент.</li>
+          <li>Упорный держит почти любой вес без шума.</li>
+          <li>Дёшево: оба компонента стандартные, $\sim 100$ ₽ за пару.</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>Минусы</h4>
+        <ul>
+          <li>Упорный не держит момент — нужен второй радиальный для парного «защемления» момента.</li>
+          <li>Сборка из трёх элементов, требует точной центровки.</li>
+        </ul>
+      </div>
+    </div>
+    <p>
+      Практически это даёт схему «2 × 608ZZ + 1 × упорный F8-19M». Сложность — поднялась.
+      Точность — отлично. Стоимость — копейки.
+    </p>
+
+    <h3 id="base-D">7.5. Вариант D: пара радиально-упорных</h3>
+    <p>
+      Радиально-упорные подшипники (angular contact, серия 7000) — это «промежуточное» решение:
+      шарики работают по дорожкам под углом 15°, 25° или 40°. Один такой подшипник держит и
+      радиал, и ось — но только в одну сторону. Поэтому их ставят парой.
+    </p>
+
+    <!-- fig:angular -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 380" role="img" aria-label="Схемы парной установки радиально-упорных подшипников" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <path d="M71 64 L129 64 L129 102 L71 84 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M71 156 L129 156 L129 136 L71 118 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="100" cy="110" r="17" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="124.2" y1="58" x2="26.3" y2="268" stroke="#ffb86b" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <circle cx="26.3" cy="268" r="3.5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <path d="M135 64 L193 64 L193 84 L135 102 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M135 156 L193 156 L193 118 L135 136 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="164" cy="110" r="17" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="139.8" y1="58" x2="237.7" y2="268" stroke="#ffb86b" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <circle cx="237.7" cy="268" r="3.5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="28" y="156" width="208" height="24" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.2"/>
+        <line x1="14" y1="268" x2="250" y2="268" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <line x1="26.3" y1="271" x2="26.3" y2="295" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="237.7" y1="271" x2="237.7" y2="295" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="31.1" y1="292" x2="232.9" y2="292" stroke="#7ce0a5" stroke-width="1" stroke-linecap="round"/>
+        <path d="M237.7 292 L232.2 289.6 L232.2 294.4 Z" fill="#7ce0a5"/>
+        <path d="M26.3 292 L31.8 294.4 L31.8 289.6 Z" fill="#7ce0a5"/>
+        <path d="M329 64 L387 64 L387 84 L329 102 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M329 156 L387 156 L387 118 L329 136 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="358" cy="110" r="17" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="333.8" y1="58" x2="431.7" y2="268" stroke="#ffb86b" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <circle cx="431.7" cy="268" r="3.5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <path d="M393 64 L451 64 L451 102 L393 84 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M393 156 L451 156 L451 136 L393 118 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="422" cy="110" r="17" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="446.2" y1="58" x2="348.3" y2="268" stroke="#ffb86b" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <circle cx="348.3" cy="268" r="3.5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="286" y="156" width="208" height="24" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.2"/>
+        <line x1="272" y1="268" x2="508" y2="268" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <line x1="348.3" y1="271" x2="348.3" y2="295" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="431.7" y1="271" x2="431.7" y2="295" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="353.1" y1="292" x2="426.9" y2="292" stroke="#ffb86b" stroke-width="1" stroke-linecap="round"/>
+        <path d="M431.7 292 L426.2 289.6 L426.2 294.4 Z" fill="#ffb86b"/>
+        <path d="M348.3 292 L353.8 294.4 L353.8 289.6 Z" fill="#ffb86b"/>
+        <path d="M587 64 L645 64 L645 102 L587 84 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M587 156 L645 156 L645 136 L587 118 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="616" cy="110" r="17" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="640.2" y1="58" x2="542.3" y2="268" stroke="#ffb86b" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <circle cx="542.3" cy="268" r="3.5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <path d="M651 64 L709 64 L709 102 L651 84 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M651 156 L709 156 L709 136 L651 118 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="680" cy="110" r="17" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="704.2" y1="58" x2="606.3" y2="268" stroke="#ffb86b" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <circle cx="606.3" cy="268" r="3.5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <rect x="544" y="156" width="208" height="24" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.2"/>
+        <line x1="530" y1="268" x2="766" y2="268" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <text x="132" y="30" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DB — спинами</text>
+        <text x="132" y="287" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">эфф. база</text>
+        <text x="132" y="330" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">линии контакта расходятся к оси</text>
+        <text x="132" y="350" fill="#7ce0a5" font-size="12.5" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">широкая база держит момент</text>
+        <text x="390" y="30" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DF — лицами</text>
+        <text x="390" y="287" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">эфф. база</text>
+        <text x="390" y="330" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">линии контакта сходятся к оси</text>
+        <text x="390" y="350" fill="#ffb86b" font-size="12.5" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">узкая база прощает перекос</text>
+        <text x="648" y="30" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DT — тандем</text>
+        <text x="648" y="330" fill="#9aa3b2" font-size="12.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">линии контакта параллельны</text>
+        <text x="648" y="350" fill="#6ea8ff" font-size="12.5" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">двойная осевая в одну сторону</text>
+        <text x="20" y="260" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось</text>
+      </svg>
+      <figcaption>Три варианта парной установки радиально-упорных подшипников. Линии контакта (оранжевые штриховые) показывают направление, по которому шарик передаёт нагрузку с одной обоймы на другую. В <strong>DB</strong> линии расходятся наружу — пара ведёт себя как два подшипника, разнесённых на эффективную базу $L_\text{eff} &gt; L$ (отличный момент-холд). В <strong>DF</strong> линии сходятся внутрь — компактнее, но плечо момента меньше; зато прощает температурную деформацию вала. <strong>DT</strong> — оба упирают в одну сторону, удвоенная осевая нагрузочность, но момент не воспринимается.</figcaption>
+    </figure>
+    <!-- /fig:angular -->
+
+    <p>
+      Для базы RoboArm подойдёт схема <strong>DB (back-to-back)</strong>: эффективная база $d_{\text{eff}}$
+      больше геометрической ширины пары, потому что силы действуют по диагоналям наружу. Так
+      делаются шпиндели станков.
+    </p>
+    <p>
+      Минус: радиально-упорные подшипники дороже ($\sim 300$–$600$ ₽ за пару) и требуют
+      <strong>преднатяга</strong> (см. <a href="#preload">§9</a>). Для DIY перебор.
+    </p>
+
+    <h3 id="base-E">7.6. Вариант E: крестовый ролик / slewing ring</h3>
+    <p>
+      Крестовый роликовый подшипник (crossed roller bearing, серия RB/CRB) — это <em>один</em>
+      подшипник, который держит всё: радиал, ось, момент. Ролики уложены в дорожку под углом
+      90° друг к другу, чередующимися — каждая пара роликов компенсирует разные компоненты нагрузки.
+    </p>
+
+    <!-- fig:crossed -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 370" role="img" aria-label="Крестовой роликовый подшипник: вид вдоль оси и сечения по соседним роликам" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="175" cy="200" r="128" fill="#28324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <circle cx="175" cy="200" r="104" fill="#161c29" stroke="#6c7689" stroke-width="1"/>
+        <circle cx="175" cy="200" r="78" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.3"/>
+        <circle cx="175" cy="200" r="52" fill="#11151e" stroke="#8b9ab8" stroke-width="1.5"/>
+        <path d="M255 189 L277 189 L277 211 L255 211 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M253.1 220.5 L273.4 228.9 L265 249.2 L244.7 240.8 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M239.3 248.8 L254.9 264.3 L239.3 279.9 L223.8 264.3 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M215.8 269.7 L224.2 290 L203.9 298.4 L195.5 278.1 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M186 280 L186 302 L164 302 L164 280 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M154.5 278.1 L146.1 298.4 L125.8 290 L134.2 269.7 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M126.2 264.3 L110.7 279.9 L95.1 264.3 L110.7 248.8 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M105.3 240.8 L85 249.2 L76.6 228.9 L96.9 220.5 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M95 211 L73 211 L73 189 L95 189 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M96.9 179.5 L76.6 171.1 L85 150.8 L105.3 159.2 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M110.7 151.2 L95.1 135.7 L110.7 120.1 L126.2 135.7 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M134.2 130.3 L125.8 110 L146.1 101.6 L154.5 121.9 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M164 120 L164 98 L186 98 L186 120 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M195.5 121.9 L203.9 101.6 L224.2 110 L215.8 130.3 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M223.8 135.7 L239.3 120.1 L254.9 135.7 L239.3 151.2 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M244.7 159.2 L265 150.8 L273.4 171.1 L253.1 179.5 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M381 85 L549 85 L549 169 L501 169 L465 133 L429 169 L381 169 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M381 181 L429 181 L465 217 L501 181 L549 181 L549 265 L381 265 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M465 136 L504 175 L465 214 L426 175 Z" fill="#4a3d2c" stroke="#ffb86b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="431" y1="141" x2="499" y2="209" stroke="#ffb86b" stroke-width="1.3" stroke-dasharray="7 3 2 3"/>
+        <line x1="527" y1="113" x2="493.7" y2="146.3" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M488 152 L497.3 148.4 L491.6 142.7 Z" fill="#ff7a7a"/>
+        <line x1="403" y1="237" x2="436.3" y2="203.7" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M442 198 L432.7 201.6 L438.4 207.3 Z" fill="#ff7a7a"/>
+        <line x1="381" y1="312" x2="549" y2="312" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <path d="M581 85 L749 85 L749 169 L701 169 L665 133 L629 169 L581 169 Z" fill="#28324a" stroke="#8b9ab8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M581 181 L629 181 L665 217 L701 181 L749 181 L749 265 L581 265 Z" fill="#3d4a68" stroke="#8b9ab8" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M665 136 L704 175 L665 214 L626 175 Z" fill="#24423a" stroke="#7ce0a5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="699" y1="141" x2="631" y2="209" stroke="#7ce0a5" stroke-width="1.3" stroke-dasharray="7 3 2 3"/>
+        <line x1="603" y1="113" x2="636.3" y2="146.3" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M642 152 L638.4 142.7 L632.7 148.4 Z" fill="#ff7a7a"/>
+        <line x1="727" y1="237" x2="693.7" y2="203.7" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M688 198 L691.6 207.3 L697.3 201.6 Z" fill="#ff7a7a"/>
+        <line x1="581" y1="312" x2="749" y2="312" stroke="#6c7689" stroke-width="1" stroke-dasharray="9 3 2 3"/>
+        <text x="175" y="32" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вид вдоль оси, верхняя часть снята</text>
+        <text x="175" y="358" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">соседние ролики повёрнуты на 90°</text>
+        <text x="465" y="60" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ролик А</text>
+        <text x="665" y="60" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ролик Б</text>
+        <text x="465" y="104" fill="#9aa3b2" font-size="12" text-anchor="middle">наружное кольцо</text>
+        <text x="465" y="255" fill="#9aa3b2" font-size="12" text-anchor="middle">внутреннее</text>
+        <text x="565" y="32" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сечения по двум соседним роликам</text>
+        <text x="565" y="340" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">красным — направление, в котором ролик передаёт силу</text>
+      </svg>
+      <figcaption>Крестовой роликовый подшипник. Оба кольца имеют V-образные дорожки со стенками под 45°. Каждый ролик передаёт силу только перпендикулярно своей оси, поэтому соседние ролики развёрнуты на 90°: вместе они держат радиальную силу, осевую в обе стороны и момент.</figcaption>
+    </figure>
+    <!-- /fig:crossed -->
+
+    <p>
+      На рынке доступны мини-крестовые подшипники RB3010 (внутр. 30, нар. 55, выс. 10): $C_r \approx$
+      6 кН, момент-холд $\sim 15$ Н·м. Для нашей задачи — космос. Минус: цена ($\sim 2000$ ₽ за штуку),
+      высокая точность посадки (H6/g6), фланцевое крепление.
+    </p>
+    <p>
+      Промышленные роботы (UR3, AR3, Niryo) используют именно крестовые подшипники в базе и плече —
+      это «правильное» решение. Для DIY на 3D-печати — overkill, но если есть бюджет, переход от
+      «двух 608» к одному крестовому даёт скачок в точности и тишине.
+    </p>
+
+    <h3 id="base-F">7.7. Вариант F: «ленивая Сюзан» (lazy susan)</h3>
+    <p>
+      Lazy Susan turntable — это плоский поворотный подшипник из двух квадратных пластин со
+      встроенным шариковым кольцом между ними. Используется в кухонных вращающихся подставках,
+      офисных стульях, лёгких роботизированных платформах.
+    </p>
+    <p>Размеры (типичные): 100×100 мм, 150×150 мм, 200×200 мм. Высота 8–14 мм.</p>
+
+    <!-- fig:lazy -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 350" role="img" aria-label="Поворотный круг: вид сверху и сечение" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="55" y="71" width="230" height="230" rx="8" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.6"/>
+        <circle cx="170" cy="186" r="90" fill="none" stroke="#6ea8ff" stroke-width="1.3" stroke-dasharray="5 4"/>
+        <circle cx="170" cy="186" r="30" fill="#11151e" stroke="#c8d1e3" stroke-width="1.6"/>
+        <circle cx="256.9" cy="162.7" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="233.6" cy="122.4" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="193.3" cy="99.1" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="146.7" cy="99.1" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="106.4" cy="122.4" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="83.1" cy="162.7" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="83.1" cy="209.3" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="106.4" cy="249.6" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="146.7" cy="272.9" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="193.3" cy="272.9" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="233.6" cy="249.6" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="256.9" cy="209.3" r="7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <circle cx="269.7" cy="86.3" r="5" fill="#11151e" stroke="#c8d1e3" stroke-width="1.4"/>
+        <circle cx="70.3" cy="86.3" r="5" fill="#11151e" stroke="#c8d1e3" stroke-width="1.4"/>
+        <circle cx="70.3" cy="285.7" r="5" fill="#11151e" stroke="#c8d1e3" stroke-width="1.4"/>
+        <circle cx="269.7" cy="285.7" r="5" fill="#11151e" stroke="#c8d1e3" stroke-width="1.4"/>
+        <line x1="269.7" y1="86.3" x2="306" y2="66" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="269.7" cy="86.3" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="256.9" y1="162.7" x2="306" y2="136" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="256.9" cy="162.7" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="194" y1="204" x2="306" y2="226" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="194" cy="204" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <rect x="480" y="150" width="260" height="17" rx="2" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.6"/>
+        <rect x="480" y="184" width="260" height="17" rx="2" fill="#27324a" stroke="#8b9ab8" stroke-width="1.6"/>
+        <rect x="580" y="148" width="60" height="55" rx="0" fill="#11151e" stroke="none" stroke-width="0"/>
+        <line x1="640" y1="150" x2="640" y2="167" stroke="#c8d1e3" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="640" y1="184" x2="640" y2="201" stroke="#8b9ab8" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="700" cy="175.5" r="13" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="580" y1="150" x2="580" y2="167" stroke="#c8d1e3" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="580" y1="184" x2="580" y2="201" stroke="#8b9ab8" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="520" cy="175.5" r="13" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.5"/>
+        <line x1="610" y1="116" x2="610" y2="234" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <line x1="520" y1="204" x2="520" y2="244" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="700" y1="204" x2="700" y2="244" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="524.8" y1="241" x2="695.2" y2="241" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M700 241 L694.5 238.6 L694.5 243.4 Z" fill="#9aa3b2"/>
+        <path d="M520 241 L525.5 243.4 L525.5 238.6 Z" fill="#9aa3b2"/>
+        <line x1="743" y1="150" x2="759" y2="150" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="743" y1="201" x2="759" y2="201" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="756" y1="154.8" x2="756" y2="196.2" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M756 201 L758.4 195.5 L753.6 195.5 Z" fill="#9aa3b2"/>
+        <path d="M756 150 L753.6 155.5 L758.4 155.5 Z" fill="#9aa3b2"/>
+        <line x1="498" y1="158" x2="494" y2="82" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="498" cy="158" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="498" y1="194" x2="494" y2="286" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="498" cy="194" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <text x="170" y="28" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вид сверху</text>
+        <text x="312" y="70" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">крепёж</text>
+        <text x="312" y="86" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4 × M4</text>
+        <text x="312" y="140" fill="#6ea8ff" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шарики</text>
+        <text x="312" y="156" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">в кольцевой дорожке</text>
+        <text x="312" y="230" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">отверстие</text>
+        <text x="312" y="246" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">для кабелей и вала</text>
+        <text x="610" y="28" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">осевое сечение</text>
+        <text x="610" y="236" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2R — диаметр дорожки</text>
+        <text x="737" y="221.5" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">8–14 мм</text>
+        <text x="500" y="86" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">верхняя плита</text>
+        <text x="500" y="102" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вращается с рукой</text>
+        <text x="500" y="290" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">нижняя плита</text>
+        <text x="500" y="306" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">стоит на базе</text>
+      </svg>
+      <figcaption>Lazy Susan в двух проекциях. Шарики уложены в кольцевую дорожку на большом радиусе $R_\text{ring}$ — это и даёт ключевое преимущество перед компактным 608ZZ: момент-холд растёт как $R_\text{ring}^2$, потому что и плечо нагрузки больше, и сами шарики разнесены по периметру. Высота узла всего 8–14 мм, центральное отверстие удобно для кабелей серво.</figcaption>
+    </figure>
+    <!-- /fig:lazy -->
+
+    <div class="proscons">
+      <div class="pros">
+        <h4>Плюсы</h4>
+        <ul>
+          <li>Огромный диаметр дорожки качения → большая <em>моментная</em> грузоподъёмность за копейки (1 Н·м держит без проблем).</li>
+          <li>Готовое отверстие в центре под кабели/трос.</li>
+          <li>Стандартные крепёжные отверстия M3/M4.</li>
+          <li>Цена $\sim 200$–$400$ ₽.</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>Минусы</h4>
+        <ul>
+          <li>Толщина 8+ мм добавляется к высоте базы.</li>
+          <li>Точность ниже, чем у 608ZZ — биение 0.1–0.3 мм.</li>
+          <li>Не предполагает быстрого вращения ($n_{\max} \sim 100$ об/мин).</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>
+      Для базы хобби-руки lazy susan — простой и очень рабочий вариант. Геометрически: серво
+      крутит небольшую центральную шестерню, которая зацепляется с венцом, закреплённым на верхней
+      пластине lazy susan. Получается одновременно опора и редуктор.
+    </p>
+
+    <h3 id="base-G">7.8. Вариант G: 3D-печатный шариковый круг</h3>
+    <p>
+      Если бюджет ограничен или нужен нестандартный диаметр, можно напечатать <em>свой</em>
+      поворотный круг. Конструкция:
+    </p>
+    <ol>
+      <li>Нижняя пластина с V-образной канавкой по окружности радиуса $R_{\text{ring}}$.</li>
+      <li>Верхняя пластина с зеркальной канавкой.</li>
+      <li>Между ними — $N$ стальных шариков диаметра $\varnothing_{\text{ball}}$ в напечатанном сепараторе.</li>
+    </ol>
+
+    <p>Распределение нагрузки на шарики:</p>
+    <div class="formula">
+      $$ F_{\text{ball}} \;=\; \frac{F_a}{N_{\text{active}}} \,+\, \frac{M_t}{R_{\text{ring}} \cdot N_{\text{active}}/4}, $$
+      <span class="eq-num">(8)</span>
+    </div>
+
+    <p>
+      где $N_{\text{active}}$ — число шариков на одной стороне (обычно $N/2$). Деление на 4 в моментной
+      части — потому что в момент нагружены только шарики на «нагруженной» дуге, и не все одинаково.
+    </p>
+
+    <!-- fig:printed -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 370" role="img" aria-label="Печатный шариковый круг и сечение дорожки" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="170" cy="200" r="130.5" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <circle cx="170" cy="200" r="116" fill="#1f3a30" stroke="#7ce0a5" stroke-width="1.4"/>
+        <circle cx="170" cy="200" r="87" fill="#27324a" stroke="#7ce0a5" stroke-width="1.4"/>
+        <circle cx="170" cy="200" r="23.2" fill="#11151e" stroke="#c8d1e3" stroke-width="1.5"/>
+        <circle cx="271.5" cy="200" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="257.9" cy="149.2" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="220.8" cy="112.1" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="170" cy="98.5" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="119.3" cy="112.1" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="82.1" cy="149.2" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="68.5" cy="200" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="82.1" cy="250.8" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="119.2" cy="287.9" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="170" cy="301.5" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="220.8" cy="287.9" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="257.9" cy="250.8" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.3"/>
+        <line x1="170" y1="200" x2="122.4" y2="282.4" stroke="#ffb86b" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M119.2 287.9 L125.7 283.2 L120.1 279.9 Z" fill="#ffb86b"/>
+        <line x1="248.9" y1="121.1" x2="320" y2="82" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="248.9" cy="121.1" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="271.5" y1="200" x2="320" y2="196" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="271.5" cy="200" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <path d="M460 72 L720 72 L720 176 L638.2 176 L590 127.8 L541.8 176 L460 176 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M460 308 L720 308 L720 204 L638.2 204 L590 252.2 L541.8 204 L460 204 Z" fill="#27324a" stroke="#8b9ab8" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="590" cy="190" r="44" fill="#5d83c4" stroke="#6ea8ff" stroke-width="1.8"/>
+        <circle cx="621.1" cy="158.9" r="5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <circle cx="558.9" cy="158.9" r="5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <circle cx="558.9" cy="221.1" r="5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <circle cx="621.1" cy="221.1" r="5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <path d="M608.4 146.2 L607 147.4 L605.6 148.6 L604.1 149.6 L602.5 150.6 L600.8 151.4 L599.1 152.1 L597.3 152.7 L595.5 153.2 L593.7 153.5 L591.9 153.7 L590 153.8 L588.1 153.7 L586.3 153.5 L584.5 153.2 L582.7 152.7 L580.9 152.1 L579.2 151.4 L577.5 150.6 L575.9 149.6 L574.4 148.6 L573 147.4 L571.6 146.2" fill="none" stroke="#7ce0a5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="621.1" y1="221.1" x2="654" y2="340" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="621.1" cy="221.1" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <text x="170" y="28" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вид сверху, верхняя часть снята</text>
+        <text x="153" y="258.2" fill="#ffb86b" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">R = 35</text>
+        <text x="326" y="86" fill="#7ce0a5" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сепаратор</text>
+        <text x="326" y="102" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">12 окон</text>
+        <text x="326" y="200" fill="#6ea8ff" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шарики</text>
+        <text x="326" y="216" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сталь, 12 × Ø6</text>
+        <text x="590" y="28" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сечение дорожки</text>
+        <text x="590" y="119.8" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">90°</text>
+        <text x="660" y="344" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4 точки контакта</text>
+        <text x="470" y="92" fill="#9aa3b2" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">верх</text>
+        <text x="470" y="298" fill="#9aa3b2" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">низ</text>
+      </svg>
+      <figcaption>3D-печатный шариковый круг. <strong>Слева</strong> — план с печатным сепаратором, удерживающим $N = 12$ стандартных стальных шариков $\varnothing 6$ на радиусе $R_\text{ring} = 35$ мм. <strong>Справа</strong> — сечение через дорожку: канавки V-образные (угол 90°), не круглые. Это даёт <em>четыре</em> линии контакта вместо одной — критично для PETG, чтобы не раскатывать поверхность послойного контакта.</figcaption>
+    </figure>
+    <!-- /fig:printed -->
+
+    <div class="example">
+      <span class="tag">пример</span>
+      <h4>Печатный круг $\varnothing 80$ мм для базы RoboArm</h4>
+      <p>$R_{\text{ring}} = 35$ мм, $N = 12$ шариков $\varnothing 6$ мм. Активных в нагрузке — 6.</p>
+      <p>По (8): $F_{\text{ball}} = 6.8/6 + 1.24/(0.035 \cdot 6/4) = 1.1 + 23.6 \approx 25$ Н на шарик.</p>
+      <p>Точечный контакт сталь–PETG: предел Герца ≈ 80 МПа при $F = 25$ Н и $\varnothing = 6$ мм — попадаем. PETG живёт.</p>
+      <p>Трение покоя сталь–PETG с тонкой смазкой ≈ 0.1. Момент трогания $\tau_f \approx \mu F_{\text{ball}} N R = 0.1 \cdot 25 \cdot 12 \cdot 0.035 \approx 1.05$ Н·м (оценка сверху: считаем, что так нагружены все шарики). Пиковый момент MG996R — 1.08 Н·м, запаса нет. Решение: добавить редуктор (ремень 3:1 или шестерню 4:1).</p>
+    </div>
+
+    <div class="callout note">
+      <span class="label">тонкость печати</span>
+      Канавка должна быть напечатана соплом 0.4 с углом 90° или 100° — не круглой! Поверхность
+      контакта будет нести нагрузку по двум прямым следам слоёв, и износ пластика распределится.
+      Точно круглая канавка под $\varnothing_{\text{ball}}$ создаст линейный контакт по верхушкам
+      слоёв и быстро их раскатает.
+    </div>
+
+    <h3 id="base-pick">7.9. Что выбрано для RoboArm и почему</h3>
+    <p>Сравнение вариантов:</p>
+    <table>
+      <thead><tr><th>Вариант</th><th>Цена</th><th>Сборка</th><th>Точность</th><th>Решение для DIY</th></tr></thead>
+      <tbody>
+        <tr><td>A — один 608ZZ</td>      <td>50 ₽</td><td>тривиально</td><td><span class="bad">плохая</span></td><td>—</td></tr>
+        <tr><td>B — два 608ZZ</td>       <td>100 ₽</td><td>лёгкая</td><td><span class="meh">средняя</span></td><td>держит момент, но не ось</td></tr>
+        <tr><td>C — 2×608 + упорный</td> <td>150 ₽</td><td>средняя</td><td><span class="ok">хорошая</span></td><td><strong>рабочий вариант</strong></td></tr>
+        <tr><td>D — пара 7000</td>       <td>500 ₽</td><td>сложная</td><td><span class="ok">отличная</span></td><td>избыточно</td></tr>
+        <tr><td>E — крестовый RB3010</td><td>2000 ₽</td><td>средняя</td><td><span class="ok">идеал</span></td><td>дорого</td></tr>
+        <tr><td>F — lazy susan</td>      <td>300 ₽</td><td>тривиально</td><td><span class="meh">средняя</span></td><td><strong>рабочий вариант</strong></td></tr>
+        <tr><td>G — печатный круг</td>   <td>50 ₽ (шарики)</td><td>трудная</td><td><span class="meh">переменная</span></td><td>экспериментально</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout ok">
+      <span class="label">выбор для RoboArm v1</span>
+      <strong>Схема C: 2 × 608ZZ разнесённых + 1 × упорный F8-19M.</strong> Это лучшее
+      соотношение цена/качество для нашей задачи. Расстояние между радиальными $d_b = 35$ мм,
+      упорный установлен под нижним 608 на «полку», воспринимает осевую нагрузку. Серво MG996R
+      крутит ось через муфту и веса руки не несёт.
+    </div>
+
+    <p>Спецификация узла:</p>
+    <ul>
+      <li>Вал базы: стальной $\varnothing 8 \cdot 0$ мм h7, длина 60 мм.</li>
+      <li>Верхний радиальный: 608ZZ, посадка в пластике с буртиком + винт-фиксатор сбоку.</li>
+      <li>Нижний радиальный: 608ZZ, посадка с эксцентриковой крышкой.</li>
+      <li>Упорный: F8-19M (8 × 19 × 7 мм), внутренняя шайба на валу, наружная на корпусе.</li>
+      <li>Привод: вал серво MG996R через жёсткую муфту $\varnothing 6 \to 8$.</li>
+      <li>Опционально: внешний магнитный энкодер AS5048A на нижнем торце вала.</li>
+    </ul>
+
+    <!-- fig:base-asm -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 580" role="img" aria-label="Поворотный узел базы в осевом сечении" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="90" y1="549.8" x2="690" y2="549.8" stroke="#8b9ab8" stroke-width="2" stroke-linecap="round"/>
+        <rect x="427.3" y="106.9" width="55.9" height="47.3" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="276.8" y="106.9" width="55.9" height="47.3" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="427.3" y="257.4" width="55.9" height="73.1" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="276.8" y="257.4" width="55.9" height="73.1" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="483.2" y="137" width="43" height="17.2" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="233.8" y="137" width="43" height="17.2" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="509" y="154.2" width="17.2" height="395.6" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="233.8" y="154.2" width="17.2" height="395.6" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="410.1" y="330.5" width="98.9" height="21.5" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="251" y="330.5" width="98.9" height="21.5" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="421.3" y="293.9" width="6" height="36.5" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="332.7" y="293.9" width="6" height="36.5" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="242.4" y="72.5" width="275.2" height="21.5" rx="2" fill="#2f4f86" stroke="#6ea8ff" stroke-width="1.5"/>
+        <rect x="362.8" y="72.5" width="34.4" height="249.4" rx="1" fill="#56658a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="397.2" y="143.5" width="9.5" height="120.4" rx="1" fill="#30405f" stroke="#9aa3b2" stroke-width="1.5"/>
+        <rect x="353.3" y="143.5" width="9.5" height="120.4" rx="1" fill="#30405f" stroke="#9aa3b2" stroke-width="1.5"/>
+        <rect x="417.7" y="113.4" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="397.2" y="113.4" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="412.2" cy="128.4" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="332.7" y="113.4" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="353.2" y="113.4" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="347.8" cy="128.4" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="417.7" y="263.8" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="397.2" y="263.8" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="412.2" cy="278.9" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="332.7" y="263.8" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="353.2" y="263.8" width="9.6" height="30.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="347.8" cy="278.9" r="8.7" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="398.1" y="295.7" width="21.5" height="6.4" rx="1" fill="#3a4763" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="398.1" y="319.3" width="21.5" height="6.4" rx="1" fill="#3a4763" stroke="#7ce0a5" stroke-width="1.3"/>
+        <circle cx="408.8" cy="310.7" r="7.3" fill="#9fe8bd" stroke="#7ce0a5" stroke-width="1.2"/>
+        <rect x="340.4" y="295.7" width="21.5" height="6.4" rx="1" fill="#3a4763" stroke="#7ce0a5" stroke-width="1.3"/>
+        <rect x="340.4" y="319.3" width="21.5" height="6.4" rx="1" fill="#3a4763" stroke="#7ce0a5" stroke-width="1.3"/>
+        <circle cx="351.2" cy="310.7" r="7.3" fill="#9fe8bd" stroke="#7ce0a5" stroke-width="1.2"/>
+        <rect x="356.4" y="313.3" width="47.3" height="55.9" rx="2" fill="#5b4a33" stroke="#ffb86b" stroke-width="1.5"/>
+        <rect x="294" y="369.2" width="172" height="163.4" rx="4" fill="#1c2230" stroke="#ffb86b" stroke-width="1.8"/>
+        <line x1="380" y1="28" x2="380" y2="369.2" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <path d="M342.3 43.1 L339.4 44.4 L337 45.7 L335.3 47.1 L334.3 48.6 L334 50.1 L334.4 51.5 L335.4 53 L337.2 54.4 L339.6 55.7 L342.6 57 L346.1 58.1 L350.2 59.1 L354.7 60 L359.6 60.8 L364.8 61.3 L370.3 61.7 L375.9 62 L381.5 62 L387.2 61.9 L392.7 61.5 L398 61 L403.1 60.4 L407.8 59.6 L412.1 58.6 L415.9 57.5 L419.2 56.3 L421.8 55 L423.9 53.6 L425.2 52.2 L425.9 50.7 L425.9 49.2 L425.2 47.8 L423.8 46.4 L421.8 45 L419.1 43.7 L415.8 42.5 L412 41.4 L407.7 40.4" fill="none" stroke="#6ea8ff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M403 39.6 L411.2 45.4 L412.7 37.4 Z" fill="#6ea8ff"/>
+        <line x1="311.2" y1="133.2" x2="311.2" y2="274.1" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M311.2 278.9 L313.6 273.4 L308.8 273.4 Z" fill="#9aa3b2"/>
+        <path d="M311.2 128.4 L308.8 133.9 L313.6 133.9 Z" fill="#9aa3b2"/>
+        <line x1="545.2" y1="128.4" x2="495.2" y2="128.4" stroke="#ff7a7a" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M487.2 128.4 L496.3 132.5 L496.3 124.3 Z" fill="#ff7a7a"/>
+        <line x1="173.8" y1="278.9" x2="221.8" y2="278.9" stroke="#ff7a7a" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M229.8 278.9 L220.7 274.8 L220.7 283 Z" fill="#ff7a7a"/>
+        <line x1="290" y1="20" x2="290" y2="60.5" stroke="#7ce0a5" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M290 68.5 L294.1 59.4 L285.9 59.4 Z" fill="#7ce0a5"/>
+        <line x1="500.4" y1="83.2" x2="606" y2="56" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="500.4" cy="83.2" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="422.1" y1="134.9" x2="606" y2="150" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="422.1" cy="134.9" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="401.5" y1="205.8" x2="606" y2="208" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="401.5" cy="205.8" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="422.1" y1="278.9" x2="606" y2="266" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="422.1" cy="278.9" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="408.8" y1="310.7" x2="606" y2="324" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="408.8" cy="310.7" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="399.4" y1="358.4" x2="606" y2="382" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="399.4" cy="358.4" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <line x1="242.4" y1="188.6" x2="182" y2="166" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="242.4" cy="188.6" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="371.4" y1="231.6" x2="182" y2="222" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="371.4" cy="231.6" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="302.6" y1="438" x2="182" y2="436" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="302.6" cy="438" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <text x="686" y="567.8" fill="#9aa3b2" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">стол</text>
+        <text x="380" y="460.2" fill="#ffb86b" font-size="15" text-anchor="middle" font-weight="600">MG996R</text>
+        <text x="436" y="44" fill="#6ea8ff" font-size="16" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₁</text>
+        <text x="290.2" y="211.6" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">d = 35</text>
+        <text x="519.2" y="118.4" fill="#ff7a7a" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan></text>
+        <text x="199.8" y="268.9" fill="#ff7a7a" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan></text>
+        <text x="280" y="36" fill="#7ce0a5" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">a</tspan></text>
+        <text x="280" y="56" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вес руки</text>
+        <text x="612" y="60" fill="#6ea8ff" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1 · Диск турели</text>
+        <text x="612" y="76" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">несёт плечо и руку</text>
+        <text x="612" y="154" fill="#6ea8ff" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2 · Верхний 608ZZ</text>
+        <text x="612" y="170" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">буртик и винт сбоку</text>
+        <text x="612" y="212" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3 · Распорная втулка</text>
+        <text x="612" y="228" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">держит расстояние</text>
+        <text x="612" y="270" fill="#6ea8ff" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4 · Нижний 608ZZ</text>
+        <text x="612" y="286" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">эксцентриковая крышка</text>
+        <text x="612" y="328" fill="#7ce0a5" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5 · Упорный F8-19M</text>
+        <text x="612" y="344" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">принимает вес руки</text>
+        <text x="612" y="386" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6 · Муфта</text>
+        <text x="612" y="402" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">передаёт вращение</text>
+        <text x="176" y="170" fill="#e6e8eb" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">7 · Корпус</text>
+        <text x="176" y="186" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">PETG, стенка 4 мм</text>
+        <text x="176" y="226" fill="#e6e8eb" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">8 · Вал</text>
+        <text x="176" y="242" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сталь Ø8 h7, 60 мм</text>
+        <text x="176" y="440" fill="#ffb86b" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">9 · Серво θ₁</text>
+        <text x="176" y="456" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">в нижнем отсеке</text>
+      </svg>
+      <figcaption>Поворотный узел базы в осевом сечении, принципиальная схема. Момент $M_t$ превращается в пару радиальных сил $F_r = M_t / d_b$ на подшипниках 2 и 4; вес $F_a$ идёт через диск и вал на упорный подшипник 5. Серво через муфту передаёт только вращение.</figcaption>
+    </figure>
+    <!-- /fig:base-asm -->
+
+    <div class="callout warn">
+      <span class="label">проверьте высоту</span>
+      По вертикали этот узел занимает около 103 мм: вал с подшипниками 60 мм и соосный MG996R с качалкой около
+      43 мм. Ось плеча в паспорте стоит на $L_1 = 90$ мм, а база — 57 мм, поэтому схема C с соосным серво в неё
+      не помещается. Выходов два: поставить серво рядом с валом и передать вращение ремнём или шестернями 1:1
+      либо увеличить высоту базы и записать новое $L_1$ в <code>assets/robot.json</code> и в прошивку.
+    </div>
+
+    <h3>Альтернатива в будущем: lazy susan + редуктор</h3>
+    <p>
+      Если в версии RoboArm v2 захочется бóльшего груза или плавности — самое логичное
+      обновление: <strong>lazy susan $\varnothing 100$</strong> + ремень GT2 9 мм с редукцией 4:1.
+      Цена узла вырастет на 600 ₽, но момент удержания базы увеличится в 4 раза, а биение TCP при
+      повороте — упадёт примерно в полтора.
+    </p>
+
+    <h2 id="preload">8. Преднатяг и зазор</h2>
+    <p>
+      Подшипник может иметь <strong>зазор</strong> (clearance) или <strong>преднатяг</strong>
+      (preload). Это разные режимы работы, и для каждой задачи правильный — свой.
+    </p>
+
+    <table class="compact">
+      <thead><tr><th>Состояние</th><th>Биение</th><th>Трение</th><th>Ресурс</th><th>Шум</th></tr></thead>
+      <tbody>
+        <tr><td>Большой зазор (C3, C4)</td><td>растёт</td><td>низкое</td><td>высокий</td><td>стук в реверсе</td></tr>
+        <tr><td>Нормальный (CN)</td>      <td>~0.01 мм</td><td>среднее</td><td>номинал</td><td>тихо</td></tr>
+        <tr><td>Лёгкий преднатяг</td>     <td>≈ 0</td><td>повышенное</td><td>чуть ниже</td><td>тихо</td></tr>
+        <tr><td>Сильный преднатяг</td>    <td>0</td><td>высокое</td><td>низкий</td><td>гул</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Для робота с обратной связью по углу <em>на самой оси сочленения</em> зазор не страшен — он
+      виден энкодером и отрабатывается контуром. Но если энкодер стоит на валу мотора (как в
+      хобби-серво), зазор подшипника + люфт редуктора = <strong>невидимая</strong> ошибка
+      позиционирования. Тогда нужен преднатяг или хотя бы C2.
+    </p>
+
+    <h3>Как реализовать преднатяг</h3>
+    <ul>
+      <li><strong>Регулировочной гайкой</strong> на резьбе вала: затягиваем до исчезновения зазора + 1/8 оборота. Подходит для конических и радиально-упорных.</li>
+      <li><strong>Пружинной шайбой Бельвилля</strong>: между торцом подшипника и буртиком корпуса. Постоянное усилие, прощает температурное расширение.</li>
+      <li><strong>Дистанционным кольцом «нужной» длины</strong>: подобрано экспериментально, ставится между двумя радиально-упорными.</li>
+    </ul>
+
+    <h2 id="lube">9. Смазка, уплотнения, обслуживание</h2>
+    <p>
+      Шариковые подшипники с маркировкой ZZ/2RS поступают с фабричной литиевой смазкой. Её хватает
+      на тысячи часов работы при умеренной температуре. Когда смазка теряется или загрязняется —
+      появляется характерный «сухой» шорох.
+    </p>
+
+    <h3>Когда нужно перемазывать</h3>
+    <ul>
+      <li>Подшипник долго лежал на складе — смазка могла высохнуть.</li>
+      <li>Звук стал «зернистым» — пыль попала внутрь.</li>
+      <li>Температура корпуса +50°C при стабильной работе — недостаточно смазки.</li>
+    </ul>
+
+    <h3>Процедура</h3>
+    <ol>
+      <li>Снять защитные шайбы Z (поддеть иглой за внутренний край).</li>
+      <li>Промыть в WD-40 или керосине, дать стечь.</li>
+      <li>Заложить <strong>пластичной смазкой</strong> (литол, Mobilgrease, ШРУС-4) на 30% объёма — больше нельзя, лишнее выдавит и нагреет подшипник.</li>
+      <li>Вернуть шайбы.</li>
+    </ol>
+
+    <div class="callout warn">
+      <span class="label">не путать</span>
+      <strong>WD-40 — не смазка</strong>, а средство для вытеснения влаги. После промывки им
+      <em>обязательно</em> закладывать настоящую смазку. Иначе подшипник работает «насухо» и
+      убивается за часы.
+    </div>
+
+    <h2 id="seats">10. Посадочные места под подшипник в 3D-печати</h2>
+    <p>Геометрия посадки в напечатанной детали имеет несколько критических элементов:</p>
+
+    <!-- fig:seat -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 400" role="img" aria-label="Посадочное место под подшипник в печатном корпусе" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <path d="M499.8 142.5 L624 142.5 L624 251.5 L472.8 251.5 L472.8 227.5 L489.4 227.5 L489.4 152.5 Z" fill="#27324a" stroke="#8b9ab8" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M497.1 177 L489.4 182 L497.1 187 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M497.1 191 L489.4 196 L497.1 201 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M497.1 205 L489.4 210 L497.1 215 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M280.2 142.5 L156 142.5 L156 251.5 L307.2 251.5 L307.2 227.5 L290.6 227.5 L290.6 152.5 Z" fill="#27324a" stroke="#8b9ab8" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M282.9 177 L290.6 182 L282.9 187 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M282.9 191 L290.6 196 L282.9 201 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M282.9 205 L290.6 210 L282.9 215 Z" fill="#3c8f63" stroke="#7ce0a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="354" y="92" width="72" height="188" rx="2" fill="#56658a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="468.8" y="164.5" width="20.2" height="63" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="426" y="164.5" width="20.2" height="63" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="457.5" cy="196" r="18.3" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="291" y="164.5" width="20.2" height="63" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="333.8" y="164.5" width="20.2" height="63" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="322.5" cy="196" r="18.3" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="390" y1="70" x2="390" y2="330" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <line x1="290.6" y1="254.5" x2="290.6" y2="314.5" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="489.4" y1="254.5" x2="489.4" y2="314.5" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="295.4" y1="311.5" x2="484.6" y2="311.5" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M489.4 311.5 L484 309.1 L484 313.9 Z" fill="#9aa3b2"/>
+        <path d="M290.6 311.5 L296 313.9 L296 309.1 Z" fill="#9aa3b2"/>
+        <line x1="300" y1="237.5" x2="154" y2="258" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="300" cy="237.5" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="285.6" y1="147.5" x2="154" y2="88" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="285.6" cy="147.5" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="285.6" y1="196" x2="154" y2="172" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="285.6" cy="196" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <rect x="472.8" y="235.5" width="150.3" height="7" rx="1" fill="#11151e" stroke="#9aa3b2" stroke-width="1.2"/>
+        <line x1="588" y1="238.5" x2="644" y2="266" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="588" cy="238.5" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="497.1" y1="139.5" x2="497.1" y2="125.5" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="624" y1="139.5" x2="624" y2="125.5" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="501.9" y1="128.5" x2="619.2" y2="128.5" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M624 128.5 L618.5 126.1 L618.5 130.9 Z" fill="#9aa3b2"/>
+        <path d="M497.1 128.5 L502.6 130.9 L502.6 126.1 Z" fill="#9aa3b2"/>
+        <rect x="543" y="142.5" width="6" height="85" rx="1" fill="#11151e" stroke="#ffb86b" stroke-width="1.3"/>
+        <line x1="546" y1="196" x2="644" y2="186" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="546" cy="196" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <text x="390" y="306.5" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Ø посадки 22,05 мм</text>
+        <text x="148" y="262" fill="#7ce0a5" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1 · Упорный буртик</text>
+        <text x="148" y="278" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1,5 мм по торцу</text>
+        <text x="148" y="92" fill="#7ce0a5" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2 · Заходная фаска</text>
+        <text x="148" y="108" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,5 × 45°</text>
+        <text x="148" y="176" fill="#7ce0a5" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3 · Рёбра</text>
+        <text x="148" y="192" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6 шт. по 0,4 мм,</text>
+        <text x="148" y="208" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">мнутся при посадке</text>
+        <text x="650" y="270" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4 · Сквозной паз</text>
+        <text x="650" y="286" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">отводит пыль</text>
+        <text x="560.5" y="123.5" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5 · стенка</text>
+        <text x="650" y="96" fill="#9aa3b2" font-size="12.5" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">не тоньше</text>
+        <text x="650" y="112" fill="#9aa3b2" font-size="12.5" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2 мм для PETG,</text>
+        <text x="650" y="128" fill="#9aa3b2" font-size="12.5" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3 мм для PLA</text>
+        <text x="650" y="190" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6 · Прорезь</text>
+        <text x="650" y="206" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">и хомут M3</text>
+      </svg>
+      <figcaption><strong>Чертёж посадочного места</strong> под подшипник 608ZZ в FDM-печатном корпусе. <strong>[1]</strong> упорный буртик задаёт точное осевое положение; <strong>[2]</strong> заходная фаска направляет подшипник при запрессовке; <strong>[3]</strong> тонкие рёбра компенсируют допуски FDM-печати, сжимаясь до точного диаметра; <strong>[4]</strong> сквозной паз за буртиком отводит пыль; <strong>[5]</strong> минимальная толщина стенки определяется материалом; <strong>[6]</strong> опционально — продольная прорезь и хомут позволяют разбирать узел без слома пластика. Диаметр посадочного отверстия — на 0.05 мм больше номинала подшипника (правило для FDM-печати, компенсирует «слипание» первого слоя).</figcaption>
+    </figure>
+    <!-- /fig:seat -->
+
+    <h3>Правила геометрии</h3>
+    <ul>
+      <li><strong>Буртик-упор</strong> 1–1.5 мм по торцу — даёт точное осевое позиционирование подшипника, без него он «утопает» внутрь при затяжке.</li>
+      <li><strong>Фаска</strong> 0.5×45° на входе — без неё подшипник скашивается при запрессовке, и наружное кольцо ходит в посадке.</li>
+      <li><strong>Сквозной канал</strong> по диаметру буртика — без него пыль скапливается в углу буртика и при следующей разборке прикипает подшипник.</li>
+      <li><strong>Минимальная толщина стенки</strong> вокруг подшипника — 2 мм для PETG, 3 мм для PLA. Меньше — лопается при запрессовке.</li>
+      <li><strong>Не делать «полное кольцо» вокруг подшипника</strong> — оставить разрез на 90° сверху и сжимающий винт сбоку. Это превращает напряжённую посадку в регулируемую.</li>
+    </ul>
+
+    <h3>Тестовая печать</h3>
+    <p>
+      Перед финальной сборкой стоит напечатать <strong>тест-сэндвич</strong> из 5–6 посадочных
+      отверстий разного диаметра ($+0.0$, $+0.05$, $+0.1$, $+0.15$, $+0.2$, $+0.3$ мм). Запрессовать
+      подшипник в каждый и посмотреть, в какой он сел с лёгким нажимом, в какой — с молотком, в
+      каком болтается. Сохранить «правильный» офсет — это калибровка вашего принтера, потом
+      применять её ко всем посадкам.
+    </p>
+
+    <h2 id="diagnostics">11. Диагностика по звуку и моменту</h2>
+    <p>В работающей руке подшипник может «сообщать» о себе четырьмя разными звуками:</p>
+    <table class="compact">
+      <thead><tr><th>Звук</th><th>Причина</th><th>Действие</th></tr></thead>
+      <tbody>
+        <tr><td>Ровный шорох</td>     <td>нормальное качение</td><td>—</td></tr>
+        <tr><td>Скрип</td>            <td>сухой подшипник</td><td>перемазать литием</td></tr>
+        <tr><td>Хруст</td>            <td>пыль/мусор внутри</td><td>промыть + перемазать</td></tr>
+        <tr><td>Стук при реверсе</td> <td>зазор + наклон</td><td>проверить опрокидывающий момент, добавить второй подшипник</td></tr>
+        <tr><td>Гул на скорости</td>  <td>наружная обойма крутится</td><td>зафиксировать клеем или винтом</td></tr>
+        <tr><td>Свист</td>            <td>превышен $n_{\max}$</td><td>не наша история, для DIY невозможно</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Проверка моментом</h3>
+    <p>
+      Сними звено, поверни подшипник пальцем. Должно быть:
+    </p>
+    <ul>
+      <li>Очень плавно, без щелчков и «ступенек».</li>
+      <li>Сопротивление одинаковое по всему обороту.</li>
+      <li>Радиальный люфт менее 0.05 мм (на ощупь).</li>
+      <li>Осевой люфт можно ощутить (это нормально для радиального шарикового), но не должно быть стука.</li>
+    </ul>
+
+    <h2 id="summary">12. Сводка по суставам RoboArm</h2>
+
+    <h3>Сборочные виды плеча и локтя</h3>
+    <p>
+      Базу мы разобрали в <a href="#base-pick">§7.9</a> — там вертикальная ось и опрокидывающий
+      момент. Плечо и локоть устроены принципиально иначе: ось горизонтальная, нагрузка чисто
+      радиальная (от веса вышестоящих звеньев), опор две: с одной стороны 608ZZ, с другой — горн серво.
+    </p>
+
+    <!-- fig:shoulder -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 400" role="img" aria-label="Плечо в сечении по оси вращения" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="217.2" y="338.5" width="345.6" height="27" rx="2" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="244.2" y="114.4" width="21.6" height="224.1" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="514.2" y="114.4" width="21.6" height="224.1" rx="1" fill="#27324a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="206.4" y="103.6" width="21.6" height="172.8" rx="1" fill="#2f4f86" stroke="#6ea8ff" stroke-width="1.5"/>
+        <rect x="552" y="103.6" width="21.6" height="172.8" rx="1" fill="#2f4f86" stroke="#6ea8ff" stroke-width="1.5"/>
+        <rect x="292.8" y="136" width="205.2" height="183.6" rx="4" fill="#1c2230" stroke="#ffb86b" stroke-width="1.8"/>
+        <rect x="498" y="173.8" width="21.6" height="32.4" rx="1" fill="#56658a" stroke="#c8d1e3" stroke-width="1.3"/>
+        <rect x="519.6" y="136" width="27" height="108" rx="1" fill="#b9793a" stroke="#ffb86b" stroke-width="1.5"/>
+        <rect x="195.6" y="168.4" width="75.6" height="43.2" rx="1" fill="#56658a" stroke="#8b9ab8" stroke-width="1.5"/>
+        <rect x="236.1" y="237.3" width="37.8" height="12.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="236.1" y="211.6" width="37.8" height="12.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="255" cy="230.5" r="11" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <rect x="236.1" y="130.6" width="37.8" height="12.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <rect x="236.1" y="156.3" width="37.8" height="12.1" rx="1" fill="#3a4763" stroke="#6ea8ff" stroke-width="1.3"/>
+        <circle cx="255" cy="149.5" r="11" fill="#8fb6ff" stroke="#6ea8ff" stroke-width="1.2"/>
+        <line x1="141.6" y1="190" x2="638.4" y2="190" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="9 3 2 3"/>
+        <line x1="217.2" y1="40" x2="217.2" y2="91.8" stroke="#ff7a7a" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M217.2 100.6 L221.7 90.6 L212.7 90.6 Z" fill="#ff7a7a"/>
+        <line x1="562.8" y1="40" x2="562.8" y2="91.8" stroke="#ff7a7a" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M562.8 100.6 L567.3 90.6 L558.3 90.6 Z" fill="#ff7a7a"/>
+        <line x1="255" y1="368.5" x2="255" y2="390.5" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="541.2" y1="368.5" x2="541.2" y2="390.5" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="259.8" y1="387.5" x2="536.4" y2="387.5" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M541.2 387.5 L535.7 385.1 L535.7 389.9 Z" fill="#9aa3b2"/>
+        <path d="M255 387.5 L260.5 389.9 L260.5 385.1 Z" fill="#9aa3b2"/>
+        <line x1="211.8" y1="254.8" x2="184" y2="286" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="211.8" cy="254.8" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="255" y1="138.7" x2="184" y2="116" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="255" cy="138.7" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="255" y1="314.2" x2="184" y2="336" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="255" cy="314.2" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="535.8" y1="146.8" x2="600" y2="126" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="535.8" cy="146.8" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <line x1="525" y1="308.8" x2="600" y2="306" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="525" cy="308.8" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <text x="395.4" y="222" fill="#ffb86b" font-size="15" text-anchor="middle" font-weight="600">DS3235</text>
+        <text x="395.4" y="240" fill="#9aa3b2" font-size="12" text-anchor="middle">корпус уходит вниз</text>
+        <text x="643.8" y="195" fill="#6ea8ff" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось θ₂</text>
+        <text x="207.2" y="58" fill="#ff7a7a" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">/2</tspan></text>
+        <text x="572.8" y="58" fill="#ff7a7a" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F<tspan dy="4" font-size="75%">r</tspan><tspan dy="-4">/2</tspan></text>
+        <text x="398.1" y="382.5" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">расстояние между опорами ≈ 55 мм</text>
+        <text x="178" y="290" fill="#6ea8ff" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">щека плеча</text>
+        <text x="178" y="306" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">снаружи турели</text>
+        <text x="178" y="120" fill="#6ea8ff" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">608ZZ</text>
+        <text x="178" y="136" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">левая опора</text>
+        <text x="178" y="340" fill="#e6e8eb" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">щека турели</text>
+        <text x="606" y="130" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">горн серво</text>
+        <text x="606" y="146" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">передаёт момент,</text>
+        <text x="606" y="162" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">правая опора</text>
+        <text x="606" y="310" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">щека турели</text>
+      </svg>
+      <figcaption>Плечо в сечении по оси вращения, размеры как в 3D-модели. DS3235 стоит между щёк турели. С одной стороны плечо держит вал в 608ZZ, с другой — горн серво, поэтому вес делится между двумя опорами и вал серво не работает консолью.</figcaption>
+    </figure>
+    <!-- /fig:shoulder -->
+
+    <p>
+      Локоть устроен так же: расстояние между опорами те же ~55 мм, нагрузка меньше. Поворот предплечья
+      опирается на 6804ZZ. Наклон и поворот кисти и схват не имеют металлических подшипников — там работают
+      печатные втулки или прямой вал серво (см. сводную таблицу ниже).
+    </p>
+
+    <table>
+      <thead><tr><th>Сустав</th><th>Нагрузки</th><th>Подшипники</th><th>Обоснование</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>База ($\theta_1$)</td>
+          <td>$F_a \approx 7$ Н, $M_t = 1.24$ Н·м</td>
+          <td>2 × 608ZZ + F8-19M упорный</td>
+          <td>Момент держат разнесённые радиальные, ось — упорный. См. <a href="#base-pick">§7.9</a>.</td>
+        </tr>
+        <tr>
+          <td>Плечо ($\theta_2$)</td>
+          <td>$F_r = 5$–$15$ Н (вес консоли)</td>
+          <td>608ZZ + горн серво, база ≈ 55 мм</td>
+          <td>Серво между двух щёк: одна сторона на подшипнике, другая на горне.</td>
+        </tr>
+        <tr>
+          <td>Локоть ($\theta_3$)</td>
+          <td>$F_r = 3$–$10$ Н</td>
+          <td>608ZZ + горн серво, база ≈ 55 мм</td>
+          <td>Аналогично плечу, нагрузка меньше.</td>
+        </tr>
+        <tr>
+          <td>Поворот предплечья ($\theta_4$)</td>
+          <td>$F_r \approx 4$ Н, изгиб $M_t \approx 0.3$ Н·м</td>
+          <td>6804ZZ (20×32×7) + вал серво</td>
+          <td>Ось идёт вдоль звена, поэтому вес кисти и груза изгибает её. Отверстие 20 мм пропускает втулку фланца.</td>
+        </tr>
+        <tr>
+          <td>Кисть-наклон ($\theta_5$)</td>
+          <td>$F_r &lt; 5$ Н</td>
+          <td>Печатная втулка PETG</td>
+          <td>Маленький груз, малая скорость. Дешевле и легче подшипника.</td>
+        </tr>
+        <tr>
+          <td>Кисть-поворот ($\theta_6$)</td>
+          <td>$F_r &lt; 4$ Н</td>
+          <td>Печатная втулка PETG / прямой вал MG90S</td>
+          <td>Минимальная нагрузка. Прямого вала серво достаточно.</td>
+        </tr>
+        <tr>
+          <td>Схват</td>
+          <td>$F_t = 5$–$20$ Н на пальцах</td>
+          <td>Печатные оси + стальные штифты</td>
+          <td>Возвратно-поступательное движение, малый ход. Подшипник избыточен.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Общая стоимость подшипниковой комплектации RoboArm</h3>
+    <div class="specs">
+      <div class="spec"><div class="label">608ZZ × 6</div><div class="value">300<span class="unit">₽</span></div></div>
+      <div class="spec"><div class="label">F8-19M × 1</div><div class="value">120<span class="unit">₽</span></div></div>
+      <div class="spec"><div class="label">Смазка (тюбик)</div><div class="value">200<span class="unit">₽</span></div></div>
+      <div class="spec"><div class="label">Итого</div><div class="value">~620<span class="unit">₽</span></div></div>
+    </div>
+
+    <p>
+      Если будущая версия перейдёт на crossed roller в базе — добавится $\sim 2000$ ₽, но в обмен
+      на это узел получит «индустриальное» качество и нулевой опрокидывающий люфт. Для проекта,
+      который позиционирует себя как обучающий и аккуратный — это разумный апгрейд.
+    </p>
+
+    <div class="callout ok">
+      <span class="label">главное</span>
+      Подшипник — не <em>пассивный</em> элемент, а компонент, который проектируется под конкретные
+      нагрузки. В DIY-руке усталостная долговечность не лимитирует, лимитируют: умение держать
+      момент, чистота, посадка в пластике. Базовый сустав требует <em>отдельной конфигурации</em>,
+      потому что нагрузки у него принципиально другого характера — момент, а не радиал.
+    </div>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>

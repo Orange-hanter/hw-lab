@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Выбор моторов — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Выбор моторов</h1>
+    <p class="subtitle">Расчёт требуемого момента в каждом суставе, передаточные числа, тепло, запас.</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#big-picture">Общий подход</a></li>
+        <li><a href="#mass">Массы и центры масс звеньев</a></li>
+        <li><a href="#torque">Статический момент в суставе</a></li>
+        <li><a href="#per-joint">Расчёт для всех суставов RoboArm</a></li>
+        <li><a href="#worst-case">Худший случай и запас</a></li>
+        <li><a href="#gear-ratio">Передаточные числа</a></li>
+        <li><a href="#thermal">Тепловой режим и RMS-нагрузка</a></li>
+        <li><a href="#speed">Скорость</a></li>
+        <li><a href="#power-budget">Бюджет питания</a></li>
+        <li><a href="#cables">Сечение кабелей</a></li>
+        <li><a href="#numbers">Итоговая таблица для RoboArm</a></li>
+        <li><a href="#flowchart">Блок-схема выбора</a></li>
+      </ol>
+    </div>
+
+    <h2 id="big-picture">1. Общий подход</h2>
+    <p>Алгоритм выбора мотора для каждого сустава манипулятора:</p>
+    <ol>
+      <li>Определить массу всего, что висит «дальше» по цепи (звенья + полезная нагрузка).</li>
+      <li>Посчитать длину рычага — расстояние от оси сустава до центра масс.</li>
+      <li>Найти максимальный <em>статический</em> момент при самой невыгодной конфигурации.</li>
+      <li>Добавить динамическую составляющую (ускорения движения).</li>
+      <li>Умножить на коэффициент запаса 2–3×.</li>
+      <li>Выбрать мотор и (при необходимости) передаточное число.</li>
+      <li>Проверить тепловой режим по RMS-моменту.</li>
+      <li>Проверить, что блок питания держит пиковый ток всех суставов одновременно.</li>
+    </ol>
+
+    <div class="callout note">
+      <span class="label">принцип</span>
+      Считать «по максимуму»: использовать массу самого тяжёлого варианта корпуса, добавлять
+      инструмент в полной комплектации, моделировать перевозку груза в крайнем вытянутом
+      положении. Лучше переплатить $5 за более мощный мотор, чем потом сжечь обмотку.
+    </div>
+
+    <h3>Двойной подход: «сверху вниз» vs «снизу вверх»</h3>
+    <p>Есть два способа подойти к расчёту:</p>
+    <ul>
+      <li><strong>Сверху вниз</strong>: «у меня есть мотор X, какую нагрузку выдержит на конце 200-мм звена?» Подход подходит, когда мотор уже куплен и нужно понять, годится ли.</li>
+      <li><strong>Снизу вверх</strong>: «мне нужна рука грузоподъёмностью 200 г на радиусе 260 мм, какие моторы взять?» Подход подходит на стадии проектирования, как у нас.</li>
+    </ul>
+
+    <h2 id="mass">2. Массы и центры масс звеньев</h2>
+    <p>После того как корпуса напечатаны, нужно измерить:</p>
+    <ul>
+      <li>Массу каждого звена $m_i$ (электронные весы).</li>
+      <li>Положение центра масс $\mathbf{r}_{ci}$ в собственной системе координат звена.</li>
+      <li>Тензор инерции $I_i$ (для динамики, см. <a href="mechanics-dynamics.html">отдельно</a>).</li>
+    </ul>
+
+    <p>Для предварительных расчётов центр масс можно оценить по CAD-модели в SolidWorks/Fusion 360 — функция «Mass Properties» даст и массу, и инерцию при заданной плотности (PLA: 1.24 г/см³, PETG: 1.27 г/см³, ABS: 1.04 г/см³, но реальная плотность печатной детали с заполнением 30% и стенками 1.2 мм — обычно 60–70% от этих чисел).</p>
+
+    <h3>Эмпирическая поправка на печатную плотность</h3>
+    <p>Зависимость массы напечатанной детали от параметров печати приблизительно:</p>
+    <div class="formula">
+      $$ m_{\text{печ}} \;\approx\; m_{\text{сплошн}}\,\left(\frac{V_{\text{стенки}}}{V_{\text{сплошн}}} + (1 - \frac{V_{\text{стенки}}}{V_{\text{сплошн}}}) \cdot f_{\text{заполн}}\right), $$
+      <span class="eq-num">(1)</span>
+    </div>
+    <p>
+      где $f_{\text{заполн}}$ — настройка заполнения (0.1–0.5 типично). Для типичного звена с
+      толщиной стенки 1.2 мм и заполнением 30% получается $m_{\text{печ}} \approx 0.5 m_{\text{сплошн}}$.
+    </p>
+
+    <h3>Оценочные массы для RoboArm</h3>
+    <div class="specs">
+      <div class="spec"><div class="label">Звено 1 (база)</div><div class="value">220<span class="unit">г</span></div></div>
+      <div class="spec"><div class="label">Звено 2 (плечо)</div><div class="value">140<span class="unit">г</span></div></div>
+      <div class="spec"><div class="label">Звено 3 (предплечье)</div><div class="value">110<span class="unit">г</span></div></div>
+      <div class="spec"><div class="label">Серво поворота предплечья</div><div class="value">80<span class="unit">г</span></div></div>
+      <div class="spec"><div class="label">Звено 4 (кисть)</div><div class="value">70<span class="unit">г</span></div></div>
+      <div class="spec"><div class="label">Схват + серво</div><div class="value">90<span class="unit">г</span></div></div>
+      <div class="spec"><div class="label">Полезная нагрузка</div><div class="value">200<span class="unit">г</span></div></div>
+    </div>
+
+    <h2 id="torque" class="anchor">3. Статический момент в суставе</h2>
+    <p>
+      Самая невыгодная конфигурация для большинства суставов — когда рука <strong>выпрямлена
+      горизонтально</strong>. Тогда вес всех «более удалённых» звеньев создаёт максимальный
+      крутящий момент относительно оси сочленения. Для $j$-го сустава:
+    </p>
+    <div class="formula">
+      $$
+      \tau_j^{\text{ст}} \;=\; g \sum_{k > j} m_k \, d_{jk},
+      $$
+      <span class="eq-num">(2)</span>
+    </div>
+    <p>
+      где $g \approx 9.81\,\text{м/с}^2$, $m_k$ — масса $k$-го звена/инструмента/груза, $d_{jk}$ —
+      горизонтальное расстояние от оси $j$ до центра масс $k$ в текущей конфигурации.
+    </p>
+
+    <h3>Почему горизонталь — худший случай</h3>
+    <p>
+      Момент силы тяжести: $\tau = \mathbf{r} \times \mathbf{F} = m g \, r \sin\alpha$, где
+      $\alpha$ — угол между рычагом и направлением силы. При горизонтальном рычаге $\alpha = \pi/2$,
+      $\sin\alpha = 1$ — максимум. При вертикальном (рука «вверх» или «вниз») $\alpha = 0$ или
+      $\pi$, $\sin\alpha = 0$ — момент нулевой (но возникает осевая нагрузка на подшипник).
+    </p>
+    <p>
+      Для R-сочленения важен только перпендикулярный к оси компонент рычага — поэтому для
+      сустава с вертикальной осью (как наша база $\theta_1$) гравитация создаёт нулевой момент,
+      и его не нужно «удерживать» против силы тяжести.
+    </p>
+
+    <!-- fig:motors-worst -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 760 360" role="img" aria-label="Силы тяжести на вытянутой горизонтально руке" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="58" y="162" width="84" height="60" rx="4" fill="#34405c" stroke="#8b9ab8" stroke-width="1.3"/>
+        <line x1="100" y1="120" x2="100" y2="162" stroke="#8b9ab8" stroke-width="14" stroke-linecap="round"/>
+        <line x1="20" y1="222" x2="170" y2="222" stroke="#2a3140" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="100" y1="120" x2="659" y2="120" stroke="#56658a" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="100" cy="120" r="11" fill="#1c2230" stroke="#6ea8ff" stroke-width="3"/>
+        <circle cx="325.8" cy="120" r="11" fill="#1c2230" stroke="#6ea8ff" stroke-width="3"/>
+        <circle cx="530" cy="120" r="11" fill="#1c2230" stroke="#6ea8ff" stroke-width="3"/>
+        <circle cx="659" cy="120" r="6" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <line x1="212.9" y1="126" x2="212.9" y2="186.8" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M212.9 194 L216.5 185.8 L209.2 185.8 Z" fill="#ff7a7a"/>
+        <line x1="401" y1="126" x2="401" y2="168.8" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M401 176 L404.7 167.8 L397.3 167.8 Z" fill="#ff7a7a"/>
+        <line x1="427.9" y1="126" x2="427.9" y2="177.8" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M427.9 185 L431.5 176.8 L424.2 176.8 Z" fill="#ff7a7a"/>
+        <line x1="594.5" y1="126" x2="594.5" y2="165.8" stroke="#ff7a7a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M594.5 173 L598.2 164.8 L590.8 164.8 Z" fill="#ff7a7a"/>
+        <line x1="659" y1="128" x2="659" y2="232.2" stroke="#ff7a7a" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M659 241 L663.5 231 L654.5 231 Z" fill="#ff7a7a"/>
+        <line x1="104.8" y1="312" x2="320.9" y2="312" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M325.8 312 L320.3 309.6 L320.3 314.4 Z" fill="#9aa3b2"/>
+        <path d="M100 312 L105.5 314.4 L105.5 309.6 Z" fill="#9aa3b2"/>
+        <line x1="330.6" y1="312" x2="525.2" y2="312" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M530 312 L524.5 309.6 L524.5 314.4 Z" fill="#9aa3b2"/>
+        <path d="M325.8 312 L331.2 314.4 L331.2 309.6 Z" fill="#9aa3b2"/>
+        <line x1="534.8" y1="312" x2="654.2" y2="312" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M659 312 L653.5 309.6 L653.5 314.4 Z" fill="#9aa3b2"/>
+        <path d="M530 312 L535.5 314.4 L535.5 309.6 Z" fill="#9aa3b2"/>
+        <line x1="104.8" y1="344" x2="654.2" y2="344" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M659 344 L653.5 341.6 L653.5 346.4 Z" fill="#9aa3b2"/>
+        <path d="M100 344 L105.5 346.4 L105.5 341.6 Z" fill="#9aa3b2"/>
+        <line x1="100" y1="306" x2="100" y2="318" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <line x1="325.8" y1="306" x2="325.8" y2="318" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <line x1="530" y1="306" x2="530" y2="318" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <line x1="659" y1="306" x2="659" y2="318" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <path d="M63.7 136.9 L62.6 134.2 L61.7 131.5 L60.9 128.7 L60.4 125.8 L60.1 122.9 L60 120 L60.1 117.1 L60.4 114.2 L60.9 111.3 L61.7 108.5 L62.6 105.8 L63.7 103.1 L65.1 100.5 L66.6 98 L68.3 95.6 L70.1 93.4 L72.1 91.3" fill="none" stroke="#ff7a7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M74.3 89.4 L65.8 92.5 L71 97.7 Z" fill="#ff7a7a"/>
+        <text x="100" y="100" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₂</text>
+        <text x="325.8" y="100" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₃</text>
+        <text x="530" y="100" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₅</text>
+        <text x="663" y="100" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TCP</text>
+        <text x="212.9" y="212" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">плечо</text>
+        <text x="212.9" y="228" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">140 г</text>
+        <text x="405" y="194" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">серво θ₄</text>
+        <text x="405" y="210" fill="#e6e8eb" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80 г</text>
+        <text x="423.9" y="203" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">предплечье</text>
+        <text x="423.9" y="219" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">110 г</text>
+        <text x="594.5" y="191" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">кисть</text>
+        <text x="594.5" y="207" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">70 г</text>
+        <text x="659" y="261" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">схват + груз</text>
+        <text x="659" y="277" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">290 г</text>
+        <text x="212.9" y="307" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₂ = 105 мм</text>
+        <text x="427.9" y="307" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₃ = 95 мм</text>
+        <text x="594.5" y="307" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₄ = 60 мм</text>
+        <text x="379.5" y="339" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">плечо силы груза: 260 мм</text>
+        <text x="60" y="86" fill="#ff7a7a" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1,24 Н·м</text>
+      </svg>
+      <figcaption>Худший случай для плеча: рука вытянута горизонтально. Длина красной стрелки растёт с массой узла; дальние массы дают больший момент, потому что умножаются на большее расстояние.</figcaption>
+    </figure>
+    <!-- /fig:motors-worst -->
+
+    <h2 id="per-joint">4. Расчёт для всех суставов RoboArm</h2>
+    <p>В худшем случае рука вытянута горизонтально с грузом на конце. Длины звеньев и массы:</p>
+
+    <table>
+      <thead><tr><th>Звено</th><th>Масса, кг</th><th>Длина, мм</th><th>ЦМ от своего начала, мм</th></tr></thead>
+      <tbody>
+        <tr><td>База + серво плеча</td><td>0.22</td><td>—</td><td>—</td></tr>
+        <tr><td>Звено 2 (плечо)</td><td>0.14</td><td>105</td><td>53</td></tr>
+        <tr><td>Звено 3 (предплечье)</td><td>0.11</td><td>95</td><td>48</td></tr>
+        <tr><td>Серво $\theta_4$ с креплением</td><td>0.08</td><td>—</td><td>35 (от оси локтя)</td></tr>
+        <tr><td>Звено 4 (кисть с сервом)</td><td>0.07</td><td>60</td><td>30</td></tr>
+        <tr><td>Схват + серво схвата</td><td>0.09</td><td>—</td><td>60 (считаем в TCP, с запасом)</td></tr>
+        <tr><td>Полезная нагрузка</td><td>0.20</td><td>—</td><td>60 (TCP)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.1 База ($\theta_1$, вертикальная ось)</h3>
+    <p>
+      Гравитация создаёт ноль момента. Единственная нагрузка — инерция (при разгоне) и трение в
+      подшипнике. Динамический момент:
+    </p>
+    <div class="formula">
+      $$ \tau_1^{\text{дин}} \;=\; I_1\,\ddot\theta_1, $$
+      <span class="eq-num">(3)</span>
+    </div>
+    <p>где $I_1$ — момент инерции всей подвешенной к базе массы относительно вертикальной оси. Оценим: вся рука с грузом ≈ 0.91 кг, эффективный радиус инерции ≈ 100 мм. Тогда $I_1 \approx 0.91 \cdot 0.1^2 = 0.0091$ кг·м².</p>
+    <p>При разгоне до $\omega_1 = 1$ рад/с за 0.5 с: $\ddot\theta_1 = 2$ рад/с², $\tau_1^{\text{дин}} = 0.018$ Н·м. Это <strong>в 60 раз меньше</strong> пикового момента MG996R — никаких проблем.</p>
+
+    <h3>4.2 Плечо ($\theta_2$, главный нагруженный)</h3>
+    <p>Конфигурация: $\theta_1 = 0,\ \theta_2 = 0$ (рука горизонтально), $\theta_3 = \theta_4 = \theta_5 = 0$. Расстояния от оси плеча до ЦМ:</p>
+
+    <table class="compact">
+      <thead><tr><th>Звено / груз</th><th>Масса, кг</th><th>Расстояние $d$, м</th><th>Момент, Н·м</th></tr></thead>
+      <tbody>
+        <tr><td>Звено 2 (центр)</td>    <td>0.14</td><td>0.053</td><td>0.072</td></tr>
+        <tr><td>Звено 3 (центр от плеча: $L_2 + L_3/2$)</td>  <td>0.11</td><td>0.153</td><td>0.165</td></tr>
+        <tr><td>Серво $\theta_4$ ($L_2$ + 35 мм)</td>  <td>0.08</td><td>0.140</td><td>0.110</td></tr>
+        <tr><td>Звено 4 + серво кисти</td>    <td>0.07</td><td>0.230</td><td>0.158</td></tr>
+        <tr><td>Схват + серво</td>              <td>0.09</td><td>0.260</td><td>0.230</td></tr>
+        <tr><td>Полезная нагрузка</td>  <td>0.20</td><td>0.260</td><td>0.510</td></tr>
+        <tr><th colspan="3" style="text-align:right">$\tau^{\text{ст}}_{\text{плечо}}$</th><th>1.24 Н·м</th></tr>
+      </tbody>
+    </table>
+
+    <p>В «кг·см»: $1.24\,\text{Н·м} \approx 12.7\,\text{кг·см}$. Это <strong>больше</strong>, чем пиковый момент MG996R (11 кг·см) — нужен запас.</p>
+
+    <h3>4.3 Локоть ($\theta_3$)</h3>
+    <p>Расстояния от оси локтя:</p>
+    <table class="compact">
+      <thead><tr><th>Звено / груз</th><th>Масса, кг</th><th>Расстояние $d$, м</th><th>Момент, Н·м</th></tr></thead>
+      <tbody>
+        <tr><td>Звено 3 (центр)</td>  <td>0.11</td><td>0.048</td><td>0.051</td></tr>
+        <tr><td>Серво $\theta_4$</td>  <td>0.08</td><td>0.035</td><td>0.027</td></tr>
+        <tr><td>Звено 4 + серво</td>  <td>0.07</td><td>0.125</td><td>0.086</td></tr>
+        <tr><td>Схват</td>             <td>0.09</td><td>0.155</td><td>0.137</td></tr>
+        <tr><td>Груз</td>              <td>0.20</td><td>0.155</td><td>0.304</td></tr>
+        <tr><th colspan="3" style="text-align:right">$\tau^{\text{ст}}_{\text{локоть}}$</th><th>0.61 Н·м</th></tr>
+      </tbody>
+    </table>
+
+    <p>≈ 6.2 кг·см. MG996R с 11 кг·см справляется с запасом ~1.8×. Это меньше целевых 2×: с грузом 200 г локоть не стоит долго держать в горизонтали. С грузом 150 г запас — 2.0×.</p>
+
+    <h3>4.4 Поворот предплечья ($\theta_4$)</h3>
+    <p>
+      Ось идёт вдоль предплечья. Пока кисть выпрямлена, все массы лежат на оси, и момент равен нулю. Он
+      появляется, когда инструмент отведён в сторону: при горизонтальном предплечье
+      $|\tau_4| = g\,C\,|\sin\theta_4 \sin\theta_5|$, где $C$ — статический момент кисти, схвата и груза
+      относительно оси кисти. Худший случай — $\theta_4 = \theta_5 = 90°$:
+    </p>
+    <div class="formula">
+      $$ \tau_4^{\max} \;=\; g\,C \;=\; 9.81 \cdot 0.0195 \;\approx\; 0.19\,\text{Н·м}. $$
+    </div>
+    <p>
+      ≈ 2.0 кг·см — столько же, сколько у наклона кисти. MG90S (2.2 кг·см) остался бы без запаса, поэтому ставим
+      MG996R. Вес кисти держит подшипник 6804ZZ, вал серво передаёт только кручение.
+    </p>
+
+    <h3>4.5 Наклон кисти ($\theta_5$)</h3>
+    <table class="compact">
+      <thead><tr><th>Звено / груз</th><th>Масса, кг</th><th>Расстояние $d$, м</th><th>Момент, Н·м</th></tr></thead>
+      <tbody>
+        <tr><td>Звено 4 (центр)</td><td>0.07</td><td>0.030</td><td>0.021</td></tr>
+        <tr><td>Схват</td>                 <td>0.09</td><td>0.060</td><td>0.053</td></tr>
+        <tr><td>Груз</td>                  <td>0.20</td><td>0.060</td><td>0.118</td></tr>
+        <tr><th colspan="3" style="text-align:right">$\tau^{\text{ст}}_{\text{кисть}}$</th><th>0.19 Н·м</th></tr>
+      </tbody>
+    </table>
+
+    <p>≈ 2.0 кг·см. MG90S (2.2 кг·см) на пределе, MG996R (11 кг·см) — с большим запасом. Выбираем MG996R для запаса по динамическим нагрузкам.</p>
+
+    <h3>4.6 Поворот кисти ($\theta_6$)</h3>
+    <p>Ось проходит вдоль инструмента, так что гравитация создаёт момент только если центр масс груза смещён радиально от оси. Считаем максимальное смещение 20 мм:</p>
+    <div class="formula">
+      $$ \tau_6^{\text{ст}} \;\le\; m_{\text{груз}}\,g\,r_{\text{смещ}} \;=\; 0.2 \cdot 9.81 \cdot 0.02 \;\approx\; 0.04\,\text{Н·м}. $$
+    </div>
+    <p>≈ 0.4 кг·см. MG90S (2.2 кг·см) — с большим запасом.</p>
+
+    <h3>4.7 Схват</h3>
+    <p>
+      Усилие удержания зависит от трения между захватом и предметом. Чтобы удержать предмет
+      массой $m$ при коэффициенте трения $\mu = 0.5$ (резина по картону):
+    </p>
+    <div class="formula">
+      $$ F_{\text{зажим}} \;\ge\; \frac{m g}{2 \mu} \;=\; \frac{0.2 \cdot 9.81}{2 \cdot 0.5} \;\approx\; 2\,\text{Н}. $$
+      <span class="eq-num">(4)</span>
+    </div>
+    <p>Если у нас параллелограммный схват с рычагом 30 мм, требуемый момент серво: $\tau = F \cdot r = 2 \cdot 0.03 = 0.06$ Н·м ≈ 0.6 кг·см. MG90S справляется с запасом 3×.</p>
+
+    <h2 id="worst-case">5. Худший случай и запас</h2>
+    <p>Производители указывают <em>пиковый</em> момент серво — на короткое время и при идеальном напряжении. Реальный устойчивый момент — 60–70% от него. Поэтому к расчёту (2) применяется коэффициент запаса:</p>
+    <div class="formula">
+      $$ \tau_{\text{серво}} \;\ge\; k_{\text{зап}} \cdot \tau_j^{\text{ст}}, \qquad k_{\text{зап}} = 2.0 \div 3.0. $$
+      <span class="eq-num">(5)</span>
+    </div>
+
+    <p>
+      Для плеча с $\tau^{\text{ст}} = 1.24\,\text{Н·м}$ и $k_{\text{зап}} = 2$ нужен мотор с
+      пиковым моментом $\geq 2.49\,\text{Н·м} \approx 25\,\text{кг·см}$. DS3218 (20 кг·см)
+      не дотягивает. DS3235 даёт 32 кг·см при 6 В, то есть 3.14 Н·м: запас ≈ 2.5×, с грузом 150 г — 2.8×.
+      Момент заявлен продавцами, поэтому перед сборкой проверьте серво грузом на рычаге.
+    </p>
+
+    <h3>Откуда берётся 2× запас</h3>
+    <p>Запас распределяется по трём источникам:</p>
+    <ul>
+      <li><strong>×1.3</strong>: разница между «пиковым» и реальным устойчивым моментом серво.</li>
+      <li><strong>×1.3</strong>: динамический вклад (ускорения). Обычно 20–30% от статики.</li>
+      <li><strong>×1.2</strong>: «непредвиденные» — погрешности измерения масс, температурные эффекты, износ.</li>
+    </ul>
+    <p>Произведение $1.3 \cdot 1.3 \cdot 1.2 \approx 2.0$. Это и есть классический «двукратный запас».</p>
+
+    <div class="callout danger">
+      <span class="label">не экономить</span>
+      Серво на пределе момента — это <strong>гудящий и нагревающийся</strong> сервопривод,
+      который проживёт пару часов до выхода из строя обмотки. Запас 2× — минимальный, 3× —
+      комфортный. На плече в нашем проекте итоговый выбор — DS3235: DS3218 остаётся допустимым
+      промежуточным вариантом, но работает ближе к пределу: запас 1.6×.
+    </div>
+
+    <h3>Учёт динамики (предварительно)</h3>
+    <p>Подробно — в <a href="mechanics-dynamics.html">«Динамика»</a>. Кратко: к статическому моменту прибавляется инерционный:</p>
+    <div class="formula">
+      $$ \tau_j^{\text{дин}} \;=\; I_j^{\text{eff}}\, \ddot{\theta}_j \,+\, \text{кориолис}, $$
+      <span class="eq-num">(6)</span>
+    </div>
+    <p>
+      где $I_j^{\text{eff}}$ — эффективный момент инерции «всего, что подключено» к суставу $j$.
+      Для медленных движений (≤ 60°/с) динамический член обычно 20–30% от статического. На
+      плече это даёт суммарный пик $\tau_{\max} \approx 1.6\,\text{Н·м}$, и $k_{\text{зап}} = 2$
+      от этой цифры — целевой ориентир.
+    </p>
+
+    <h2 id="gear-ratio">6. Передаточные числа</h2>
+    <p>
+      Если момент мотора недостаточен, ставим редуктор. Передаточное число $i$ связывает
+      входной (мотор) и выходной (сустав) валы:
+    </p>
+    <div class="formula">
+      $$
+      \tau_{\text{сустав}} = i\,\eta\,\tau_{\text{мотор}}, \qquad
+      \omega_{\text{сустав}} = \frac{\omega_{\text{мотор}}}{i}.
+      $$
+      <span class="eq-num">(7)</span>
+    </div>
+
+    <p>То есть «обменять скорость на момент» в $i$ раз. Выбор $i$ — компромисс:</p>
+
+    <div class="two-col">
+      <div>
+        <h4>Маленький $i$</h4>
+        <ul>
+          <li>Высокая скорость на выходе.</li>
+          <li>Малый момент.</li>
+          <li>Малые габариты редуктора.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Большой $i$</h4>
+        <ul>
+          <li>Большой момент.</li>
+          <li>Низкая скорость, дискомфортные траектории.</li>
+          <li>Большой люфт (накопительно).</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>Оптимальное $i$ при заданном моменте сустава $\tau_j$ и моменте мотора $\tau_m$:</p>
+    <div class="formula">
+      $$ i \;\ge\; \frac{\tau_j}{\eta\,\tau_m}. $$
+      <span class="eq-num">(8)</span>
+    </div>
+
+    <h3>Impedance matching</h3>
+    <p>А для энергетически оптимального ускорения — <strong>impedance matching</strong>: приведённая инерция нагрузки равна инерции ротора:</p>
+    <div class="formula">
+      $$ i_{\text{opt}} \;=\; \sqrt{\frac{I_{\text{нагр}}}{I_{\text{ротор}}}}. $$
+      <span class="eq-num">(9)</span>
+    </div>
+
+    <p>
+      Почему именно это: эффективная инерция, ощущаемая мотором с нагрузкой через редуктор,
+      равна $I_{\text{мотор}} + I_{\text{нагр}}/i^2$. Чтобы за минимальное время разогнать
+      нагрузку, нужно балансировать эти два члена — отсюда условие равенства.
+    </p>
+
+    <p>
+      Для DIY-руки с хобби-серво этой подстройки сделать нельзя (редуктор встроен в серво),
+      но при выборе BLDC + внешний редуктор это становится важным параметром.
+    </p>
+
+    <h2 id="thermal">7. Тепловой режим и RMS-нагрузка</h2>
+    <p>
+      Мотор греется на $I^2 R$. Не пиковый момент, а <strong>среднеквадратичный</strong>
+      определяет, перегреется обмотка или нет. RMS-момент по циклу длительности $T$:
+    </p>
+    <div class="formula">
+      $$ \tau_{\text{RMS}} \;=\; \sqrt{\frac{1}{T} \int_0^T \tau(t)^2\,dt}. $$
+      <span class="eq-num">(10)</span>
+    </div>
+
+    <p>Для дискретного цикла «движение–пауза»:</p>
+    <div class="formula">
+      $$ \tau_{\text{RMS}} \;=\; \sqrt{\frac{\sum_k \tau_k^2 \cdot \Delta t_k}{\sum_k \Delta t_k}}. $$
+      <span class="eq-num">(11)</span>
+    </div>
+
+    <p>Правило проектирования:</p>
+    <div class="formula">
+      $$ \tau_{\text{RMS}} \;\le\; \tau_{\text{ном}}, \quad \tau_{\text{пик}} \;\le\; \tau_{\text{макс}}. $$
+      <span class="eq-num">(12)</span>
+    </div>
+
+    <h3>Почему именно RMS</h3>
+    <p>
+      Тепло выделяется как $P = I^2 R$. Если ток меняется во времени, среднее за период тепло —
+      это $\overline{I^2 R} = R \cdot \overline{I^2}$. Эквивалентный «постоянный» ток, дающий
+      то же тепло, — это $I_{\text{eff}} = \sqrt{\overline{I^2}}$, среднеквадратичный.
+      Поскольку $\tau \propto I$, тот же критерий работает и для момента.
+    </p>
+
+    <div class="example">
+      <span class="tag">пример</span>
+      <h4>Тепловой расчёт цикла «взять–перенести–отпустить»</h4>
+      <p>Цикл 4 с:</p>
+      <ul>
+        <li>1.0 с разгон: $\tau = 1.5\,\text{Н·м}$</li>
+        <li>1.5 с движение: $\tau = 1.0\,\text{Н·м}$</li>
+        <li>1.0 с торможение: $\tau = 1.2\,\text{Н·м}$</li>
+        <li>0.5 с пауза: $\tau = 0.8\,\text{Н·м}$ (удержание)</li>
+      </ul>
+      <p>
+        $\tau_{\text{RMS}} = \sqrt{(1.5^2\cdot 1 + 1.0^2\cdot 1.5 + 1.2^2\cdot 1.0 + 0.8^2\cdot 0.5)/4}$
+        $= \sqrt{(2.25 + 1.50 + 1.44 + 0.32)/4} = \sqrt{1.38} \approx 1.17\,\text{Н·м}$.
+      </p>
+      <p>Это значение должно быть ниже номинала, не пика. Для MG996R с номиналом ≈ 0.7 Н·м — превышение в 1.7×, обмотка перегреется. Для DS3235 запас комфортнее; DS3218 в такой задаче уже требует внимательного контроля температуры.</p>
+    </div>
+
+    <h3>Тепловая постоянная</h3>
+    <p>
+      Если RMS превышает номинал на короткое время, ничего страшного — мотор имеет тепловую
+      инерцию. Постоянная времени нагрева $\tau_{\text{нагр}}$ — типично 5–10 минут для
+      хобби-серво. Это означает:
+    </p>
+    <ul>
+      <li><strong>Кратковременная перегрузка</strong> (1–2 мин) — допустима, обмотка не успеет нагреться выше критического.</li>
+      <li><strong>Длительная перегрузка</strong> (10+ мин) — критична, обмотка достигает равновесной температуры, где RMS-баланс не сходится.</li>
+    </ul>
+
+    <h3>Дюти-цикл</h3>
+    <p>Многие моторы (особенно DC и шаговые) выдерживают пиковую нагрузку только на коротких интервалах. Дюти-цикл:</p>
+    <div class="formula">
+      $$ DC \;=\; \frac{t_{\text{нагрузка}}}{t_{\text{цикл}}}. $$
+      <span class="eq-num">(13)</span>
+    </div>
+    <p>
+      У промышленных серво часто пишут «S1: непрерывная работа, $DC = 100\%$» или «S3: 25% в час».
+      У хобби-серво ничего не пишут — по факту они рассчитаны на $\sim 30\%$ цикла под нагрузкой.
+      Поэтому ноющий звук серво в удержании — норма, но <strong>не нагрев корпуса</strong>.
+    </p>
+
+    <h2 id="speed">8. Скорость</h2>
+    <p>Если задача предполагает скорость TCP $v$ и максимальный «вылет» руки $R$, то максимальная угловая скорость сустава:</p>
+    <div class="formula">
+      $$ \omega_{\max} \;\ge\; \frac{v}{R}. $$
+      <span class="eq-num">(14)</span>
+    </div>
+
+    <p>Для $v = 100$ мм/с и $R = 260$ мм: $\omega_{\max} \geq 0.39\,\text{рад/с} = 22.3\,°/\text{с}$ — все хобби-серво это легко перекрывают (MG996R даёт $60°/0.17\,\text{с} = 350\,°/\text{с}$, MG90S — 750 °/с).</p>
+
+    <p>Если же делается «быстрая» рука для сортировки (TCP до 1 м/с), требуется $\omega \geq 220\,°/\text{с}$, и нужно смотреть на «скорость без нагрузки» в datasheet, помня, что под нагрузкой она падает на 30–50%.</p>
+
+    <h3>Скорость под нагрузкой</h3>
+    <p>В datasheet серво указывают «60° за время $t_{60}$» — это <em>скорость без нагрузки</em>. Под нагрузкой $\tau_L$ скорость падает приблизительно линейно:</p>
+    <div class="formula">
+      $$ \omega(\tau_L) \;=\; \omega_0 \cdot \left(1 - \frac{\tau_L}{\tau_{\text{ст}}}\right). $$
+      <span class="eq-num">(15)</span>
+    </div>
+    <p>
+      Для MG996R с $\omega_0 = 350°/\text{с}$, $\tau_{\text{ст}} = 11$ кг·см и нагрузкой 5 кг·см:
+      $\omega(5) \approx 350 \cdot 0.55 \approx 192°/\text{с}$. Это всё ещё больше, чем нужно
+      для большинства DIY-задач.
+    </p>
+
+    <h2 id="power-budget">9. Бюджет питания</h2>
+    <p>
+      Каждое серво потребляет ток пропорционально моменту: $I = \tau / K_t$. У хобби-серво
+      $K_t$ на выходном валу — порядка 0.5 Н·м/А для MG996R, 1 Н·м/А для DS3235 и 0.25 Н·м/А для MG90S
+      (грубая оценка по току и моменту срыва). Тогда пиковые токи для нашей конфигурации:
+    </p>
+
+    <table>
+      <thead><tr><th>Сустав</th><th>Серво</th><th>$\tau$ пиковый, Н·м</th><th>$I$ пиковый, А</th></tr></thead>
+      <tbody>
+        <tr><td>База</td><td>MG996R</td><td>~0.5 (динамика)</td><td>1.0</td></tr>
+        <tr><td>Плечо</td><td>DS3235</td><td>~2.5</td><td>2.5</td></tr>
+        <tr><td>Локоть</td><td>MG996R</td><td>~1.0</td><td>2.0</td></tr>
+        <tr><td>Поворот предплечья</td><td>MG996R</td><td>~0.3</td><td>0.6</td></tr>
+        <tr><td>Кисть-наклон</td><td>MG996R</td><td>~0.3</td><td>0.6</td></tr>
+        <tr><td>Кисть-поворот</td><td>MG90S</td><td>~0.1</td><td>0.4</td></tr>
+        <tr><td>Схват</td><td>MG90S</td><td>~0.1</td><td>0.4</td></tr>
+        <tr><th colspan="3" style="text-align:right">Пиковый суммарный</th><th>7.5 А</th></tr>
+        <tr><th colspan="3" style="text-align:right">Средний рабочий</th><th>~2 А</th></tr>
+      </tbody>
+    </table>
+
+    <h3>Выбор блока питания</h3>
+    <ul>
+      <li><strong>По напряжению</strong>: всем трём моделям серво подходит 6 В. Мощный блок ровно на 6 В найти трудно, поэтому берём сетевой блок 12 В и понижающий модуль 12 → 6 В. От тех же 12 В через LM2596 питается ESP32. Из 6 В делать 5 В этой микросхемой нельзя: ей нужен запас по входному напряжению больше вольта.</li>
+      <li><strong>По току</strong>: пиковый ≈ 7.5 А на шине 6 В. Модуль должен отдавать 12 А длительно (запас ×1.6): у дешёвых плат в названии стоит кратковременный максимум. При КПД 85% эти 72 Вт берут от блока $72 / 0.85 / 12 \approx 7$ А, поэтому блок — 12 В / 8 А.</li>
+      <li><strong>Стабильность</strong>: выставьте 6.0 В мультиметром до подключения серво и проверьте напряжение под нагрузкой. Крутилку модуля зафиксируйте: 12 В на шине сожгут все серво сразу.</li>
+    </ul>
+
+    <h3>Сглаживание пиков</h3>
+    <div class="formula">
+      $$ C \;\approx\; \frac{I_{\text{пик}} \cdot t_{\text{пик}}}{\Delta V}, $$
+      <span class="eq-num">(16)</span>
+    </div>
+    <p>
+      где $t_{\text{пик}}$ — длительность пикового тока (~100 мс при старте серво), $\Delta V$ —
+      допустимое падение напряжения (~0.5 В). $C = 7.5 \cdot 0.1 / 0.5 = 1.5$ Ф… это не имеет
+      смысла; реально достаточно $4700 - 10000$ мкФ × 16 В на шине питания серво, которые
+      сгладят кратковременные броски тока.
+    </p>
+
+    <h2 id="cables">10. Сечение кабелей</h2>
+    <p>Падение напряжения на кабеле длиной $L$ при токе $I$:</p>
+    <div class="formula">
+      $$ \Delta V \;=\; \rho\,\frac{2L}{S}\,I, $$
+      <span class="eq-num">(17)</span>
+    </div>
+    <p>где $\rho = 1.7 \cdot 10^{-8}$ Ом·м — удельное сопротивление меди, $S$ — сечение, $2L$ — длина двойного провода (туда-обратно).</p>
+
+    <table class="compact">
+      <thead><tr><th>AWG</th><th>Сечение, мм²</th><th>Макс. ток (быт.), А</th><th>Применение в RoboArm</th></tr></thead>
+      <tbody>
+        <tr><td>14</td><td>2.08</td><td>~15</td><td>Модуль 6 В → выключатель → колодка</td></tr>
+        <tr><td>18</td><td>0.82</td><td>~7</td><td>Линия питания плеча</td></tr>
+        <tr><td>22</td><td>0.32</td><td>~3</td><td>Линии питания малых серво</td></tr>
+        <tr><td>26</td><td>0.13</td><td>~1</td><td>Сигнальные линии PCA9685 → серво</td></tr>
+        <tr><td>28</td><td>0.08</td><td>~0.5</td><td>I²C, UART для отладки</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Силовая линия от модуля 6 В до клеммной колодки — короткая (10–15 см), 14 AWG. Провода
+      от колодки к серво — длинные (до 50 см на конец руки), 22 AWG для питания + 26 AWG для сигнала.
+    </p>
+
+    <h2 id="numbers">11. Итоговая таблица для RoboArm</h2>
+    <p>Сведём всё в одну итоговую таблицу:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Сустав</th>
+          <th>$\tau^{\text{ст}}$, Н·м</th>
+          <th>$k_{\text{зап}}$</th>
+          <th>$\tau_{\text{серво}}$, Н·м</th>
+          <th>$\tau_{\text{серво}}$, кг·см</th>
+          <th>Выбор</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>База ($\theta_1$)</td>          <td>~0 (вертикальная ось)</td><td>—</td><td>—</td><td>—</td><td>MG996R</td></tr>
+        <tr><td>Плечо ($\theta_2$)</td>          <td>1.24</td>                  <td>2.0</td><td>2.49</td><td>25</td><td>DS3235 (32 кг·см при 6 В, запас 2.5×)</td></tr>
+        <tr><td>Локоть ($\theta_3$)</td>         <td>0.61</td>                  <td>2.0</td><td>1.21</td><td>12</td><td>MG996R (запас 1.8×)</td></tr>
+        <tr><td>Поворот предплечья ($\theta_4$)</td> <td>0.19</td>           <td>2.0</td><td>0.38</td><td>3.9</td><td>MG996R (с запасом)</td></tr>
+        <tr><td>Наклон кисти ($\theta_5$)</td>   <td>0.19</td>                  <td>2.0</td><td>0.38</td><td>3.9</td><td>MG996R (с запасом)</td></tr>
+        <tr><td>Поворот кисти ($\theta_6$)</td>  <td>~0.04</td>                  <td>—</td><td>—</td><td>—</td><td>MG90S</td></tr>
+        <tr><td>Схват</td>                       <td>0.06</td>                  <td>2.0</td><td>0.12</td><td>1.2</td><td>MG90S</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Итоговый комплект моторов</h3>
+    <div class="specs">
+      <div class="spec"><div class="label">База</div><div class="value">MG996R</div></div>
+      <div class="spec"><div class="label">Плечо</div><div class="value">DS3235</div></div>
+      <div class="spec"><div class="label">Локоть</div><div class="value">MG996R</div></div>
+      <div class="spec"><div class="label">Поворот предплечья</div><div class="value">MG996R</div></div>
+      <div class="spec"><div class="label">Наклон кисти</div><div class="value">MG996R</div></div>
+      <div class="spec"><div class="label">Поворот кисти</div><div class="value">MG90S</div></div>
+      <div class="spec"><div class="label">Схват</div><div class="value">MG90S</div></div>
+    </div>
+
+    <p>Общий бюджет на моторы по ценам из <a href="parts-3d.html#bom">BOM</a> — около $47. Блок питания 12 В / 8 А и модуль 12 → 6 В в этот расчёт не входят.</p>
+
+    <h2 id="flowchart">12. Блок-схема выбора</h2>
+    <p>Пошагово, как принимать решение для нового сустава:</p>
+
+    <pre><code>1. Какая ось?
+   ├ Вертикальная → гравитация даёт 0, считать только динамику.
+   └ Горизонтальная → считать статический момент по формуле (2).
+
+2. Посчитать τ_st.
+
+3. Какой запас?
+   ├ Прецизионный режим → k = 3.
+   ├ Динамика умеренная → k = 2.5.
+   └ Низкая динамика → k = 2.
+
+4. τ_req = k * τ_st.
+
+5. Выбрать минимальный подходящий класс серво: MG90S / MG996R / DS3218 / DS3235 / smart-серво.
+
+6. Проверить RMS-момент в типовом цикле — должен быть ниже номинала.
+
+7. Проверить тепловое равновесие: корпус не выше +50°C.
+
+8. Если не проходит → перейти к следующему серво или поставить редуктор.</code></pre>
+
+    <div class="callout warn">
+      <span class="label">земля</span>
+      Землю питания серво и землю логики ESP32/PCA9685 обязательно соединять в <strong>одной</strong>
+      точке, рядом с PCA9685. Иначе на длинных проводах серво «шумят» сигналом ШИМ, и серво
+      начинают дрожать.
+    </div>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>

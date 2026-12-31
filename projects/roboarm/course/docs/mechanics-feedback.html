@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Обратная связь — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Обратная связь</h1>
+    <p class="subtitle">Датчики положения, скорости, тока и температуры. Замкнутый контур и его параметры.</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#why">Зачем нужна обратная связь</a></li>
+        <li><a href="#position">Датчики положения</a></li>
+        <li><a href="#quadrature">Декодирование квадратурного сигнала</a></li>
+        <li><a href="#current">Датчики тока</a></li>
+        <li><a href="#imu">IMU и внешние датчики</a></li>
+        <li><a href="#limits">Концевики и нулевая позиция</a></li>
+        <li><a href="#pid">ПИД-регулятор</a></li>
+        <li><a href="#pid-tuning">Методы настройки ПИД</a></li>
+        <li><a href="#antiwindup">Защита от насыщения интегратора</a></li>
+        <li><a href="#feedforward">Feed-forward управление</a></li>
+        <li><a href="#cascade">Каскадные контуры</a></li>
+        <li><a href="#servo-inside">Что внутри хобби-серво</a></li>
+        <li><a href="#external">Внешняя обратная связь для RoboArm</a></li>
+        <li><a href="#ema-filter">EMA-фильтр для зашумлённых датчиков</a></li>
+        <li><a href="#deadband">Компенсация dead-band серво</a></li>
+      </ol>
+    </div>
+
+    <h2 id="why">1. Зачем нужна обратная связь</h2>
+    <p>
+      Открытое управление («команда → мотор → готово») работает только в идеальном мире:
+      нет трения, мотор повторяет команду точно, нагрузка известна. В реальности есть:
+    </p>
+    <ul>
+      <li><strong>Возмущения</strong>: внешние силы, вес груза, сопротивление кабеля.</li>
+      <li><strong>Нелинейность</strong>: трение покоя, люфт, гистерезис.</li>
+      <li><strong>Параметрические дрейфы</strong>: износ, температура, напряжение питания.</li>
+    </ul>
+    <p>
+      Замкнутый контур (closed-loop) сравнивает желаемое состояние с измеренным и корректирует
+      управление. Без обратной связи невозможно ни точное позиционирование, ни регулирование
+      момента, ни безопасное «остановиться при касании».
+    </p>
+
+    <!-- fig:loop -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 230" role="img" aria-label="Замкнутый контур положения" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="130" cy="80" r="20" fill="#1c2230" stroke="#e6e8eb" stroke-width="1.8"/>
+        <line x1="118" y1="80" x2="142" y2="80" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <line x1="130" y1="68" x2="130" y2="92" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <rect x="230" y="48" width="130" height="64" rx="6" fill="#1c2230" stroke="#7ce0a5" stroke-width="1.8"/>
+        <rect x="430" y="48" width="150" height="64" rx="6" fill="#1c2230" stroke="#ffb86b" stroke-width="1.8"/>
+        <line x1="24" y1="80" x2="100" y2="80" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M108 80 L98.9 75.9 L98.9 84.1 Z" fill="#6ea8ff"/>
+        <line x1="150" y1="80" x2="220" y2="80" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M228 80 L218.9 75.9 L218.9 84.1 Z" fill="#6ea8ff"/>
+        <line x1="360" y1="80" x2="420" y2="80" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M428 80 L418.9 75.9 L418.9 84.1 Z" fill="#6ea8ff"/>
+        <line x1="580" y1="80" x2="748" y2="80" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M756 80 L746.9 75.9 L746.9 84.1 Z" fill="#6ea8ff"/>
+        <circle cx="640" cy="80" r="4" fill="#c47ce0" stroke="none" stroke-width="1.5"/>
+        <path d="M640 80 L640 180 L512 180" fill="none" stroke="#c47ce0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M502 180 L511.1 184.1 L511.1 175.9 Z" fill="#c47ce0"/>
+        <rect x="380" y="154" width="122" height="52" rx="6" fill="#1c2230" stroke="#c47ce0" stroke-width="1.8"/>
+        <path d="M380 180 L130 180 L130 112" fill="none" stroke="#c47ce0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M130 101 L125.9 110.1 L134.1 110.1 Z" fill="#c47ce0"/>
+        <text x="98" y="68" fill="#7ce0a5" font-size="17" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+</text>
+        <text x="148" y="118" fill="#ff7a7a" font-size="18" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">−</text>
+        <text x="295" y="77" fill="#7ce0a5" font-size="15" text-anchor="middle" font-weight="600">ПИД</text>
+        <text x="295" y="97" fill="#9aa3b2" font-size="12" text-anchor="middle">считает команду</text>
+        <text x="505" y="77" fill="#ffb86b" font-size="15" text-anchor="middle" font-weight="600">мотор</text>
+        <text x="505" y="97" fill="#9aa3b2" font-size="12" text-anchor="middle">+ нагрузка</text>
+        <text x="52" y="68" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ*</text>
+        <text x="52" y="100" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">задание</text>
+        <text x="185" y="68" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">e</text>
+        <text x="185" y="100" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ошибка</text>
+        <text x="390" y="68" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">u</text>
+        <text x="390" y="100" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">команда</text>
+        <text x="704" y="68" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ</text>
+        <text x="704" y="100" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">угол вала</text>
+        <text x="441" y="177" fill="#c47ce0" font-size="14" text-anchor="middle" font-weight="600">энкодер</text>
+        <text x="441" y="195" fill="#9aa3b2" font-size="12" text-anchor="middle">измеряет угол</text>
+        <text x="250" y="171" fill="#c47ce0" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">измеренный угол</text>
+      </svg>
+      <figcaption>Замкнутый контур положения: измеренный угол $\theta$ вычитается из задания $\theta^\star$, ошибка $e$ идёт в ПИД, ПИД выдаёт команду $u$ на мотор.</figcaption>
+    </figure>
+    <!-- /fig:loop -->
+
+    <h3>Что даёт замкнутый контур</h3>
+    <ul>
+      <li><strong>Снижение чувствительности к параметрам</strong>: если мотор стал слабее на 10%, контур увеличит управляющий сигнал и компенсирует.</li>
+      <li><strong>Компенсация возмущений</strong>: внезапное усилие на руку → ошибка растёт → ПИД увеличивает момент → возвращает в позицию.</li>
+      <li><strong>Стабильность характеристик</strong>: время реакции, перерегулирование, погрешность задаются ПИД-параметрами, а не самим мотором.</li>
+      <li><strong>Безопасность</strong>: можно мониторить ошибку и аварийно остановиться при её превышении.</li>
+    </ul>
+
+    <h3>Цена обратной связи</h3>
+    <p>
+      Замкнутый контур может стать <strong>неустойчивым</strong>: если усиление слишком велико
+      или задержки слишком велики, система начинает осциллировать. Это даёт неприятный
+      побочный эффект: настройка ПИД — это компромисс между скоростью реакции и стабильностью.
+    </p>
+
+    <h2 id="position">2. Датчики положения</h2>
+
+    <h3>2.1 Потенциометр</h3>
+    <p>
+      Резистивная дорожка с подвижным контактом. Положение мотора → напряжение на средней ножке.
+      Простой, дешёвый, но <strong>ограниченного срока службы</strong> (механический износ) и
+      зашумлён. Используется внутри хобби-серво.
+    </p>
+    <div class="formula">
+      $$ V_{\text{вых}} = V_{\text{пит}} \cdot \frac{\theta - \theta_{\min}}{\theta_{\max} - \theta_{\min}}. $$
+      <span class="eq-num">(1)</span>
+    </div>
+
+    <h4>Линейность и шум</h4>
+    <p>
+      Обычные потенциометры имеют нелинейность 1–5% и тепловой шум в районе 1–10 мВ. Для 270°
+      хода и 5 В питания это ~0.1° угловой погрешности — приемлемо для хобби, но не для
+      прецизионных задач.
+    </p>
+
+    <h3>2.2 Инкрементальный энкодер</h3>
+    <p>
+      Колесо с прорезями + оптопары (или магнитный диск + датчики Холла). Выдаёт два прямоугольных
+      сигнала $A$ и $B$ в квадратуре — по фазам можно определить направление и точное угловое
+      перемещение.
+    </p>
+
+    <!-- fig:quad -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 320" role="img" aria-label="Квадратурный сигнал энкодера" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="110" y="40" width="192" height="232" rx="0" fill="rgba(110,168,255,0.06)" stroke="none" stroke-width="0"/>
+        <line x1="110" y1="48" x2="110" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="158" y1="48" x2="158" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="206" y1="48" x2="206" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="254" y1="48" x2="254" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="302" y1="48" x2="302" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="350" y1="48" x2="350" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="398" y1="48" x2="398" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="446" y1="48" x2="446" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="494" y1="48" x2="494" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="542" y1="48" x2="542" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="590" y1="48" x2="590" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="638" y1="48" x2="638" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <line x1="686" y1="48" x2="686" y2="268" stroke="#2a3347" stroke-width="1" stroke-linecap="round"/>
+        <path d="M90 104 L110 104 L110 60 L206 60 L206 104 L302 104 L302 60 L398 60 L398 104 L494 104 L494 60 L590 60 L590 104 L698 104" fill="none" stroke="#6ea8ff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M90 178 L158 178 L158 134 L254 134 L254 178 L350 178 L350 134 L446 134 L446 178 L542 178 L542 134 L638 134 L638 178 L698 178" fill="none" stroke="#ffb86b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="114.8" y1="34" x2="297.2" y2="34" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M302 34 L296.5 31.6 L296.5 36.4 Z" fill="#9aa3b2"/>
+        <path d="M110 34 L115.5 36.4 L115.5 31.6 Z" fill="#9aa3b2"/>
+        <line x1="306.8" y1="34" x2="345.2" y2="34" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+        <path d="M350 34 L344.5 31.6 L344.5 36.4 Z" fill="#9aa3b2"/>
+        <path d="M302 34 L307.5 36.4 L307.5 31.6 Z" fill="#9aa3b2"/>
+        <text x="66" y="88" fill="#6ea8ff" font-size="17" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">A</text>
+        <text x="66" y="162" fill="#ffb86b" font-size="17" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">B</text>
+        <text x="66" y="214" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">AB</text>
+        <text x="66" y="252" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">счёт</text>
+        <text x="134" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">10</text>
+        <text x="134" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text>
+        <text x="182" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">11</text>
+        <text x="182" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2</text>
+        <text x="230" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">01</text>
+        <text x="230" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3</text>
+        <text x="278" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">00</text>
+        <text x="278" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4</text>
+        <text x="326" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">10</text>
+        <text x="326" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5</text>
+        <text x="374" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">11</text>
+        <text x="374" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6</text>
+        <text x="422" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">01</text>
+        <text x="422" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">7</text>
+        <text x="470" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">00</text>
+        <text x="470" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">8</text>
+        <text x="518" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">10</text>
+        <text x="518" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">9</text>
+        <text x="566" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">11</text>
+        <text x="566" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">10</text>
+        <text x="614" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">01</text>
+        <text x="614" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">11</text>
+        <text x="662" y="214" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">00</text>
+        <text x="662" y="252" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">12</text>
+        <text x="206" y="29" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">период = 1 штрих</text>
+        <text x="326" y="29" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сдвиг 90°</text>
+        <text x="398" y="300" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вращение вперёд: 10 → 11 → 01 → 00; назад — обратный порядок</text>
+      </svg>
+      <figcaption>Квадратурный сигнал инкрементального энкодера: B отстаёт от A на четверть периода. Если считать все фронты обоих каналов, на один штрих приходится 4 отсчёта, а порядок состояний даёт направление.</figcaption>
+    </figure>
+    <!-- /fig:quad -->
+
+    <p>
+      Точность: число штрихов на оборот. Хобби-варианты — 100–2000 штрихов; 4× по квадратуре
+      даёт 400–8000 шагов/оборот.
+    </p>
+
+    <div class="proscons">
+      <div class="pros">
+        <h4>Плюсы</h4>
+        <ul>
+          <li>Высокая точность.</li>
+          <li>Простой интерфейс (два цифровых пина).</li>
+          <li>Высокая частота отсчётов.</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>Минусы</h4>
+        <ul>
+          <li>Не помнит абсолютное положение — нужен homing.</li>
+          <li>Пропуск импульсов на высокой скорости.</li>
+          <li>Чувствителен к ЭМП на длинных проводах.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="quadrature">3. Декодирование квадратурного сигнала</h2>
+    <p>
+      Чтобы извлечь направление и положение из двух прямоугольных сигналов $A, B$, используется
+      <strong>конечный автомат состояний</strong>. Состояние — это пара $(A, B)$, переход —
+      изменение одного из сигналов.
+    </p>
+
+    <table class="compact">
+      <thead><tr><th>Текущее</th><th>Следующее</th><th>Направление</th></tr></thead>
+      <tbody>
+        <tr><td>(0, 0)</td><td>(1, 0)</td><td>+1</td></tr>
+        <tr><td>(1, 0)</td><td>(1, 1)</td><td>+1</td></tr>
+        <tr><td>(1, 1)</td><td>(0, 1)</td><td>+1</td></tr>
+        <tr><td>(0, 1)</td><td>(0, 0)</td><td>+1</td></tr>
+        <tr><td>(0, 0)</td><td>(0, 1)</td><td>−1</td></tr>
+        <tr><td>(0, 1)</td><td>(1, 1)</td><td>−1</td></tr>
+        <tr><td>(1, 1)</td><td>(1, 0)</td><td>−1</td></tr>
+        <tr><td>(1, 0)</td><td>(0, 0)</td><td>−1</td></tr>
+      </tbody>
+    </table>
+
+    <p>Аппаратные реализации на STM32/ESP32 используют встроенные TIM-таймеры в режиме quadrature decoder, давая 4× разрешения «бесплатно». Программная реализация на прерываниях:</p>
+
+    <pre><code>// Прерывание на каждый фронт A или B
+volatile int32_t encoder_count = 0;
+volatile uint8_t last_AB = 0;
+
+const int8_t QUAD_TABLE[16] = {
+    0, -1, +1,  0,
+   +1,  0,  0, -1,
+   -1,  0,  0, +1,
+    0, +1, -1,  0
+};
+
+void IRAM_ATTR encoder_isr() {
+    uint8_t new_AB = (gpio_read(PIN_A) << 1) | gpio_read(PIN_B);
+    uint8_t idx = (last_AB << 2) | new_AB;
+    encoder_count += QUAD_TABLE[idx];
+    last_AB = new_AB;
+}</code></pre>
+
+    <p>Эта таблица учитывает все 16 возможных переходов; недопустимые (когда меняются оба сигнала одновременно — реально невозможно, кроме как ошибка) дают 0. Положительный счётчик — движение в одну сторону, отрицательный — в другую.</p>
+
+    <h3>2.3 Абсолютный энкодер</h3>
+    <p>
+      Каждое угловое положение кодируется уникальной комбинацией бит (Грей-код). Сразу после
+      включения известно текущее положение, homing не нужен.
+    </p>
+
+    <p>
+      Магнитные на чипах AS5048A, AS5600 — стандарт в open-source приводах (ODrive, MoteusController).
+      14-битное разрешение (16384 шага/оборот), SPI/I²C интерфейс, малая стоимость. <strong>Подходящий
+      кандидат для модернизации RoboArm.</strong>
+    </p>
+
+    <h4>Принцип работы AS5600</h4>
+    <p>
+      Внутри чипа — массив датчиков Холла, измеряющих компоненты магнитного поля диаметрально
+      намагниченного магнита, расположенного над чипом. По компонентам $B_x, B_y$ вычисляется
+      угол: $\theta = \operatorname{atan2}(B_y, B_x)$. Дальше — фильтр, цифровая обработка,
+      I²C-интерфейс с регистрами текущего угла.
+    </p>
+
+    <pre><code>// Чтение AS5600 по I²C
+#include &lt;Wire.h&gt;
+const uint8_t AS5600_ADDR = 0x36;
+const uint8_t AS5600_ANGLE_H = 0x0E;
+
+uint16_t read_angle() {
+    Wire.beginTransmission(AS5600_ADDR);
+    Wire.write(AS5600_ANGLE_H);
+    Wire.endTransmission(false);
+    Wire.requestFrom(AS5600_ADDR, (uint8_t)2);
+    uint16_t high = Wire.read();
+    uint16_t low  = Wire.read();
+    return ((high << 8) | low) & 0x0FFF;  // 12 бит
+}
+
+float angle_radians() {
+    return read_angle() * (2 * PI / 4096);
+}</code></pre>
+
+    <h3>2.4 Резольвер</h3>
+    <p>
+      Аналоговый датчик угла на основе вращающихся катушек индуктивности. Сигналы — $\sin\theta$
+      и $\cos\theta$. Очень устойчив к температуре и вибрации, поэтому стандарт в авиации и
+      промышленных приводах. Для DIY слишком дорог.
+    </p>
+
+    <h3>Сводка по датчикам положения</h3>
+    <table>
+      <thead><tr><th>Тип</th><th>Разрешение</th><th>Абсолютный?</th><th>Цена</th><th>Применимость к RoboArm</th></tr></thead>
+      <tbody>
+        <tr><td>Потенциометр</td>           <td>~0.5°</td>     <td>да</td><td>$1</td>     <td>Уже в серво</td></tr>
+        <tr><td>Инкрементальный оптический</td><td>0.1°</td>    <td>нет</td><td>$10–30</td><td>На валы сочленений</td></tr>
+        <tr><td>AS5600 (магнитный)</td>     <td>0.087°</td>    <td>да</td><td>$3</td>     <td>Лучший выбор для апгрейда</td></tr>
+        <tr><td>AS5048A</td>                 <td>0.022°</td>   <td>да</td><td>$10</td>    <td>Прецизионный апгрейд</td></tr>
+        <tr><td>Резольвер</td>               <td>0.005°</td>   <td>да</td><td>$200+</td>  <td>Излишне</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="current">4. Датчики тока</h2>
+    <p>
+      Ток через обмотку мотора пропорционален моменту (см. <a href="mechanics-actuators.html#dc">«Актуаторы»</a>, ф.&nbsp;1):
+      $\tau = K_t I$. Поэтому датчик тока — это <strong>косвенный датчик момента</strong>,
+      который позволяет:
+    </p>
+    <ul>
+      <li>Обнаружить столкновение («рука упёрлась» → ток подскакивает).</li>
+      <li>Регулировать силу схвата.</li>
+      <li>Защититься от заклинивания.</li>
+      <li>Реализовать «обучение по показу» (teaching by demonstration).</li>
+    </ul>
+
+    <h3>Типы датчиков тока</h3>
+    <table class="compact">
+      <thead><tr><th>Тип</th><th>Принцип</th><th>Точность</th><th>Изоляция</th></tr></thead>
+      <tbody>
+        <tr><td>Shunt resistor + ОУ</td>          <td>Падение на низкоомном резисторе</td>          <td>1–3%</td><td>нет</td></tr>
+        <tr><td>INA219, INA226</td>                <td>Готовая I²C-схема с шунтом</td>               <td>0.5%</td><td>нет</td></tr>
+        <tr><td>ACS712, ACS758</td>                <td>Холл-эффект</td>                              <td>1.5%</td><td>да</td></tr>
+        <tr><td>Изолированный CT</td>              <td>Токовый трансформатор</td>                    <td>0.5%</td><td>да</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Хобби-серво не выводят сигнал тока наружу — это одно из ключевых ограничений. В smart-серво
+      (Dynamixel и др.) ток измеряется и отдаётся по UART. Это одна из главных причин
+      переходить на BLDC+ODrive для серьёзных задач.
+    </p>
+
+    <h3>Что можно измерить общим датчиком на шине</h3>
+    <p>
+      Если поставить INA226 на главной шине питания 6 В, получим <strong>суммарный</strong> ток
+      всех серво. Этого достаточно для:
+    </p>
+    <ul>
+      <li>Аварийной защиты («суммарный ток &gt; 8 А → отключить всё»).</li>
+      <li>Мониторинга износа («средний ток в этом цикле растёт от месяца к месяцу»).</li>
+      <li>Детекции столкновения, если рука одна работает.</li>
+    </ul>
+    <p>
+      Для индивидуальной диагностики каждого сустава нужны отдельные датчики или smart-серво.
+    </p>
+
+    <h2 id="imu">5. IMU и внешние датчики</h2>
+    <p>
+      Иногда нужно знать ориентацию или ускорение <em>звена</em>, а не угол сочленения:
+    </p>
+    <ul>
+      <li><strong>Акселерометр</strong> — линейные ускорения трёх осей. Используется как «инклинометр» для определения наклона на стоящей руке.</li>
+      <li><strong>Гироскоп</strong> — угловые скорости. Дрейфует, нужна слитие с акселерометром.</li>
+      <li><strong>Магнитометр</strong> — направление на магнитный север. Чувствителен к стальным элементам корпуса.</li>
+      <li><strong>IMU 6-DOF (акс+гиро)</strong>: MPU6050, ICM42688. ~$3.</li>
+      <li><strong>IMU 9-DOF (с компасом)</strong>: BNO055 — встроенный фьюжен на чипе.</li>
+    </ul>
+
+    <p>
+      Если поставить IMU на схват, можно получить независимую оценку его ориентации в мировой
+      системе и калибровать кинематику. Также — обнаружить «удар» при столкновении: внезапный
+      пик в акселерометре. В RoboArm v1 не используем (упрощение), но интерфейс на ESP32 заложен.
+    </p>
+
+    <h3>Слияние данных (sensor fusion)</h3>
+    <p>
+      Акселерометр даёт точное значение наклона <em>в покое</em> (по вектору силы тяжести), но
+      шумит при движении. Гироскоп точен в кратковременной перспективе, но дрейфует.
+      <strong>Комплементарный фильтр</strong> объединяет их:
+    </p>
+    <div class="formula">
+      $$ \theta_k \;=\; \alpha\,(\theta_{k-1} + \omega_k\,\Delta t) \,+\, (1-\alpha)\,\theta_{\text{акс},k}, $$
+      <span class="eq-num">(2)</span>
+    </div>
+    <p>
+      где $\alpha \approx 0.98$ — вес для гироскопа в краткосрочной перспективе, $1-\alpha$ —
+      вес акселерометра в долгосрочной. Простой и стабильный для DIY; для прецизионных задач
+      используется Калман-фильтр или MAHONY/MADGWICK.
+    </p>
+
+    <h3>Датчики касания / усилия</h3>
+    <ul>
+      <li><strong>Тензодатчики</strong> (HX711 + load cell) — измеряют усилие напрямую. Применяются в «силовых» схватах.</li>
+      <li><strong>FSR (force sensing resistor)</strong> — изменение сопротивления от давления. Дёшево, но шумит.</li>
+      <li><strong>Кожа-датчик</strong> — массив FSR/ёмкостных элементов на корпусе. Для коллаборативных задач.</li>
+    </ul>
+
+    <h2 id="limits">6. Концевики и нулевая позиция</h2>
+    <p>
+      Энкодеры (кроме абсолютных) не знают, где они сейчас находятся, до тех пор, пока не пройдут
+      <strong>процедуру homing</strong> — нахождения известной нулевой позиции.
+    </p>
+
+    <h3>Типы концевиков</h3>
+    <table>
+      <thead><tr><th>Тип</th><th>Точность</th><th>Особенности</th></tr></thead>
+      <tbody>
+        <tr><td>Микропереключатель</td>    <td>±0.1 мм</td>           <td>Дёшев, требует механического контакта</td></tr>
+        <tr><td>Оптический (фотопрерыватель)</td><td>±0.05 мм</td>   <td>Бесконтактный, чувствителен к пыли</td></tr>
+        <tr><td>Индуктивный</td>             <td>±0.5 мм</td>          <td>Реагирует только на металл</td></tr>
+        <tr><td>Магнитный (геркон)</td>     <td>±0.5 мм</td>           <td>Бесконтактный, чистый</td></tr>
+        <tr><td>Sensorless (по току)</td>    <td>±1°</td>               <td>Упор в физический ограничитель, рост тока</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Алгоритм homing</h3>
+    <ol>
+      <li>Медленно двигаемся в направлении известного концевика.</li>
+      <li>Срабатывает концевик → останавливаемся.</li>
+      <li>Отходим на «безопасное смещение» (5–10°) и снова медленно подходим — для точности.</li>
+      <li>Записываем эту позицию как $\theta_i = 0$ (или известное калибровочное значение).</li>
+    </ol>
+
+    <p>В хобби-серво homing не нужен — потенциометр сразу знает положение. Но если перейти на BLDC+магнитный энкодер, homing становится обязательной частью включения.</p>
+
+    <h2 id="pid">7. ПИД-регулятор</h2>
+    <p>Самый распространённый алгоритм закрытого контура. Управление $u(t)$ как функция ошибки $e(t) = \theta^\star - \theta$:</p>
+    <div class="formula">
+      $$ u(t) \;=\; K_p\, e(t) \,+\, K_i \int_0^t e(\tau)\,d\tau \,+\, K_d \frac{de(t)}{dt}. $$
+      <span class="eq-num">(3)</span>
+    </div>
+
+    <table class="compact">
+      <thead><tr><th>Член</th><th>За что отвечает</th><th>Эффект при увеличении</th></tr></thead>
+      <tbody>
+        <tr><td>$P$ (proportional)</td><td>Реакция на текущую ошибку</td><td>Быстрее, но колебательнее</td></tr>
+        <tr><td>$I$ (integral)</td>      <td>Накопленную ошибку (статическую)</td><td>Убирает остаточную ошибку, но даёт перерегулирование</td></tr>
+        <tr><td>$D$ (derivative)</td>   <td>Скорость изменения ошибки</td><td>Демпфирует, гасит колебания</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Передаточная функция</h3>
+    <p>В частотной области (Лаплас):</p>
+    <div class="formula">
+      $$ C(s) \;=\; K_p \,+\, \frac{K_i}{s} \,+\, K_d\,s. $$
+      <span class="eq-num">(4)</span>
+    </div>
+    <p>Замкнутая передаточная функция системы с ПИД-регулятором и инерционным объектом $P(s) = 1/(Ms + B)$:</p>
+    <div class="formula">
+      $$ T(s) \;=\; \frac{C(s) P(s)}{1 + C(s) P(s)}. $$
+      <span class="eq-num">(5)</span>
+    </div>
+    <p>
+      Из этого можно посчитать полюса и оценить устойчивость, перерегулирование, время реакции.
+      В практике DIY редко доходит до полного анализа в S-плоскости — обычно настраивают
+      эмпирически.
+    </p>
+
+    <h3>Дискретная форма</h3>
+    <div class="formula">
+      $$
+      u_k \;=\; K_p\,e_k \,+\, K_i T_s \sum_{j=0}^{k} e_j \,+\, K_d \frac{e_k - e_{k-1}}{T_s},
+      $$
+      <span class="eq-num">(6)</span>
+    </div>
+    <p>где $T_s$ — период дискретизации. На ESP32 с $T_s = 10$ мс типичные значения:</p>
+    <pre><code>class PID:
+    def __init__(self, kp, ki, kd, dt, out_min=-1.0, out_max=1.0):
+        self.kp, self.ki, self.kd = kp, ki, kd
+        self.dt = dt
+        self.out_min, self.out_max = out_min, out_max
+        self.integral = 0.0
+        self.prev_err = 0.0
+
+    def step(self, setpoint, measured):
+        err = setpoint - measured
+        self.integral += err * self.dt
+        # Anti-windup: clamp integral
+        self.integral = max(-1.0, min(1.0, self.integral))
+        deriv = (err - self.prev_err) / self.dt
+        u = self.kp*err + self.ki*self.integral + self.kd*deriv
+        u = max(self.out_min, min(self.out_max, u))
+        self.prev_err = err
+        return u</code></pre>
+
+    <h2 id="pid-tuning">8. Методы настройки ПИД</h2>
+
+    <h3>Циглер-Никольс (классический)</h3>
+    <ol>
+      <li>$K_i = K_d = 0$. Увеличиваем $K_p$, пока не появятся устойчивые колебания.</li>
+      <li>Записываем критический $K_{p,c}$ и период колебаний $T_c$.</li>
+      <li>$K_p = 0.6 K_{p,c},\ K_i = 2 K_p / T_c,\ K_d = K_p T_c / 8$.</li>
+    </ol>
+
+    <h3>Метод проб и ошибок (manual)</h3>
+    <p>Самый распространённый. Эмпирическая последовательность:</p>
+    <ol>
+      <li>$K_d = K_i = 0$, $K_p$ — увеличивать, пока система быстро не реагирует, но не перерегулирует более 20%.</li>
+      <li>Добавить $K_d$ — гасит перерегулирование. Постепенно увеличиваем, пока не получим почти-критическую затухающую реакцию.</li>
+      <li>Добавить $K_i$ — убирает остаточную ошибку. Минимальный, чтобы не вызвать осцилляции.</li>
+      <li>Проверка на разных режимах: малое и большое задание, внешнее возмущение, переход через цель.</li>
+    </ol>
+
+    <h3>Метод реле (Astrom-Hagglund)</h3>
+    <p>
+      Вместо непрерывного управления подаём ступенчатый сигнал: $u = +U_0$, когда $e > 0$,
+      $u = -U_0$, когда $e < 0$. Система начинает осциллировать с периодом $T_u$ и амплитудой
+      $A_u$, по которым можно вычислить:
+    </p>
+    <div class="formula">
+      $$ K_{p,c} \;=\; \frac{4 U_0}{\pi A_u}, \qquad T_c = T_u. $$
+      <span class="eq-num">(7)</span>
+    </div>
+    <p>Дальше применить формулы Циглера-Никольса. Преимущество: не нужно «толкать систему к границе устойчивости» — система сама показывает критические параметры в режиме реле.</p>
+
+    <h3>AMIGO и SIMC</h3>
+    <p>
+      Более современные методы, основанные на идентификации модели первого порядка с задержкой
+      (FOPDT): $G(s) = K e^{-Ls}/(\tau s + 1)$. Используются в промышленных контроллерах. Для
+      DIY обычно избыточны.
+    </p>
+
+    <h3>Какие значения ожидать для RoboArm</h3>
+    <p>Внутри хобби-серво ПИД зашит и нам недоступен. Если же реализовать <em>внешний</em> контур (поверх серво по AS5600), типичные значения для плеча:</p>
+
+    <div class="specs">
+      <div class="spec"><div class="label">K_p</div><div class="value">2.0</div></div>
+      <div class="spec"><div class="label">K_i</div><div class="value">0.1</div></div>
+      <div class="spec"><div class="label">K_d</div><div class="value">0.05</div></div>
+      <div class="spec"><div class="label">T_s</div><div class="value">10<span class="unit">мс</span></div></div>
+    </div>
+
+    <h2 id="antiwindup">9. Защита от насыщения интегратора</h2>
+    <p>
+      Если ошибка большая и долгая (например, рука уперлась в препятствие), интегральный член
+      ПИД накапливает огромное значение. Когда препятствие исчезает, рука «выстреливает» в
+      противоположную сторону — это называется <strong>integrator windup</strong>.
+    </p>
+
+    <h3>Стратегии anti-windup</h3>
+    <ol>
+      <li><strong>Ограничение интеграла</strong>: $|I| \le I_{\max}$. Простой и работает.</li>
+      <li><strong>Условное интегрирование</strong>: накапливать интеграл только если выход не насыщен. Лучше, но сложнее.</li>
+      <li><strong>Back-calculation</strong>: при насыщении уменьшать интеграл пропорционально превышению.</li>
+      <li><strong>Tracking</strong>: подменять реальное управление «насыщенным» в формуле ПИД.</li>
+    </ol>
+
+    <p>Простейший back-calculation:</p>
+    <pre><code>def step(self, setpoint, measured):
+    err = setpoint - measured
+    u_unclamped = self.kp*err + self.ki*self.integral + self.kd*deriv
+    u = max(self.out_min, min(self.out_max, u_unclamped))
+
+    # Back-calculation: интегратор не накапливает, когда выход насыщен
+    if u != u_unclamped:
+        anti_windup_correction = (u - u_unclamped) / self.ki
+        self.integral += anti_windup_correction
+    else:
+        self.integral += err * self.dt
+    return u</code></pre>
+
+    <h2 id="feedforward">10. Feed-forward управление</h2>
+    <p>
+      ПИД реагирует на ошибку — то есть начинает работать <em>после</em> того, как ошибка
+      возникла. Feed-forward (FF) подаёт «правильное» управление до того, как ошибка появится,
+      используя модель системы.
+    </p>
+
+    <h3>Гравитационная компенсация</h3>
+    <p>
+      Для манипулятора: знаем, что в данной позе на сустав действует гравитационный момент
+      $G(\mathbf{q})$. Подаём предкомпенсирующий момент:
+    </p>
+    <div class="formula">
+      $$ u \;=\; G(\mathbf{q}) \,+\, \text{ПИД}(e). $$
+      <span class="eq-num">(8)</span>
+    </div>
+    <p>
+      Теперь ПИД компенсирует только остаточные ошибки модели, а не «весь» вес — это уменьшает
+      требуемые $K_p$ и улучшает динамику. <strong>Один из самых эффективных приёмов в
+      управлении манипуляторами.</strong>
+    </p>
+
+    <h3>Скоростной FF</h3>
+    <p>
+      Если знаем целевую траекторию заранее ($\theta^\star(t), \dot{\theta}^\star(t)$), подаём
+      $u = K_v\,\dot{\theta}^\star + \text{ПИД}(e)$. Это помогает «следовать» за быстрыми
+      командами, не отставая от траектории.
+    </p>
+
+    <h3>Полная динамическая FF</h3>
+    <p>Идеальный случай — подавать момент, соответствующий уравнению Лагранжа (см. <a href="mechanics-dynamics.html">«Динамика»</a>):</p>
+    <div class="formula">
+      $$ u \;=\; M(\mathbf{q})\,\ddot{\mathbf{q}}^\star \,+\, C(\mathbf{q},\dot{\mathbf{q}})\,\dot{\mathbf{q}}^\star \,+\, G(\mathbf{q}) \,+\, \text{ПИД}(e). $$
+      <span class="eq-num">(9)</span>
+    </div>
+    <p>
+      Это «inverse dynamics control». Требует знания всех параметров робота, но даёт идеальное
+      отслеживание траектории — ПИД становится корректирующим, а не основным.
+    </p>
+
+    <h2 id="cascade">11. Каскадные контуры</h2>
+    <p>
+      В прецизионных приводах обычно три вложенных ПИД-контура:
+    </p>
+    <ol>
+      <li><strong>Внешний</strong> — позиционный. Получает желаемую позу, выдаёт желаемую скорость.</li>
+      <li><strong>Средний</strong> — скоростной. Получает желаемую скорость, выдаёт желаемый ток.</li>
+      <li><strong>Внутренний</strong> — токовый. Получает желаемый ток, регулирует ШИМ на обмотке.</li>
+    </ol>
+
+    <!-- fig:cascade -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 260" role="img" aria-label="Каскад трёх регуляторов" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="70" y="60" width="126" height="58" rx="6" fill="#1c2230" stroke="#6ea8ff" stroke-width="1.8"/>
+        <rect x="258" y="60" width="126" height="58" rx="6" fill="#1c2230" stroke="#ffb86b" stroke-width="1.8"/>
+        <rect x="446" y="60" width="126" height="58" rx="6" fill="#1c2230" stroke="#7ce0a5" stroke-width="1.8"/>
+        <rect x="634" y="60" width="126" height="58" rx="6" fill="#1c2230" stroke="#c47ce0" stroke-width="1.8"/>
+        <line x1="14" y1="89" x2="60.8" y2="89" stroke="#e6e8eb" stroke-width="2" stroke-linecap="round"/>
+        <path d="M68 89 L59.8 85.3 L59.8 92.7 Z" fill="#e6e8eb"/>
+        <line x1="196" y1="89" x2="248.8" y2="89" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M256 89 L247.8 85.3 L247.8 92.7 Z" fill="#6ea8ff"/>
+        <line x1="384" y1="89" x2="436.8" y2="89" stroke="#ffb86b" stroke-width="2" stroke-linecap="round"/>
+        <path d="M444 89 L435.8 85.3 L435.8 92.7 Z" fill="#ffb86b"/>
+        <line x1="572" y1="89" x2="624.8" y2="89" stroke="#7ce0a5" stroke-width="2" stroke-linecap="round"/>
+        <path d="M632 89 L623.8 85.3 L623.8 92.7 Z" fill="#7ce0a5"/>
+        <path d="M740 118 L740 150 L509 150 L509 130" fill="none" stroke="#7ce0a5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M509 119 L505.3 127.2 L512.7 127.2 Z" fill="#7ce0a5"/>
+        <path d="M712 118 L712 186 L321 186 L321 130" fill="none" stroke="#ffb86b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M321 119 L317.3 127.2 L324.7 127.2 Z" fill="#ffb86b"/>
+        <path d="M684 118 L684 222 L133 222 L133 130" fill="none" stroke="#6ea8ff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M133 119 L129.3 127.2 L136.7 127.2 Z" fill="#6ea8ff"/>
+        <text x="133" y="85" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600">ПИД положения</text>
+        <text x="133" y="104" fill="#9aa3b2" font-size="12" text-anchor="middle">~50–200 Гц</text>
+        <text x="321" y="85" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600">ПИД скорости</text>
+        <text x="321" y="104" fill="#9aa3b2" font-size="12" text-anchor="middle">~1 кГц</text>
+        <text x="509" y="85" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600">ПИД тока</text>
+        <text x="509" y="104" fill="#9aa3b2" font-size="12" text-anchor="middle">~10–20 кГц</text>
+        <text x="697" y="85" fill="#c47ce0" font-size="14" text-anchor="middle" font-weight="600">мотор</text>
+        <text x="697" y="104" fill="#9aa3b2" font-size="12" text-anchor="middle">+ датчики</text>
+        <text x="38" y="78" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ*</text>
+        <text x="223" y="78" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ω*</text>
+        <text x="411" y="78" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">I*</text>
+        <text x="599" y="78" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ШИМ</text>
+        <text x="571.5" y="143" fill="#7ce0a5" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">измеренный ток I</text>
+        <text x="417.5" y="179" fill="#ffb86b" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">измеренная скорость ω</text>
+        <text x="323.5" y="215" fill="#6ea8ff" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">измеренный угол θ</text>
+      </svg>
+      <figcaption>Каскадная архитектура: внешний контур положения, средний — скорости, внутренний — тока. Каждый вложенный контур в несколько раз быстрее внешнего. Частоты — типичный порядок величины.</figcaption>
+    </figure>
+    <!-- /fig:cascade -->
+
+    <h3>Почему именно вложенно</h3>
+    <p>
+      Идея каскада: каждый внутренний контур быстрее внешнего на порядок. Тогда для внешнего
+      контура «внутренний + объект» выглядит как идеальный исполнитель команды без задержки.
+      Это упрощает настройку: каждый контур настраивается отдельно, не зависимо от других.
+    </p>
+
+    <p>В хобби-серво реализован только внешний (позиционный) контур, через DC-мотор без явного скоростного или токового. Это компромисс между простотой и производительностью.</p>
+
+    <h2 id="servo-inside">12. Что внутри хобби-серво</h2>
+    <p>Когда мы посылаем ШИМ-сигнал, внутри серво происходит:</p>
+    <ol>
+      <li>Декодер ширины импульса извлекает $\theta^\star$.</li>
+      <li>АЦП читает потенциометр → $\theta$.</li>
+      <li>Контроллер вычисляет ошибку $e = \theta^\star - \theta$.</li>
+      <li>Применяет ПИД (обычно только P + D, без интегральной части).</li>
+      <li>Подаёт ШИМ на H-мост, питающий DC-мотор.</li>
+    </ol>
+
+    <div class="callout warn">
+      <span class="label">ограничение</span>
+      Контур внутри серво — это <strong>чёрный ящик</strong>. Мы не видим:
+      <ul>
+        <li>Какой сейчас момент (ток).</li>
+        <li>Какая фактическая ошибка позиционирования.</li>
+        <li>Когда серво «застряло» под нагрузкой.</li>
+      </ul>
+      Для серьёзных задач это критично. В RoboArm v1 живём с этим, в v2 — переходим на цифровые
+      шины и/или внешние датчики.
+    </div>
+
+    <h2 id="external">13. Внешняя обратная связь для RoboArm</h2>
+    <p>Если ставить себе цель «знать точно угол сочленения», есть три уровня:</p>
+
+    <h3>Уровень 0: без внешних датчиков</h3>
+    <p>Доверяем потенциометру серво. Точность ±2°, неизвестная задержка отработки, нет защиты от заклинивания. <strong>Это текущая версия RoboArm.</strong></p>
+
+    <h3>Уровень 1: AS5600 на каждый сустав</h3>
+    <p>
+      Магнитный энкодер 12-бит, $3 за чип, подключение по I²C. На каждый сустав ставится диаметральный
+      магнит на оси сочленения, чип — на корпусе.
+    </p>
+    <div class="specs">
+      <div class="spec"><div class="label">Точность</div><div class="value">0.09<span class="unit">°</span></div></div>
+      <div class="spec"><div class="label">Цена/сустав</div><div class="value">~$5</div></div>
+      <div class="spec"><div class="label">Шина</div><div class="value">I²C (мультиплексор)</div></div>
+    </div>
+    <p>
+      ESP32 опрашивает все 5 энкодеров за ~3 мс. Получив реальный угол, можно реализовать
+      «дополнительный контур»: коррекция команды серво по факту отклонения. Эффективно
+      компенсирует люфт и перегрузку.
+    </p>
+
+    <h4>Адресация на одной шине</h4>
+    <p>
+      AS5600 имеет фиксированный I²C-адрес 0x36 — для нескольких чипов нужен либо мультиплексор
+      (TCA9548A, 8 каналов, ~$2), либо AS5048 с программируемым адресом. Мультиплексор —
+      проще: переключаем канал и читаем нужный энкодер.
+    </p>
+
+    <h3>Уровень 2: переход на BLDC + ODrive</h3>
+    <p>Полный контур позиционирования и тока, точность 0.1°, плавный пуск, обратная связь по моменту. См. <a href="mechanics-actuators.html">«Актуаторы»</a>.</p>
+
+    <h3>Параллельный мониторинг</h3>
+    <p>Независимо от уровня контроллера, полезно поставить:</p>
+    <ul>
+      <li><strong>Датчик тока на шине питания серво</strong> (INA226) — общий ток, можно отслеживать пики.</li>
+      <li><strong>Термистор на корпус DS3235</strong> — порог 60°C → программное замедление.</li>
+      <li><strong>IMU на схвате</strong> (BNO055) — проверка ориентации, обнаружение ударов.</li>
+    </ul>
+
+    <div class="callout ok">
+      <span class="label">прагматичный план</span>
+      Версия v1 RoboArm — без внешних датчиков, на честных хобби-серво. v1.5 — добавить
+      AS5600 на плечо и локоть (самые нагруженные). v2 — полный апгрейд на BLDC. Каждый
+      шаг даёт измеримое улучшение точности и не требует переписывать прошивку с нуля.
+    </div>
+
+    <h2 id="ema-filter">14. EMA-фильтр для зашумлённых датчиков</h2>
+    <p>
+      AS5600 выдаёт 12-битный угол по I²C с частотой ~1 кГц, но реальные показания «прыгают» на ±1–3 LSB
+      из-за электромагнитных помех от моторов и PWM-шины. На скорости 10 об/мин это ±0.07° — мало.
+      Но при нулевой скорости в режиме удержания дрожание вызывает непрерывные мелкие движения серво
+      (stick-slip), которые видны как гудение.
+    </p>
+
+    <h3>Экспоненциальное скользящее среднее (EMA)</h3>
+    <p>
+      Самый лёгкий фильтр, пригодный для встроенных систем. Одна переменная состояния, нет истории:
+    </p>
+
+    <div class="formula">
+      $$ y_k \;=\; \alpha \cdot x_k \;+\; (1 - \alpha) \cdot y_{k-1}, \quad \alpha \in (0, 1]. $$
+      <span class="eq-num">(F-1)</span>
+    </div>
+
+    <p>
+      При $\alpha = 1$ — нет фильтрации. При малом $\alpha$ — сильное сглаживание, но и задержка.
+      Связь с постоянной времени: $\tau \approx T_s / \alpha$, где $T_s$ — период дискретизации.
+    </p>
+
+    <table class="compact">
+      <thead><tr><th>$\alpha$</th><th>$T_s = 5$ мс → $\tau$</th><th>Применение</th></tr></thead>
+      <tbody>
+        <tr><td>0.5</td><td>10 мс</td><td>быстрые суставы, кисть</td></tr>
+        <tr><td>0.2</td><td>25 мс</td><td>плечо и локоть при медленных движениях</td></tr>
+        <tr><td>0.05</td><td>100 мс</td><td>удержание позиции (режим hold)</td></tr>
+      </tbody>
+    </table>
+
+    <pre><code>struct EmaFilter {
+    float alpha;
+    float state;
+    bool  initialized = false;
+
+    float update(float x) {
+        if (!initialized) { state = x; initialized = true; }
+        state = alpha * x + (1.0f - alpha) * state;
+        return state;
+    }
+};
+
+// Один фильтр на каждый сустав
+EmaFilter angleFilter[5] = {{0.2f}, {0.2f}, {0.3f}, {0.5f}, {0.5f}};
+
+// В цикле опроса AS5600 (каждые 5 мс)
+float rawDeg = as5600.getAngle() * 360.0f / 4096.0f;
+float filteredDeg = angleFilter[jointIdx].update(rawDeg);
+float theta = filteredDeg * DEG_TO_RAD;</code></pre>
+
+    <h3>Проблема разрыва у 360°</h3>
+    <p>
+      Если сустав проходит через 0°/360°, линейный EMA даёт артефакт: среднее между 359° и 1° = 180°.
+      Решение — фильтровать не в градусах, а в пространстве синус/косинус, затем конвертировать обратно:
+    </p>
+
+    <pre><code>struct AngleEma {
+    float alpha;
+    float sinState = 0, cosState = 1;  // начальное — 0°
+    bool  initialized = false;
+
+    float update(float deg) {
+        float rad = deg * DEG_TO_RAD;
+        float s = sinf(rad), c = cosf(rad);
+        if (!initialized) { sinState = s; cosState = c; initialized = true; }
+        sinState = alpha * s + (1.0f - alpha) * sinState;
+        cosState = alpha * c + (1.0f - alpha) * cosState;
+        return atan2f(sinState, cosState) * RAD_TO_DEG;
+    }
+};</code></pre>
+
+    <div class="callout note">
+      <span class="label">когда важно</span>
+      Для RoboArm суставы 2–4 не проходят через 0°/360° в рабочем диапазоне, поэтому линейного EMA
+      достаточно. Для базы (сустав 1) — нужна либо <code>AngleEma</code>, либо ограничить диапазон
+      до ±180° и работать с числами, не пересекающими ноль.
+    </div>
+
+    <h2 id="deadband">15. Компенсация dead-band серво</h2>
+    <p>
+      Хобби-серво игнорирует изменения команды меньше своей «мёртвой зоны» (dead-band) — типично
+      ±1–3 μs ШИМ, что соответствует ~0.1–0.3° угла. Это не дефект, а намеренная защита от
+      постоянного «подрагивания» у цели. Проблема возникает при точных траекториях: PID-регулятор
+      видит остаточную ошибку 0.2° и бесконечно «дёргает» серво, которое не реагирует.
+    </p>
+
+    <h3>Как обнаружить dead-band</h3>
+    <p>
+      Измерьте минимальный шаг, при котором сустав реально двигается. Алгоритм:
+    </p>
+    <ol>
+      <li>Поставьте сустав в нейтраль.</li>
+      <li>Добавляйте команду шагами по 1 μs, наблюдая за AS5600 (или по звуку).</li>
+      <li>Запишите <code>pwm_db</code> — первый шаг, давший видимое движение.</li>
+    </ol>
+
+    <div class="example">
+      <span class="tag">типичные значения</span>
+      MG996R: dead-band ≈ ±3 μs ≈ ±0.21°. MG90S: ±2 μs ≈ ±0.14°. Для DS3235 измерьте сами: продавцы это число обычно не указывают.
+    </div>
+
+    <h3>Компенсация: добавить импульс к команде</h3>
+    <p>
+      Когда управляющий сигнал ненулевой, но меньше dead-band, добавить поправку чуть больше порога —
+      серво «дотолкнуть» в нужную сторону:
+    </p>
+
+    <pre><code>// pwmDead — dead-band в микросекундах (измерить на конкретном серво!)
+//
+// Идея: серво игнорирует команды |delta| &lt; pwmDead. Если ПИД верхнего уровня
+// продолжает дёргать серво маленькими шагами в пределах этой зоны, мотор не
+// двигается, но потребляет ток — отсюда гудение и нагрев. Решение — «перепрыгнуть»
+// мёртвую зону: если хотим сдвинуться хоть на сколько-то, шлём ровно +pwmDead
+// (или -pwmDead) в нужную сторону. Серво двигается на дискретный квант, ПИД
+// видит изменение позиции и не «застревает».
+int applyDeadband(int pwmCommand, int pwmZero, int pwmDead) {
+    int delta = pwmCommand - pwmZero;
+    if (delta == 0) return pwmZero;            // нет команды — нет импульса
+    if (abs(delta) &lt; pwmDead) {
+        // Слишком маленькая команда — серво не услышит. «Дотолкнуть» на квант.
+        return pwmZero + (delta &gt; 0 ? pwmDead : -pwmDead);
+    }
+    return pwmCommand;                          // выше зоны — отправляем как есть
+}</code></pre>
+
+    <div class="callout warn">
+      <span class="label">осторожно</span>
+      Компенсация dead-band добавляет рывки при малых движениях. Применять только тогда, когда
+      ошибка позиционирования > 0.5° и вы точно знаете dead-band конкретного серво. Для грубых
+      задач (pick-and-place с точностью ±3 мм) компенсация не нужна.
+    </div>
+
+    <h3>Гистерезис для удержания</h3>
+    <p>
+      Альтернативный подход: не компенсировать dead-band, а <em>принять</em> его как зону нечувствительности.
+      Тогда PID «останавливает» интегральное накопление, когда ошибка < порога:
+    </p>
+
+    <pre><code>float pidUpdate(float error, float dt) {
+    const float DEAD_ZONE = 0.003f;  // рад, ≈ 0.17° — в пределах dead-band
+    if (fabsf(error) < DEAD_ZONE) {
+        // Обнулить ошибку для интегратора, но не выходной сигнал
+        integral = 0;
+        return 0;
+    }
+    integral += error * dt;
+    // ... остальной PID
+}</code></pre>
+
+    <p>
+      Этот приём называется «integral dead-band» — он предотвращает накопление ошибки в зоне, где
+      серво всё равно не реагирует. Сустав останавливается в пределах dead-band без непрерывных
+      поправок.
+    </p>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>

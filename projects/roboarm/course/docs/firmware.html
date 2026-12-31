@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Прошивка FK/IK на ESP32 — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Прошивка FK/IK на ESP32</h1>
+    <p class="subtitle">Как перенести калиброванную модель в микроконтроллер: радианы внутри, PWM на границе, лимиты перед движением и простые команды для проверки.</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#symptoms">Почему прошивка ломает красивую математику</a></li>
+        <li><a href="#boundaries">Граница между моделью и железом</a></li>
+        <li><a href="#data">Данные калибровки</a></li>
+        <li><a href="#fk">Прямая кинематика в коде</a></li>
+        <li><a href="#ik">Обратная кинематика и валидация</a></li>
+        <li><a href="#pwm">Преобразование угла в PWM</a></li>
+        <li><a href="#serial">Serial-команды для отладки</a></li>
+        <li><a href="#startup">Безопасный старт</a></li>
+        <li><a href="#watchdog">Watchdog timer</a></li>
+        <li><a href="#edge-cases">Граничные случаи и диагностика</a></li>
+        <li><a href="#exercises">Упражнения</a></li>
+      </ol>
+    </div>
+
+    <h2 id="symptoms">1. Почему прошивка ломает красивую математику</h2>
+    <p>
+      В браузере всё выглядит спокойно: IK нашёл углы, FK подтвердил TCP, ошибка до цели почти нулевая. На ESP32
+      та же идея может внезапно превратиться в рывок, дрожание или движение не в ту сторону. Причина обычно не
+      в тригонометрии, а в смешении уровней: где-то градусы попали туда, где ожидались радианы; где-то PWM
+      посчитали до проверки лимитов; где-то IK вернул геометрически верное, но механически невозможное решение.
+    </p>
+    <p>
+      Поэтому прошивка должна быть устроена как маленький конвейер. Сначала команда превращается в желаемые
+      углы. Потом эти углы проверяются против лимитов и скорости. Только после этого они переводятся в PWM и
+      отправляются в PCA9685. Если перепутать порядок, программа остаётся компилируемой, но перестаёт быть
+      безопасной.
+    </p>
+
+    <h2 id="boundaries">2. Граница между моделью и железом</h2>
+    <p>
+      Внутри математического слоя углы хранятся в радианах. Это снижает количество скрытых преобразований:
+      `sin`, `cos`, FK, IK и профили движения говорят на одном языке. Градусы допустимы только в интерфейсе для
+      человека, а PWM — только в драйвере сервоприводов. Такая граница кажется педантичной, но именно она
+      предотвращает ошибки вида «90 отправили как 90 радиан».
+    </p>
+
+    <div class="example">
+      <strong>Правило слоя.</strong>
+      `Kinematics` ничего не знает о PCA9685. `ServoDriver` ничего не знает о TCP. Между ними находится
+      `MotionController`, который проверяет лимиты и решает, можно ли применять найденные углы.
+    </div>
+
+    <div class="callout ok">
+      <span class="label">готовый проект</span>
+      Рабочая прошивка лежит рядом с курсом, в папке <code>projects/roboarm/firmware</code>. Она написана на ESP-IDF без
+      Arduino и делится на те же слои: <code>arm_core</code> — математика, лимиты и команды,
+      <code>servo_driver</code> — PCA9685, <code>settings</code> — калибровка в памяти платы. Фрагменты урока
+      используют библиотеки Arduino, потому что так короче; формулы в них те же.
+    </div>
+
+    <h2 id="data">3. Данные калибровки</h2>
+    <p>
+      После предыдущей главы у вас есть таблица каналов: нули PWM, знаки, минимальные и максимальные углы.
+      В прошивке её удобно хранить как массив структур. Тогда код движения не содержит магических чисел, а
+      смена сервопривода или перестановка качалки не требует переписывать IK.
+    </p>
+
+    <pre><code>struct JointCalib {
+  uint8_t channel;
+  float thetaMin;
+  float thetaMax;
+  int pwmZero;
+  float microsecondsPerRadian;
+  int sign;
+};
+
+JointCalib joints[6] = {
+  {0, -1.57f,  1.57f, 1500, 500.0f,  1},  // база
+  {1, -0.35f,  1.40f, 1512, 520.0f, -1},  // плечо
+  {2, -1.57f,  1.20f, 1490, 515.0f,  1},  // локоть
+  {3, -1.50f,  1.50f, 1500, 505.0f,  1},  // поворот предплечья
+  {4, -1.20f,  1.20f, 1505, 500.0f, -1},  // наклон кисти
+  {5, -1.57f,  1.57f, 1500, 480.0f,  1},  // поворот кисти
+};</code></pre>
+
+    <p>
+      Эти числа выше — пример формы, а не готовая калибровка. Реальные значения должны прийти из вашей таблицы.
+      Особенно осторожно относитесь к плечу: оно держит основную нагрузку, и его лимиты лучше сначала сделать
+      уже, чем позволяет механика.
+    </p>
+
+    <h2 id="fk">4. Прямая кинематика в коде</h2>
+    <p>
+      FK в прошивке нужна не только для красивого вывода координат. Она помогает проверять, куда программа
+      считает, что поставила TCP. После каждой команды можно печатать текущую оценку $(x,y,z)$ и углов инструмента $\phi, \psi, \rho$ и сравнивать
+      её с ожидаемой позой. Это не заменяет внешнее измерение, но быстро ловит перепутанные знаки и неверные
+      длины звеньев.
+    </p>
+
+    <p>
+      Ориентация шестиосной руки — матрица $3\times3$, поэтому нужны три маленькие функции поворота. Формулы те
+      же, что в уроке <a href="forward-kinematics.html#full-6dof">FK</a>; длины — в метрах, углы — в радианах.
+    </p>
+
+    <pre><code>struct Vec3 { float x, y, z; };
+struct Mat3 { float m[3][3]; };
+
+Mat3 mul(const Mat3&amp; a, const Mat3&amp; b) {
+  Mat3 c;
+  for (int i = 0; i &lt; 3; i++)
+    for (int j = 0; j &lt; 3; j++)
+      c.m[i][j] = a.m[i][0]*b.m[0][j] + a.m[i][1]*b.m[1][j] + a.m[i][2]*b.m[2][j];
+  return c;
+}
+Mat3 transpose(const Mat3&amp; a) {
+  Mat3 t;
+  for (int i = 0; i &lt; 3; i++) for (int j = 0; j &lt; 3; j++) t.m[i][j] = a.m[j][i];
+  return t;
+}
+Mat3 rotX(float a) { float c = cosf(a), s = sinf(a); return {{{1, 0, 0}, {0, c, -s}, {0, s, c}}}; }
+Mat3 rotZ(float a) { float c = cosf(a), s = sinf(a); return {{{c, -s, 0}, {s, c, 0}, {0, 0, 1}}}; }
+Mat3 pitchUp(float a) { float c = cosf(a), s = sinf(a); return {{{c, 0, -s}, {0, 1, 0}, {s, 0, c}}}; }
+
+struct Pose {
+  Vec3 p;   // TCP
+  Mat3 R;   // ориентация; первый столбец — куда смотрит инструмент
+};
+
+Pose forwardKinematics(const float q[6]) {
+  float t23 = q[1] + q[2];
+  float r = L2 * cosf(q[1]) + L3 * cosf(t23);   // центр кисти в плоскости руки
+  float z = L2 * sinf(q[1]) + L3 * sinf(t23);
+
+  Mat3 R = mul(rotZ(q[0]), pitchUp(t23));       // предплечье
+  R = mul(mul(mul(R, rotX(q[3])), pitchUp(q[4])), rotX(q[5]));
+
+  return {{ r * cosf(q[0]) + L4 * R.m[0][0],
+            r * sinf(q[0]) + L4 * R.m[1][0],
+            L1 + z         + L4 * R.m[2][0] }, R};
+}</code></pre>
+
+    <h2 id="ik">5. Обратная кинематика и валидация</h2>
+    <p>
+      IK возвращает кандидат на движение, а не приказ мотору. После решения нужно проверить достижимость,
+      лимиты каждого сустава и выбранную ветвь локтя. Если хотя бы один угол выходит за безопасный диапазон,
+      команда отклоняется. Пользователю лучше увидеть понятное сообщение `target outside joint limits`, чем
+      наблюдать, как рука пытается выполнить невозможную позу.
+    </p>
+
+    <p>
+      Цель задаётся точкой TCP и тремя углами: наклон $\phi$, рысканье $\psi$ от направления «база → TCP» и
+      крен $\rho$. Текущие углы нужны для сингулярности кисти: там $\theta_4$ остаётся на месте.
+    </p>
+
+    <pre><code>struct ToolTarget {
+  Vec3 p;                 // TCP, м
+  float phi, yaw, roll;   // рад
+};
+
+Mat3 toolRotation(const ToolTarget&amp; t) {
+  float azimuth = atan2f(t.p.y, t.p.x);
+  return mul(mul(rotZ(azimuth + t.yaw), pitchUp(t.phi)), rotX(t.roll));
+}
+
+Vec3 wristCenter(const ToolTarget&amp; t, const Mat3&amp; R) {
+  return { t.p.x - L4 * R.m[0][0], t.p.y - L4 * R.m[1][0], t.p.z - L4 * R.m[2][0] };
+}
+
+float wrapPi(float a) { return atan2f(sinf(a), cosf(a)); }
+
+// Возвращает false, если центр кисти вне кольца достижимости.
+bool solveIK(const ToolTarget&amp; t, bool elbowUp, const float qNow[6], float q[6]) {
+  Mat3 R = toolRotation(t);
+  Vec3 w = wristCenter(t, R);
+  float r = hypotf(w.x, w.y);
+  float z = w.z - L1;
+
+  float c3 = (r*r + z*z - L2*L2 - L3*L3) / (2 * L2 * L3);
+  if (fabsf(c3) > 1.0f + 1e-3f) return false;
+  c3 = fmaxf(-1.0f, fminf(1.0f, c3));           // защита acosf от округления
+
+  q[0] = r > 1e-5f ? atan2f(w.y, w.x) : qNow[0];
+  q[2] = elbowUp ? -acosf(c3) : acosf(c3);
+  q[1] = wrapPi(atan2f(z, r) - atan2f(L3 * sinf(q[2]), L2 + L3 * c3));
+
+  // Кисть: r36 = R03^T * R
+  Mat3 k = mul(transpose(mul(rotZ(q[0]), pitchUp(q[1] + q[2]))), R);
+  float s5 = hypotf(k.m[1][0], k.m[2][0]);
+  if (s5 &lt; 0.01f) {                             // оси θ4 и θ6 совпали
+    q[3] = qNow[3];
+    q[4] = 0;
+    q[5] = wrapPi(atan2f(k.m[2][1], k.m[1][1]) - qNow[3]);
+    return true;
+  }
+  q[3] = atan2f(-k.m[1][0], k.m[2][0]);
+  q[4] = atan2f(s5, k.m[0][0]);
+  q[5] = atan2f(-k.m[0][1], -k.m[0][2]);
+  if (fabsf(q[3]) > float(M_PI) / 2) {          // второе решение: θ4 остаётся в ±90°
+    q[3] = wrapPi(q[3] + float(M_PI));
+    q[4] = -q[4];
+    q[5] = wrapPi(q[5] + float(M_PI));
+  }
+  return true;
+}</code></pre>
+
+    <p>Проверка лимитов отделена от решения, чтобы её можно было вызвать для любой точки траектории:</p>
+
+    <pre><code>bool insideLimits(const float q[6]) {
+  for (int i = 0; i < 6; i++) {
+    if (q[i] < joints[i].thetaMin || q[i] > joints[i].thetaMax) {
+      return false;
+    }
+  }
+  return true;
+}</code></pre>
+
+    <h2 id="pwm">6. Преобразование угла в PWM</h2>
+    <p>
+      Последний шаг перед драйвером — перевод угла в микросекунды. Здесь используется знак из калибровки, а не
+      изменение математической модели. Если плечо собрано зеркально, формулы FK/IK остаются прежними; меняется
+      только `sign` у канала плеча.
+    </p>
+
+    <pre><code>int angleToPulse(const JointCalib&amp; joint, float theta) {
+  float delta = joint.sign * theta * joint.microsecondsPerRadian;
+  return round(joint.pwmZero + delta);
+}</code></pre>
+
+    <p>
+      Перед отправкой PWM полезно ещё раз ограничить импульс аппаратным минимумом и максимумом PCA9685-сцены,
+      но это не должно заменять проверку углов. Аппаратный clamp спасает от мусора, а кинематические лимиты
+      объясняют, почему команда была запрещена.
+    </p>
+
+    <h2 id="serial">7. Serial-команды для отладки</h2>
+    <p>
+      До веб-интерфейса достаточно простого текстового протокола. Он должен быть скучным и предсказуемым:
+      поставить сустав, поставить все углы, запросить FK, выполнить IK для точки, остановить движение. Чем
+      проще команды, тем легче отличить баг прошивки от ошибки механики.
+    </p>
+
+    <table class="compact">
+      <thead><tr><th>Команда</th><th>Пример</th><th>Что делает</th></tr></thead>
+      <tbody>
+        <tr><td>`HOME`</td><td>`HOME`</td><td>медленно возвращает суставы в ноль</td></tr>
+        <tr><td>`J`</td><td>`J 2 10`</td><td>двигает сустав 2 на 10 градусов</td></tr>
+        <tr><td>`Q`</td><td>`Q 0 20 -30 0 10 0`</td><td>задаёт весь вектор из шести углов</td></tr>
+        <tr><td>`FK`</td><td>`FK`</td><td>печатает текущую оценку TCP</td></tr>
+        <tr><td>`IK`</td><td>`IK 200 0 120 0 0 0`</td><td>решает цель: x, y, z в мм, затем φ, ψ, ρ в градусах; применяет её после проверок</td></tr>
+        <tr><td>`STOP`</td><td>`STOP`</td><td>останавливает планировщик движения</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="startup">8. Безопасный старт</h2>
+    <p>
+      При включении ESP32 не знает, где физически находится рука, если нет внешних энкодеров. Поэтому опасно
+      мгновенно отправлять все сервоприводы в ноль. Безопаснее сначала включить PWM с текущими сохранёнными
+      значениями, затем медленно перейти в home-позу, ограничив скорость и наблюдая за механикой. Если рука
+      стоит в неизвестной позе, первый режим должен быть ручным: по одному суставу и маленькими шагами.
+    </p>
+
+    <div class="callout warn">
+      <span class="label">не делать</span>
+      Не запускайте IK-цель из `setup()` автоматически. До подтверждения калибровки и лимитов стартовая
+      программа должна быть консервативной: питание, связь, чтение таблицы, ожидание команды.
+    </div>
+
+    <h2 id="watchdog">9. Watchdog timer</h2>
+    <p>
+      Серво без команды продолжает удерживать последнее положение с максимальным усилием. Если ESP32
+      зависнет в середине движения — рука застынет, а серво будет греться до отказа или до срабатывания
+      тепловой защиты. Watchdog timer — аппаратный счётчик, который перезагружает микроконтроллер, если
+      основной цикл перестал его сбрасывать в срок.
+    </p>
+
+    <p>
+      ESP32 (IDF-компонент <code>esp_task_wdt</code>) поддерживает watchdog на уровне задач FreeRTOS.
+      Сигнатура инициализации зависит от версии: в ESP-IDF 5 (Arduino core 3.x) она принимает структуру, в
+      более старых — два числа. Arduino core может запустить watchdog сам, поэтому сначала пробуем
+      перенастроить уже работающий.
+    </p>
+
+    <pre><code>#include &lt;esp_task_wdt.h&gt;
+
+// Таймаут 3 секунды, panic (reboot) при срабатывании
+void startWatchdog() {
+#if ESP_IDF_VERSION_MAJOR &gt;= 5
+  esp_task_wdt_config_t config = {
+    .timeout_ms = 3000,
+    .idle_core_mask = 0,
+    .trigger_panic = true,
+  };
+  if (esp_task_wdt_reconfigure(&amp;config) == ESP_ERR_INVALID_STATE) {
+    esp_task_wdt_init(&amp;config);  // watchdog ещё не был запущен
+  }
+#else
+  esp_task_wdt_init(3, true);
+#endif
+  esp_task_wdt_add(NULL);       // отслеживать текущую задачу (loop)
+}
+
+// В loop() — сбрасывать таймер перед каждой командой серво
+void loop() {
+  esp_task_wdt_reset();         // «я живой»
+  processSerialCommands();
+  updateMotionController();
+}</code></pre>
+
+    <div class="callout warn">
+      <span class="label">подбор таймаута</span>
+      Таймаут должен быть <strong>длиннее</strong> максимального легитимного цикла loop (обычно 200–500 мс
+      для траекторного планировщика), но <strong>короче</strong> времени, которое серво переносит в
+      режиме максимального тока без охлаждения. Для MG996R — 3–5 секунд разумный выбор.
+    </div>
+
+    <h3>Что происходит при срабатывании</h3>
+    <p>
+      При <code>panic=true</code> ESP32 выполняет стандартный panic handler: печатает backtrace в Serial,
+      ждёт 5 секунд и перезагружается. PCA9685 при этом сохраняет последние PWM-значения — серво остаётся
+      в положении и продолжает держать руку.
+    </p>
+    <p>
+      Поэтому <code>setup()</code> должен различать два случая. После включения питания каналы глушат,
+      чтобы рука не дёрнулась. После сбоя глушить их нельзя: серво потеряют момент, и поднятая рука
+      <strong>упадёт</strong> вместе с грузом. Вызывать <code>pca.begin()</code> тоже нельзя: библиотека
+      Adafruit сбрасывает чип и на время ставит частоту 1000 Гц. После сбоя прошивка не трогает PCA9685,
+      переходит в состояние <code>FAULT</code> и ждёт, пока оператор поддержит руку и пришлёт
+      <code>RESUME</code>.
+    </p>
+
+    <pre><code>#include &lt;esp_system.h&gt;
+
+bool faultHold = false;  // true: PCA9685 держит старую позу, драйвер не инициализирован
+
+bool restartedAfterCrash() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_PANIC:
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+    case ESP_RST_BROWNOUT:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// Сбрасывает PCA9685 и снимает момент со всех серво
+void initServoDriver() {
+  pca.begin();
+  pca.setOscillatorFrequency(27000000);
+  pca.setPWMFreq(50);
+  // FULL_OFF: setPWM(ch, 0, 4096) — документированный способ отключить канал PCA9685.
+  for (int i = 0; i &lt; 16; i++) pca.setPWM(i, 0, 4096);
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  faultHold = restartedAfterCrash();
+  if (faultHold) {
+    Serial.println("FAULT: support the arm, then send RESUME");
+  } else {
+    initServoDriver();
+  }
+  startWatchdog();
+}
+
+// RESUME после сбоя: оператор уже держит руку
+void leaveFault() {
+  initServoDriver();
+  faultHold = false;
+}</code></pre>
+
+    <div class="callout warn">
+      <span class="label">сброс кнопкой</span>
+      Причина сброса ловит не всё. Кнопка EN и монитор порта перезагружают ESP32 так, что
+      <code>esp_reset_reason()</code> возвращает <code>ESP_RST_POWERON</code>, хотя серво в этот момент держат руку.
+      Надёжнее спросить сам PCA9685: если чип не спит и хотя бы у одного канала сброшен бит <code>FULL_OFF</code>,
+      импульсы идут. Так сделано в рабочей прошивке.
+    </div>
+
+    <div class="callout danger">
+      <span class="label">поддержите руку</span>
+      Любое отключение PWM или питания приводов снимает удерживающий момент. Перед <code>RESUME</code>
+      после сбоя и перед плановым выключением опустите руку на опору или придержите её. В
+      <code>FAULT</code> серво греется, как при обычном удержании, поэтому не оставляйте руку в нём без
+      присмотра.
+    </div>
+
+    <h3>Дополнительно: аварийная остановка по команде STOP</h3>
+    <p>
+      Watchdog защищает от зависания. Но иногда нужно остановить руку немедленно по команде оператора
+      — не дожидаясь перезагрузки. Реализуйте флаг <code>emergencyStop</code>, который проверяется
+      в каждом цикле <em>до</em> вычисления траектории:
+    </p>
+
+    <pre><code>volatile bool emergencyStop = false;
+
+void loop() {
+  esp_task_wdt_reset();
+  if (Serial.available()) {
+    String cmd = Serial.readStringUntil('\n');
+    cmd.trim();
+    if (cmd == "STOP") { emergencyStop = true; }
+    if (cmd == "RESUME") {
+      if (faultHold) leaveFault();  // оператор держит руку
+      emergencyStop = false;
+    }
+  }
+  if (faultHold || emergencyStop) return;  // пропустить всю логику движения
+  updateMotionController();
+}</code></pre>
+
+    <div class="callout ok">
+      <span class="label">шпаргалка</span>
+      <ul>
+        <li>После включения питания глушить PWM; после сбоя — не трогать PCA9685 и ждать <code>RESUME</code>.</li>
+        <li>Включать WDT с таймаутом 3–5 с и сбрасывать в каждом цикле.</li>
+        <li>Флаг <code>emergencyStop</code> проверять первым делом, до любых расчётов.</li>
+        <li>После STOP → пауза → RESUME → медленный HOME перед любым новым движением.</li>
+      </ul>
+    </div>
+
+    <h2 id="edge-cases">10. Граничные случаи и диагностика</h2>
+    <p>
+      Математически корректная прошивка может вести себя неожиданно, если не обработать три
+      практических сценария: IK не находит решение, серво механически заблокировано, питание
+      просело под нагрузкой. Каждый из них требует отдельной стратегии, а не молчаливого игнорирования.
+      Дополнительно см. <a href="accuracy-debugging.html#backlash-comp">компенсацию люфта</a> и
+      <a href="mechanics-dynamics.html#gravity-6dof">проверку запаса по гравитации</a> — это
+      пограничные случаи, которые ловятся ещё до запуска движения.
+    </p>
+
+    <h3>10.1 IK не сходится: внятный отказ вместо тихого движения</h3>
+    <p>
+      Когда цель недостижима — за пределами рабочего пространства, попадает в зону запрета или
+      конфигурация выходит за лимиты — правильная реакция: сообщить причину и <em>не двигать</em>
+      ничего. Самое вредное — тихо обрезать углы до лимитов и продолжить. Рука окажется не там,
+      где ожидается.
+    </p>
+
+    <pre><code>enum class IkStatus {
+    OK,
+    UNREACHABLE,       // цель за пределами достижимости (r слишком большой/малый)
+    JOINT_LIMIT,       // решение найдено, но угол вышел за лимит
+    SINGULAR,          // кисть почти выпрямлена, θ4 должен прыгнуть
+    ELBOW_CONFLICT,    // обе ветви (локоть вверх/вниз) нарушают лимиты
+};
+
+struct IkResult {
+    IkStatus status;
+    float    q[6];
+    char     msg[64];
+};
+
+IkResult solveIKSafe(const ToolTarget&amp; target, bool elbowUp, const float qNow[6]) {
+    IkResult r{};
+    // 1. Проверить достижимость центра кисти: расстояние от оси плеча (длины в метрах).
+    //    Только x и y TCP недостаточно: высота и ориентация тоже меняют это расстояние.
+    Vec3 w = wristCenter(target, toolRotation(target));
+    float wr = hypotf(w.x, w.y);
+    float wz = w.z - L1;
+    float dist = hypotf(wr, wz);
+    float distMin = fabsf(L2 - L3);
+    float distMax = L2 + L3;
+    const float EPS = 1e-5f;  // 0.01 мм: граница кольца не должна отсекаться округлением float
+    if (dist &gt; distMax + EPS || dist &lt; distMin - EPS) {
+        r.status = IkStatus::UNREACHABLE;
+        snprintf(r.msg, sizeof(r.msg), "wrist dist=%.1fmm out of [%.0f,%.0f]",
+                 dist*1000, distMin*1000, distMax*1000);
+        return r;
+    }
+    // 2. Решить IK
+    if (!solveIK(target, elbowUp, qNow, r.q)) {
+        r.status = IkStatus::UNREACHABLE;
+        snprintf(r.msg, sizeof(r.msg), "IK no solution");
+        return r;
+    }
+    // 3. Проверить лимиты
+    for (int i = 0; i &lt; 6; i++) {
+        if (r.q[i] &lt; joints[i].thetaMin || r.q[i] &gt; joints[i].thetaMax) {
+            r.status = IkStatus::JOINT_LIMIT;
+            snprintf(r.msg, sizeof(r.msg), "joint %d limit: %.2f rad", i, r.q[i]);
+            return r;
+        }
+    }
+    // 4. Рядом с θ5 = 0 малый сдвиг цели требует большого поворота θ4
+    if (fabsf(r.q[4]) &lt; 0.17f &amp;&amp; fabsf(r.q[3] - qNow[3]) > 0.5f) {
+        r.status = IkStatus::SINGULAR;
+        snprintf(r.msg, sizeof(r.msg), "wrist singular: q4 jump %.2f rad", r.q[3] - qNow[3]);
+        return r;
+    }
+    r.status = IkStatus::OK;
+    return r;
+}
+
+// В обработчике команды IK:
+void handleIkCommand(const ToolTarget&amp; target) {
+    auto res = solveIKSafe(target, /*elbowUp=*/true, motionController.currentQ());
+    if (res.status != IkStatus::OK) {
+        Serial.printf("IK FAIL [%d]: %s\n", (int)res.status, res.msg);
+        return;           // не двигаемся
+    }
+    motionController.moveTo(res.q);
+}</code></pre>
+
+    <h3>10.2 Обнаружение заблокированного серво</h3>
+    <p>
+      Без внешних энкодеров прямо определить «застрял ли серво» нельзя — мы не видим фактический
+      угол. Косвенный признак: потребляемый ток резко вырос. Для этого нужен датчик тока (INA226
+      или шунт на шине питания). Если датчика нет, используют <em>временной критерий</em>:
+      если через $T_\text{settle}$ мс после команды серво должно было доехать, но следующая команда
+      FK выдаёт нереальную позицию — возможно, рука не добралась до цели.
+    </p>
+
+    <pre><code>// Простой паттерн «дай серво время, потом проверь»
+void moveAndVerify(const float q_target[6], uint32_t settleMs = 500) {
+    motionController.moveTo(q_target);
+    delay(settleMs);  // дать серво отработать
+    // Если есть внешние энкодеры — прочитать реальные углы и сравнить
+    // Без датчиков — хотя бы логировать, что команда была выдана
+    Pose fk = forwardKinematics(q_target);
+    float phi = asinf(fmaxf(-1.0f, fminf(1.0f, fk.R.m[2][0])));   // наклон инструмента
+    Serial.printf("FK after move: x=%.1f y=%.1f z=%.1f phi=%.2f\n",
+                  fk.p.x*1000, fk.p.y*1000, fk.p.z*1000, phi);
+}
+
+// С датчиком тока INA226:
+void checkCurrentAlarm(float amps) {
+    const float STALL_THRESHOLD = 2.5f;  // А, подобрать под БП
+    if (amps > STALL_THRESHOLD) {
+        emergencyStop = true;
+        Serial.printf("STALL: %.2f A > threshold\n", amps);
+    }
+}</code></pre>
+
+    <h3>10.3 Просадка питания: симптомы и защита</h3>
+    <p>
+      При одновременном старте 4–5 серво пиковый ток может достигать 8–10 А. Блок питания 6 В/5 А
+      в такой момент проседает до 4.5–5 В — серво теряют момент, пропускают шаги, а ESP32 может
+      перезагрузиться. Признаки: рывки в начале движения, рука «подпрыгивает» или «проваливается».
+    </p>
+
+    <table>
+      <thead><tr><th>Симптом</th><th>Вероятная причина</th><th>Диагностика</th></tr></thead>
+      <tbody>
+        <tr><td>Рывки в начале движения</td><td>токовый пик посадил питание</td><td>осциллограф / INA226 на шине</td></tr>
+        <tr><td>ESP32 перезагружается при старте</td><td>питание 3.3 В логики упало</td><td>капт. конденсатор 470 мкФ на 3.3 В</td></tr>
+        <tr><td>Рука «проваливается» под нагрузкой</td><td>недостаток тока → недостаток момента</td><td>нагрузочная серия (0/100/200 г)</td></tr>
+        <tr><td>Серво греются, хотя нагрузка мала</td><td>питание ниже 6 В → больше тока при том же моменте</td><td>мультиметр на шине при движении</td></tr>
+      </tbody>
+    </table>
+
+    <p>Программные меры против просадки:</p>
+
+    <pre><code>// Разнести старты серво во времени, чтобы не все стартовали одновременно
+void moveAllJointsSafe(const float q[6]) {
+    const uint32_t STAGGER_MS = 20;  // мс между запусками
+    for (int i = 0; i &lt; 6; i++) {
+        setServoAngle(i, q[i]);
+        delay(STAGGER_MS);
+    }
+}
+
+// Мягкий старт: выходить на нужную скорость постепенно
+// (реализуется в планировщике траекторий через 5-полином, см. «Траектории»)</code></pre>
+
+    <div class="callout warn">
+      <span class="label">правило питания</span>
+      У серво и ESP32 общая земля, но отдельные преобразователи от блока 12 В: модуль 12 → 6 В на 12 А
+      для серво и LM2596 12 → 5 В для ESP32. Тогда просадка на шине серво не сбрасывает контроллер,
+      а выключатель в линии 6 В обесточивает серво, и ESP32 при этом продолжает работать.
+    </div>
+
+    <h3>10.4 Диагностические команды Serial</h3>
+    <p>
+      Расширьте базовый протокол из раздела 7 дополнительными командами, которые помогают в трудных
+      ситуациях:
+    </p>
+
+    <table class="compact">
+      <thead><tr><th>Команда</th><th>Что делает</th><th>Когда нужна</th></tr></thead>
+      <tbody>
+        <tr><td><code>STATUS</code></td><td>выводит q[], FK, emergencyStop, ток</td><td>понять состояние после перезагрузки</td></tr>
+        <tr><td><code>GRAVITY</code></td><td>печатает G(q) и запас момента (<a href="mechanics-dynamics.html#gravity-6dof">формулы</a>)</td><td>проверить, не перегружен ли сустав</td></tr>
+        <tr><td><code>ELBOW 0/1</code></td><td>переключает ветвь IK (0=down, 1=up)</td><td>когда цель достижима только в одной ветви</td></tr>
+        <tr><td><code>SPEED 0.5</code></td><td>устанавливает коэффициент скорости 0.1–1.0</td><td>медленный режим для диагностики</td></tr>
+        <tr><td><code>PING</code></td><td>отвечает <code>PONG</code></td><td>проверить, жива ли прошивка</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="exercises">11. Упражнения</h2>
+    <div class="example">
+      <strong>Практика 1.</strong>
+      Реализуйте `angleToPulse` для одного сустава и проверьте три значения: `theta=0`, `theta=+5°`, `theta=-5°`.
+      Сравните направление движения с таблицей калибровки.
+    </div>
+    <div class="example">
+      <strong>Практика 2.</strong>
+      Добавьте команду `FK` в Serial Monitor. Поставьте позы «вперёд», «вверх», «вбок» и проверьте, что вывод
+      прошивки совпадает с расчётом в playground.
+    </div>
+    <div class="example">
+      <strong>Практика 3.</strong>
+      Сделайте так, чтобы `IK 1000 0 90 0 0 0` не двигала руку, а печатала причину отказа. Это проверка, что
+      unreachable-цели не доходят до слоя PWM.
+    </div>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>
