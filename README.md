@@ -57,6 +57,18 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
       <sub>STM32G0B1 · CAN FD · eFuse на каждом выходе · схема, PCB</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <a href="projects/di-8ch-stm32/"><img src="projects/di-8ch-stm32/docs/card.jpg" alt="di-8ch-stm32"></a><br>
+      <b><a href="projects/di-8ch-stm32/">di-8ch-stm32</a></b> — 8 входов 24 В с развязкой, Modbus TCP и RTU<br>
+      <sub>STM32F103 + W5500 · IEC 61131-2 тип 1 · схема, PCB</sub>
+    </td>
+    <td align="center">
+      <a href="projects/di-8ch-nano/"><img src="projects/di-8ch-nano/docs/card.jpg" alt="di-8ch-nano"></a><br>
+      <b><a href="projects/di-8ch-nano/">di-8ch-nano</a></b> — те же 8 входов на Arduino Nano, Modbus RTU по USB<br>
+      <sub>2 слоя · схема, PCB, прошивка</sub>
+    </td>
+  </tr>
 </table>
 
 Только схемы: [`power-dist`](projects/power-dist/) — распределение питания с выходами 3,3–24 В,

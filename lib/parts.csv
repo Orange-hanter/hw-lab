@@ -1,13 +1,13 @@
 mpn,manufacturer,category,value,footprint,symbol,lcsc,status,datasheet,notes
 1715721,Phoenix Contact,connector,MKDS 1.5/2-5.08 terminal block,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",Connector_Generic:Conn_01x02,,active,https://www.farnell.com/datasheets/2138244.pdf,"MKDS 1,5 5.08mm 17.5A 400V; not stocked at LCSC"
-0ZCJ0010FF2E,Bel Fuse,protection,PTC 100mA hold 1206,Fuse:Fuse_1206_3216Metric,Device:Polyfuse,,active,,TODO verify Vmax >= 30 V in datasheet; LCSC TODO verify
+0ZCJ0010FF2E,Bel Fuse,protection,PTC 100mA hold 1206,Fuse:Fuse_1206_3216Metric,Device:Polyfuse,C194142,active,https://www.lcsc.com/product-detail/C194142.html,"hold 100 mA, trip 250 mA, 60 V, 1.6R (LCSC parameters)"
 SS16,MDD,diode,Schottky 60V 1A SMA,Diode_SMD:D_SMA,Device:D_Schottky,,active,,LCSC TODO verify
 0603WAF1002T5E,UNI-ROYAL,resistor,10k 1% 0603 0.1W,Resistor_SMD:R_0603_1608Metric,Device:R,C25804,active,,
-KT-0603YG,Hubei KENTO,led,yellow-green 0603,LED_SMD:LED_0603_1608Metric,Device:LED,C2289,unverified,,"Vf 2.0-2.2V@20mA per LCSC page; replaces KT-0603G (Vf ~3V, IF max 5mA)"
+KT-0603YG,Hubei KENTO,led,yellow-green 0603,LED_SMD:LED_0603_1608Metric,Device:LED,C2289,active,,"Vf 2.0-2.2V@20mA per LCSC page; replaces KT-0603G (Vf ~3V, IF max 5mA)"
 TPS26630RGER,Texas Instruments,power,60V 6A eFuse OVP UVLO IMON,Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias,Power_Management:TPS26630RGE,C1850276,active,https://www.ti.com/lit/ds/symlink/tps2663.pdf,orderable per DS rev G sec 12; ILIM=18/R(k) A; LCSC stock ~7 (2026-12-14 search snapshot)
 INA228AIDGSR,Texas Instruments,sensor,85V 20-bit power/energy/charge monitor I2C,Package_SO:TSSOP-10_3x3mm_P0.5mm,Sensor_Energy:INA228,C2887910,active,https://www.ti.com/lit/ds/symlink/ina228.pdf,A1=A0=GND -> 0x40
 LMR36510ADDAR,Texas Instruments,regulator,65V 1A sync buck 400kHz PFM,Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,Regulator_Switching:LMR36510ADDA,C1858393,active,https://www.ti.com/lit/ds/symlink/lmr36510.pdf,3.3V: L 22u; RFBT 100k RFBB 43.2k (DS table 8-1); LCSC stock ~55 (snapshot)
-THVD1450DR,Texas Instruments,interface,RS-485 transceiver 3-5.5V 18kV ESD,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Interface_UART:THVD1450D,,active,https://www.ti.com/lit/ds/symlink/thvd1450.pdf,
+THVD1450DR,Texas Instruments,interface,RS-485 transceiver 3-5.5V 18kV ESD,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Interface_UART:THVD1450D,C2671361,active,https://www.ti.com/lit/ds/symlink/thvd1450.pdf,
 STM32G0B1CBT6,STMicroelectronics,mcu,Cortex-M0+ 128K flash LQFP48,Package_QFP:LQFP-48_7x7mm_P0.5mm,MCU_ST_STM32G0:STM32G0B1C_B-C-E_Tx,C2847904,active,https://www.st.com/resource/en/datasheet/stm32g0b1cb.pdf,order code decoded per DS sec. 7 (C=48 pin; B=128K; T=LQFP; 6=-40..85C); AF/ADC from KiCad symbol alternates
 CSD19537Q3,Texas Instruments,mosfet,100V N-FET SON3x3,Package_SON:VSON-8_3.3x3.3mm_P0.65mm_NexFET,Transistor_FET:CSD19537Q3,,active,https://www.ti.com/lit/ds/symlink/csd19537q3.pdf,"100 V; RDSon 16.6 mOhm max @ VGS 6 V; Qg 16 nC; VGS(th) 2.6-3.6 V; reel suffix: none=2500, T=250; LCSC has CSD19537Q3T (250-pc reel) C134143, not CSD19537Q3"
 BSS138LT1G,onsemi,mosfet,50V N-FET logic SOT-23,Package_TO_SOT_SMD:SOT-23,Transistor_FET:BSS138,C82045,active,https://www.onsemi.com/pdf/datasheet/bss138lt1-d.pdf,Vds 50V; VGS(th) 0.85-1.5V; Ciss 50pF max; IDSS 0.5uA@25C 5uA@150C; 1=G 2=S 3=D
@@ -15,8 +15,8 @@ SMCJ36CA,Littelfuse,protection,TVS 36V bidirectional SMC,Diode_SMD:D_SMC,Device:
 SMBJ20CA-TR,STMicroelectronics,protection,TVS 20V bidirectional SMB,Diode_SMD:D_SMB,Device:D_TVS,,unverified,https://www.st.com/en/protections-and-emi-filters/smbj20ca.html,"VRWM 20V VC 32.4V@18.6A 600W per distributors; ST PDF not read; LCSC C133670 per search, page title shows other clamp V - verify"
 SS36,TODO verify,diode,Schottky 60V 3A SMC,Diode_SMD:D_SMC,Device:D_Schottky,,unverified,,output freewheel for inductive loads; TODO pick manufacturer
 SM712.TCT,Semtech,protection,RS-485 TVS -7/+12V SOT-23,Package_TO_SOT_SMD:SOT-23,Diode:SM712_SOT23,,unverified,,TODO verify suffix
-SRN6045TA-220M,Bourns,inductor,22uH shielded 6x6,Inductor_SMD:L_Bourns_SRN6045TA,Device:L,,active,https://www.bourns.com/docs/Product-Datasheets/SRN6045TA.pdf,22uH DCR 96mR Irms 2.3A Isat 3.3A; LCSC has only SRN6045-220M C780213 (1.5A 142mR) - different part
-KT-0603R,Hubei KENTO,led,red 0603,LED_SMD:LED_0603_1608Metric,Device:LED,C2286,unverified,,Vf 1.8-2.4V@20mA per LCSC; JLC basic
+SRN6045TA-220M,Bourns,inductor,22uH shielded 6x6,Inductor_SMD:L_Bourns_SRN6045TA,Device:L,C2044314,active,https://www.bourns.com/docs/Product-Datasheets/SRN6045TA.pdf,22uH DCR 96mR Irms 2.3A Isat 3.3A
+KT-0603R,Hubei KENTO,led,red 0603,LED_SMD:LED_0603_1608Metric,Device:LED,C2286,active,,Vf 1.8-2.4V@20mA per LCSC; JLC basic
 1715734,Phoenix Contact,connector,MKDS 1.5/3-5.08 terminal block,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",Connector_Generic:Conn_01x03,,active,https://www.farnell.com/datasheets/1581603.pdf,"MKDS 1,5 5.08mm 17.5A 400V; not stocked at LCSC"
 1715747,Phoenix Contact,connector,MKDS 1.5/4-5.08 terminal block,"TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal",Connector_Generic:Conn_01x04,,unverified,,"MKDS 1,5 5.08mm 17.5A 400V; not stocked at LCSC"
 BZT52C3V3,MDD,diode,Zener 3.3V SOD-123,Diode_SMD:D_SOD-123,Device:D_Zener,C173413,unverified,,Vz 3.14-3.47V 500mW SOD-123 per LCSC page
@@ -76,8 +76,29 @@ SM03B-GHS-TB(LF)(SN),JST,connector,GH 3-pin 1.25mm SMD side entry,Connector_JST:
 SMBJ15A,TODO verify,protection,TVS 15V unidirectional SMB,Diode_SMD:D_SMB,Device:D_Zener,C188412,unverified,,VRWM 15 V VC 24.4 V per the SMBJ series; TODO verify manufacturer; pin 1 = K
 BZT52C18,JSCJ,diode,Zener 18V SOD-123,Diode_SMD:D_SOD-123,Device:D_Zener,C43490,active,,Vz 16.8-19.1 V 500 mW per LCSC page
 SWPA4030S100MT,Sunlord,inductor,10uH shielded 4x4x3,Inductor_SMD:L_Sunlord_SWPA4030S,Device:L,C38117,unverified,,TODO verify Isat >= 0.6 A in the datasheet
-X32258MOB4SI,YXC,crystal,8MHz 3225,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,C2682775,unverified,,"datasheet not read: TODO verify CL and ESR, then the load capacitors"
+X32258MOB4SI,YXC,crystal,8MHz 3225,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,C2682775,active,https://www.lcsc.com/product-detail/C2682775.html,"CL 12 pF, ESR 180R max, +-10 ppm (LCSC parameters)"
 CL31A226KAHNNNE,Samsung,capacitor,22uF 25V X5R 1206,Capacitor_SMD:C_1206_3216Metric,Device:C,C12891,active,,
 CL21A106KAYNNNE,Samsung,capacitor,10uF 25V X5R 0805,Capacitor_SMD:C_0805_2012Metric,Device:C,C15850,active,,
 NCP18XH103F03RB,Murata,thermistor,NTC 10k B3380 0603,Resistor_SMD:R_0603_1608Metric,Device:Thermistor_NTC,C13564,active,,B25/50 = 3380 K
 RVT1E101M0607,TODO verify,capacitor,100uF 25V alu SMD D6.3x7.7,Capacitor_SMD:CP_Elec_6.3x7.7,Device:C_Polarized,C72477,unverified,,"TODO verify manufacturer, ripple current"
+STM32F103C8T6,STMicroelectronics,mcu,Cortex-M3 72MHz 64K flash 20K RAM LQFP48,Package_QFP:LQFP-48_7x7mm_P0.5mm,MCU_ST_STM32F1:STM32F103C8Tx,C8734,active,https://www.st.com/resource/en/datasheet/stm32f103c8.pdf,many counterfeits: buy from a distributor
+W5500,WIZnet,interface,"SPI Ethernet controller, hardware TCP/IP LQFP48",Package_QFP:LQFP-48_7x7mm_P0.5mm,Interface_Ethernet:W5500,C32843,active,https://docs.wiznet.io/Product/iEthernet/W5500/datasheet,LQFP48 7x7 without exposed pad
+HR911105A,HanRun,connector,RJ45 10/100 magnetics 2 LEDs THT,Connector_RJ:RJ45_Hanrun_HR911105A_Horizontal,Connector:RJ45_Hanrun_HR911105A_Horizontal,C12074,active,https://www.lcsc.com/product-detail/C12074.html,0..+70 C; green LED A=9 K=10; yellow LED A=12 K=11; centre taps TX=4 RX=5
+X322525MOB4SI,YXC,crystal,25MHz 3225,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,C9006,active,https://www.lcsc.com/product-detail/C9006.html,"CL 12 pF, ESR 50R, +-10 ppm"
+LTV-817S-TA1-C,Lite-On,optocoupler,phototransistor 5kV CTR 200-400% SMD-4,Package_DIP:SMDIP-4_W9.53mm,Isolator:LTV-817S,C109227,active,https://www.lcsc.com/product-detail/C109227.html,"IF max 50 mA, VR 6 V, VCEO 35 V, -30..+110 C; CTR rank at IF 5 mA"
+BZT52C6V2,MDD,diode,Zener 6.2V 5% SOD-123,Diode_SMD:D_SOD-123,Device:D_Zener,C173405,active,https://www.lcsc.com/product-detail/C173405.html,"Vz 5.89-6.51 V, 500 mW"
+1N4148W,Semtech,diode,75V 150mA SOD-123,Diode_SMD:D_SOD-123,Device:D,C81598,active,https://www.lcsc.com/product-detail/C81598.html,
+SMAJ33CA,Jingdao Microelectronics,protection,TVS 33V bidirectional SMA,Diode_SMD:D_SMA,Device:D_TVS,C353453,active,https://www.lcsc.com/product-detail/C353453.html,"VBR 36.7 V, VC 53.3 V at 7.5 A"
+SMAJ33A,Jingdao Microelectronics,protection,TVS 33V unidirectional SMA,Diode_SMD:D_SMA,Device:D_Zener,C353454,active,https://www.lcsc.com/product-detail/C353454.html,"VBR 36.7 V, VC 53.3 V at 7.5 A; pin 1 = K"
+SMAJ5.0A,MDD,protection,TVS 5V unidirectional SMA,Diode_SMD:D_SMA,Device:D_Zener,C113952,active,https://www.lcsc.com/product-detail/C113952.html,VC 9.2 V at 43.5 A; pin 1 = K
+0ZCJ0020FF2E,Bel Fuse,protection,PTC 200mA hold 1206,Fuse:Fuse_1206_3216Metric,Device:Polyfuse,C6964258,active,https://www.lcsc.com/product-detail/C6964258.html,"hold 200 mA, trip 400 mA, 30 V, 0.6R"
+SM712,MDD,protection,RS-485 TVS -7/+12V SOT-23,Package_TO_SOT_SMD:SOT-23,Diode:SM712_SOT23,C502564,active,https://www.lcsc.com/product-detail/C502564.html,"400 W, VC 26 V at 17 A"
+KT-0603Y,Hubei KENTO,led,yellow 0603,LED_SMD:LED_0603_1608Metric,Device:LED,C2287,active,https://www.lcsc.com/product-detail/C2287.html,Vf 2.4 V
+GZ1608D601TF,Sunlord,ferrite,600R at 100MHz 200mA 0603,Inductor_SMD:L_0603_1608Metric,Device:FerriteBead,C1002,active,https://www.lcsc.com/product-detail/C1002.html,DCR 0.45R
+1206B102K202NT,FH,capacitor,1nF 2kV X7R 1206,Capacitor_SMD:C_1206_3216Metric,Device:C,C9196,active,https://www.lcsc.com/product-detail/C9196.html,
+PZ254V-11-02P,XFCN,connector,pin header 1x02 2.54 THT,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Connector_Generic:Conn_01x02,C492401,active,https://www.lcsc.com/product-detail/C492401.html,
+PZ254V-11-05P,XFCN,connector,pin header 1x05 2.54 THT,Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical,Connector_Generic:Conn_01x05,C492404,active,https://www.lcsc.com/product-detail/C492404.html,
+1757242,Phoenix Contact,connector,MSTBA 2.5/2-G-5.08 pluggable header,"Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Horizontal",Connector_Generic:Conn_01x02,,active,https://www.phoenixcontact.com/product/1757242,"order number from the KiCad footprint; mating plug MSTB 2,5/2-ST-5,08"
+1757255,Phoenix Contact,connector,MSTBA 2.5/3-G-5.08 pluggable header,"Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_3-G-5,08_1x03_P5.08mm_Horizontal",Connector_Generic:Conn_01x03,C5183941,active,https://www.phoenixcontact.com/product/1757255,"order number from the KiCad footprint; mating plug MSTB 2,5/3-ST-5,08"
+1757323,Phoenix Contact,connector,MSTBA 2.5/10-G-5.08 pluggable header,"Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_10-G-5,08_1x10_P5.08mm_Horizontal",Connector_Generic:Conn_01x10,,active,https://www.phoenixcontact.com/product/1757323,"order number from the KiCad footprint; mating plug MSTB 2,5/10-ST-5,08"
+A000005,Arduino,module,Arduino Nano v3 ATmega328P 16MHz,Module:Arduino_Nano,MCU_Module:Arduino_Nano_v3.x,,active,https://docs.arduino.cc/hardware/nano/,mini-USB; on pin headers
