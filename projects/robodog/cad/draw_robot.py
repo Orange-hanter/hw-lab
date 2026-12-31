@@ -6,9 +6,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mech"))
 import dims as d  # noqa: E402
 from dims import p  # noqa: E402
-from draw_actuator import AXES, num  # noqa: E402
+from draw_actuator import AXES  # noqa: E402
 from robot import A, HIP, HX, KNEE, L1, L2, SX, TOP  # noqa: E402
-from sheets import Drawing  # noqa: E402
+from sheets import Drawing, Ink, num  # noqa: E402
 
 FLAT = ((0, 0, -1), (1, 0, 0))        # leg parts laid along the sheet: thigh direction to the right, part z towards the eye
 FLAT_EDGE = ((-1, 0, 0), (0, 0, 1))   # the same part seen along its x
@@ -50,34 +50,6 @@ def general(g):
 
 
 # ------------------------------------------------------------------ kinematic scheme, drawn as symbols from the same numbers as the model
-class Ink:
-    def __init__(self):
-        self.p = []
-
-    def line(self, *pts, kind="visible"):
-        segs = [{"type": "line", "a": list(a), "b": list(b)} for a, b in zip(pts, pts[1:])]
-        self.p.append({"stroke": {"path": segs, "closed": False, "line": kind}})
-
-    def circle(self, x, y, r, kind="visible"):
-        self.p.append({"stroke": {"path": [{"type": "arc", "center": [x, y], "radius": r, "start": 0, "sweep": 2 * pi}], "closed": True, "line": kind}})
-
-    def arc(self, x, y, r, a, b, kind="thin"):
-        self.p.append({"stroke": {"path": [{"type": "arc", "center": [x, y], "radius": r, "start": a, "sweep": b - a}], "closed": False, "line": kind}})
-
-    def text(self, x, y, s, cap=3.0, align="left"):
-        self.p.append({"text": {"at": [x, y], "content": [{"text": s}], "cap_mm": cap, "align": align}})
-
-    def pivot(self, x, y, r=1.8):
-        self.circle(x, y, r)
-
-    def ground(self, x0, x1, y, up=1):
-        self.line((x0, y), (x1, y))
-        n = int((x1 - x0) / 3)
-        for i in range(n):
-            q = x0 + 3 * i + 1.5
-            self.line((q, y), (q + 2, y + 3 * up), kind="thin")
-
-
 def scheme(g):
     g.sheet("RD-00 К Кинематическая схема", "a3", kind="Схема кинематическая", title="Робособака", number="RD-00 К", tolerances="—")
     a = Ink()                                                  # leg in its plane, 1:2, x forward
