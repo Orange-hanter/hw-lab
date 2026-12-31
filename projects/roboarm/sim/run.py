@@ -1,0 +1,316 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["mujoco>=3.2", "numpy", "pillow"]
+# ///
+"""Drive the arm in MuJoCo with the real firmware/components/arm_core and report torques, currents and errors.
+
+    uv run sim/run.py                 all scenarios, load table, exit 1 if one fails
+    uv run sim/run.py --only pick     scenarios with this word in the name
+    uv run sim/run.py --shot out.png  contact sheet of the pick and place (needs a GL backend)
+
+Modelled: text commands, 50 Hz pulses, servo as a DC motor with a proportional controller (full duty at params.FULL_ERR,
+torque falls with speed), gear friction of 2 %, supply current per servo fed back to the overload protection.
+Not modelled: gear play, link flex, heating, supply droop.
+"""
+import argparse
+import ctypes as C
+import math
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import model  # noqa: E402
+from model import p  # noqa: E402
+
+CORE = HERE.parent / "firmware/components/arm_core"
+STATES = ("NO_DRIVER", "FAULT", "DISABLED", "ENABLING", "IDLE", "MOVING", "STOPPED")
+F6, F7 = C.c_float * 6, C.c_float * 7
+SERVO = [p.SERVOS[j.servo] for j in (*p.JOINTS, p.GRIPPER)]
+STALL, SPEED, I_STALL, I_IDLE = (np.array([getattr(s, k) for s in SERVO]) for k in ("stall", "speed", "i_stall", "i_idle"))
+US_PER_RAD = 2000 / math.pi
+PINION = 0.010                                   # m, mech/dims.py: G_M * G_Z / 2
+GRIP_US = (1200, 1200 + p.GRIP_MAX / 2 / PINION * US_PER_RAD)          # what the builder finds with PULSE 7
+DT = 1 / p.CTRL_HZ
+
+
+def build(out):
+    subprocess.run(["c++", "-std=c++20", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-missing-field-initializers", "-shared", "-fPIC",
+                    f"-I{CORE}/include", f"-I{CORE}/model", str(HERE / "arm_lib.cpp"), *map(str, sorted(CORE.glob("*.cpp"))), "-o", str(out)], check=True)
+
+
+def library(path):
+    lib = C.CDLL(str(path))
+    lib.rig_new.restype = C.c_void_p
+    lib.rig_send.argtypes = [C.c_void_p, C.c_char_p]
+    lib.rig_tick.argtypes = [C.c_void_p, C.c_float, F7, C.c_float, F7, F6]
+    lib.rig_log.argtypes, lib.rig_log.restype = [C.c_void_p], C.c_char_p
+    return lib
+
+
+class Failed(Exception):
+    pass
+
+
+class Robot:
+    def __init__(self, lib, frames=False, **world):
+        self.lib, self.m = lib, mujoco.MjModel.from_xml_string(model.mjcf(**world))
+        self.d = mujoco.MjData(self.m)
+        self.d.qpos[self.adr("jawL")] = self.d.qpos[self.adr("jawR")] = p.GRIP_MAX / 2
+        mujoco.mj_forward(self.m, self.d)
+        self.rig, self.us, self.q = lib.rig_new(), F7(), F6()
+        self.amps, self.state, self.out = np.zeros(7), "DISABLED", []
+        self.jq = [self.adr(n) for n in ("q1", "q2", "q3", "q4", "q5", "q6")]
+        self.jv = [self.m.joint(n).dofadr[0] for n in ("q1", "q2", "q3", "q4", "q5", "q6", "jawL")]
+        self.log = {k: [] for k in ("t", "tau", "amps", "tcp", "want", "err", "speed")}
+        self.frames = [] if frames else None
+
+    def adr(self, joint):
+        return self.m.joint(joint).qposadr[0]
+
+    def tick(self):
+        """One control cycle: firmware, then 20 ms of servos and mechanics."""
+        self.state = STATES[self.lib.rig_tick(self.rig, DT, F7(*self.amps), 6.0, self.us, self.q)]
+        us = np.array(self.us)
+        want = (us - 1500) / US_PER_RAD
+        want[6] = (us[6] - GRIP_US[0]) / US_PER_RAD                      # of the pinion
+        taus, amps, sub = np.zeros(7), np.zeros(7), round(DT / self.m.opt.timestep)
+        for _ in range(sub):
+            x = np.append(self.d.qpos[self.jq], self.d.qpos[self.adr("jawL")] / PINION)
+            w = self.d.qvel[self.jv] * np.append(np.ones(6), 1 / PINION)
+            u = np.where(us > 0, np.clip((want - x) / p.FULL_ERR, -1, 1), 0.0)
+            i = np.where(us > 0, np.clip(u - w / SPEED, -1, 1), 0.0)     # share of the stall current in the motor
+            tau = STALL * i
+            self.d.ctrl[:6], self.d.ctrl[6] = tau[:6], tau[6] / PINION
+            mujoco.mj_step(self.m, self.d)
+            amps += np.where(us > 0, I_IDLE + (I_STALL - I_IDLE) * np.maximum(0, i * u), 0.0) / sub
+            taus = np.maximum(taus, np.abs(tau))
+        self.amps = amps
+        g = self.log
+        for k, v in (("t", self.d.time), ("tau", taus), ("amps", amps), ("tcp", self.tcp()), ("speed", np.abs(self.d.qvel[self.jv[:6]])),
+                     ("err", self.d.qpos[self.jq] - np.array(self.q)), ("want", np.array(self.q))):
+            g[k].append(v)
+        if self.frames is not None and len(g["t"]) % 5 == 0:
+            self.frames.append(self.shot())
+
+    def tcp(self):
+        return self.d.site("tcp").xpos.copy()
+
+    def run(self, seconds):
+        for _ in range(round(seconds / DT)):
+            self.tick()
+
+    def send(self, line, wait=True, expect="OK"):
+        self.lib.rig_send(self.rig, line.encode())
+        out = self.lib.rig_log(self.rig).decode().strip().splitlines()
+        self.out += out
+        if expect and not any(q.startswith(expect) for q in out):
+            raise Failed(f"{line}: {out}")
+        if wait:
+            for _ in range(round(20 / DT)):
+                self.tick()
+                if self.state != "MOVING":
+                    break
+            self.need("IDLE")
+        return out
+
+    def need(self, state):
+        self.out += self.lib.rig_log(self.rig).decode().strip().splitlines()
+        if self.state != state:
+            raise Failed(f"state {self.state}, want {state}: {self.out[-2:]}")
+
+    def ready(self, speed=1.0):
+        self.send("ENABLE ZERO", wait=False)
+        self.run(3)
+        self.need("IDLE")
+        self.send("CAL GRIP %.0f %.0f" % GRIP_US, wait=False)
+        self.send("CAL SAVE", wait=False)
+        self.send(f"SPEED {speed}", wait=False)
+
+    def array(self, key, since=0.0):
+        t = np.array(self.log["t"])
+        return np.array(self.log[key])[t >= since]
+
+    def shot(self):
+        if not hasattr(self, "rend"):
+            self.rend = mujoco.Renderer(self.m, 300, 480)
+        self.rend.update_scene(self.d, "side")
+        return self.rend.render().copy()
+
+
+def goto(r, x, y, z, phi=0, cmd="IK"):
+    r.send(f"{cmd} {x} {y} {z} {phi} 0 0")
+
+
+# ------------------------------------------------------------------ scenarios: return text for the last column, raise Failed
+def hold(lib, payload, pose="0 0 0 0 0 0"):
+    r = Robot(lib, payload=payload)
+    r.ready(0.5)
+    r.send(f"Q {pose}")
+    t0 = r.d.time + 1
+    r.run(6)
+    r.need("IDLE")
+    tau = r.array("tau", t0).mean(0) / STALL
+    if tau.max() > p.HOLD_SHORT:
+        raise Failed(f"holds {tau.max():.0%} of the stall torque")
+    want = r.array("want")[-1]
+    a, b = want[1], want[1] + want[2]
+    ideal = p.L1 + p.L2 * math.sin(a) + p.L3 * math.sin(b) + p.L4 * math.sin(b + want[4])
+    note = "minutes" if tau.max() <= p.HOLD_CONT else "seconds only"
+    return r, t0, f"holds for {note}, sags {(ideal - r.tcp()[2]) * 1000:.1f} mm"
+
+
+def sweep(lib):
+    """Full speed with the full load through every joint; the supply has to stand it."""
+    r = Robot(lib, payload=p.PAYLOAD_MAX)
+    r.ready()
+    t0 = r.d.time
+    for q in ("80 50 -60 60 40 -80", "-80 20 -20 -60 -40 80", "0 80 -80 0 0 0", "0 5 0 0 0 0"):
+        r.send(f"Q {q}")
+    total = r.array("amps", t0).sum(1)
+    if total.max() > 12:
+        raise Failed(f"servos draw {total.max():.1f} A, the 6 V module gives 12 A")
+    return r, t0, f"supply peak {total.max():.1f} A, mean {total.mean():.1f} A"
+
+
+def line(lib):
+    r = Robot(lib, payload=0.1)
+    r.ready()
+    goto(r, 240, -80, 120, -30)
+    r.run(1)
+    t0, a = r.d.time, r.tcp()
+    goto(r, 240, 80, 120, -30, "LINE")
+    r.run(0.5)
+    b, path = r.tcp(), r.array("tcp", t0)
+    d = (b - a) / np.linalg.norm(b - a)
+    off = np.linalg.norm((path - a) - np.outer((path - a) @ d, d), axis=1).max()
+    if off > 0.004:
+        raise Failed(f"leaves the line by {off * 1000:.1f} mm")
+    return r, t0, f"leaves the line by {off * 1000:.1f} mm"
+
+
+def pick(lib, frames=False):
+    r = Robot(lib, cube=(0.15, -0.06, 0.05), frames=frames)
+    r.ready(0.6)
+    r.send(f"GRIP {p.GRIP_MAX * 1000:.0f}", wait=False)
+    t0 = r.d.time
+    goto(r, 150, -60, 60, -90)
+    goto(r, 150, -60, 17, -90, "LINE")
+    r.send("GRIP 0", wait=False)                       # the firmware finds the cube by the current
+    r.run(1.5)
+    goto(r, 150, -60, 60, -90, "LINE")
+    if r.d.body("cube").xpos[2] < 0.04:
+        raise Failed("the cube stayed on the table")
+    goto(r, 120, 120, 60, -90)
+    goto(r, 120, 120, 18, -90, "LINE")
+    r.send("GRIP 25", wait=False)
+    r.run(1)
+    goto(r, 120, 120, 60, -90, "LINE")
+    r.run(0.5)
+    at = r.d.body("cube").xpos
+    off = math.hypot(at[0] - 0.12, at[1] - 0.12)
+    if off > 0.006 or at[2] > 0.012:
+        raise Failed(f"the cube is at {np.round(at * 1000)}")
+    return r, t0, f"the cube lands {off * 1000:.1f} mm from the target"
+
+
+def stop(lib):
+    r = Robot(lib, payload=p.PAYLOAD_MAX)
+    r.ready()
+    r.send("Q 85 40 -40 0 0 0", wait=False)
+    while np.abs(r.array("want")[-1][0]) < math.radians(45):
+        r.tick()
+    r.send("STOP", wait=False)
+    t0, a = r.d.time, r.array("want")[-1]
+    r.run(2)
+    r.need("STOPPED")
+    path = r.array("err", t0)[:, 0]
+    over = math.degrees(np.abs(path).max())
+    if over > 8 or np.abs(r.array("want")[-1] - a).max() > 1e-6 or r.array("speed")[-1].max() > 0.05:
+        raise Failed(f"swings by {over:.1f} deg after STOP")
+    return r, t0, f"swings by {over:.1f} deg after STOP"
+
+
+def obstacle(lib):
+    """The arm runs into a wall: the protection has to let go before the servo burns."""
+    r = Robot(lib, wall=0.12)
+    r.ready(0.5)
+    r.send("Q 0 20 -40 0 0 0")
+    t0 = r.d.time
+    r.send("Q 60 20 -40 0 0 0", wait=False)
+    r.run(8)
+    r.need("DISABLED")
+    text = "\n".join(r.out)
+    if "overload of channel" not in text or "servos released" not in text:
+        raise Failed(f"no overload seen: {r.out[-3:]}")
+    i = next(k for k, s in enumerate(r.log["amps"]) if r.log["t"][k] > t0 and not np.any(s))
+    return r, t0, f"stopped by overload, released {r.log['t'][i] - t0:.1f} s after the start of the move"
+
+
+SCENARIOS = {
+    "hold 200 g at full reach": lambda lib: hold(lib, 0.2),
+    "hold 90 g at full reach": lambda lib: hold(lib, 0.09),
+    "hold 200 g at 215 mm": lambda lib: hold(lib, 0.2, "0 60 -80 0 20 0"),
+    "full speed, 200 g": sweep,
+    "straight line 160 mm": line,
+    "pick and place 50 g": pick,
+    "STOP at full speed, 200 g": stop,
+    "run into a wall": obstacle,
+}
+
+
+def evaluate(name, path):
+    start = time.time()
+    try:
+        r, t0, note = SCENARIOS[name](library(path))
+    except Failed as e:
+        return name, None, str(e), time.time() - start
+    share = r.array("tau", t0) / STALL
+    a = r.array("amps", t0)
+    return name, dict(peak=share[:, :6].max(0), rms=np.sqrt((share ** 2).mean(0))[:6], amps=a.sum(1).max(), one=a.max()), note, time.time() - start
+
+
+def shot(lib, path):
+    from PIL import Image
+    r, _, _ = pick(lib, frames=True)
+    n = len(r.frames)
+    pictures = [r.frames[round(n * k)] for k in (0.18, 0.36, 0.46, 0.55, 0.66, 0.76, 0.86, 0.98)]
+    Image.fromarray(np.vstack([np.hstack(pictures[:4]), np.hstack(pictures[4:])])).save(path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--shot")
+    ap.add_argument("--only", default="")
+    a = ap.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        so = Path(tmp) / "arm.so"
+        build(so)
+        if a.shot:
+            shot(library(so), a.shot)
+            return 0
+        names = [n for n in SCENARIOS if a.only in n]
+        res = {}
+        jobs = int(os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", 4))       # test-remote's share of the box
+        with ProcessPoolExecutor(jobs) as pool:
+            for f in as_completed([pool.submit(evaluate, n, so) for n in names]):
+                res[f.result()[0]] = f.result()
+    print("| scenario | peak torque of joints 1-6, % of stall | rms, % of stall | all servos, A | one servo, A | result |\n|---|---|---|---|---|---|")
+    pc = lambda v: " ".join(f"{x * 100:.0f}" for x in v)  # noqa: E731
+    for n in names:
+        _, r, note, spent = res[n]
+        print(f"| {n} | {pc(r['peak'])} | {pc(r['rms'])} | {r['amps']:.1f} | {r['one']:.1f} | {note} |" if r else f"| {n} | | | | | FAILED: {note} |")
+        print(f"{n}: {spent:.0f} s", file=sys.stderr)
+    return 0 if all(r[1] for r in res.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
