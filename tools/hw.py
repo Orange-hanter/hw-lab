@@ -470,7 +470,7 @@ def main() -> int:
     s = sub.add_parser("pcb"); s.add_argument("project"); s.set_defaults(fn=cmd_pcb)
     s = sub.add_parser("route"); s.add_argument("project")
     s.add_argument("--passes", type=int, default=10)
-    s.add_argument("--pour", default="GND", help="net poured on F.Cu/B.Cu ('' = none)")
+    s.add_argument("--pour", default="GND", help="net poured on F.Cu/B.Cu ('' = none), or bands NET:y0-y1,NET2:y2-y3")
     s.add_argument("--stitch", type=float, default=0, help="pour stitching via pitch, mm")
     s.add_argument("--import-only", action="store_true"); s.set_defaults(fn=cmd_route)
     a = ap.parse_args()

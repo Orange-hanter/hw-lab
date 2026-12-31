@@ -381,15 +381,21 @@ class Board:
                                               (0, 0, e, h), (w - e, 0, w, h))):
             self.keepout([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], f"edge_{i}", fills=False)
 
-    def keepout(self, pts, name: str, *, fills=True):
+    def keepout(self, pts, name: str, *, fills=True, tracks=True, layers=None):
+        """Rule area; `layers` = list of copper layers, all by default."""
         k = pcbnew.ZONE(self.b)
         k.SetIsRuleArea(True)
         k.SetDoNotAllowZoneFills(fills)
-        k.SetDoNotAllowTracks(True)
-        k.SetDoNotAllowVias(True)
+        k.SetDoNotAllowTracks(tracks)
+        k.SetDoNotAllowVias(tracks)
         k.SetDoNotAllowPads(False)
         k.SetDoNotAllowFootprints(False)
-        k.SetLayerSet(pcbnew.LSET.AllCuMask())
+        ls = pcbnew.LSET.AllCuMask()
+        if layers is not None:
+            ls = pcbnew.LSET()
+            for ly in layers:
+                ls.AddLayer(ly)
+        k.SetLayerSet(ls)
         k.SetZoneName(name)
         ol = k.Outline()
         ol.NewOutline()

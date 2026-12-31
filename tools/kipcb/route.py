@@ -20,13 +20,27 @@ JAR = Path(os.environ.get("FREEROUTING_JAR",
                           Path.home() / ".cache/hw-lab/freerouting-2.6.0.jar"))
 
 
-def pour(b, net: str, inset_mm: float = 0.6):
-    """Outer-layer pour of `net` over the board outline, solid pad connection (reflow
-    assembly; thermal spokes starve on QFN thermal vias), lowest priority."""
+def parse_pour(spec: str) -> list[tuple[str, tuple[float, float] | None]]:
+    """"GND" = whole board; "COM_F:0-26,GND:33-90" = isolated domains, each net only
+    between two heights of the board (mm from its top edge)."""
+    out = []
+    for item in filter(None, spec.split(",")):
+        net, _, span = item.partition(":")
+        out.append((net, tuple(float(v) for v in span.split("-")) if span else None))
+    return out
+
+
+def pour(b, net: str, span: tuple[float, float] | None = None, inset_mm: float = 0.6):
+    """Outer-layer pour of `net` over the board outline (or a horizontal band of it), solid
+    pad connection (reflow assembly; thermal spokes starve on QFN thermal vias), lowest
+    priority."""
     ni = b.FindNet(net)
     bb = b.GetBoardEdgesBoundingBox()
     d = pcbnew.FromMM(inset_mm)
     x0, y0, x1, y1 = bb.GetX() + d, bb.GetY() + d, bb.GetRight() - d, bb.GetBottom() - d
+    if span:
+        y0, y1 = (max(y0, bb.GetY() + pcbnew.FromMM(span[0])),
+                  min(y1, bb.GetY() + pcbnew.FromMM(span[1])))
     for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
         z = pcbnew.ZONE(b)
         z.SetLayer(layer)
@@ -87,10 +101,12 @@ def main() -> int:
     ap.add_argument("--resume", action="store_true",
                     help="route on top of the board's existing tracks (after a previous run)")
     ap.add_argument("--pour", default="GND",
-                    help="net poured on F.Cu/B.Cu after routing ('' = none)")
+                    help="net poured on F.Cu/B.Cu after routing ('' = none); "
+                         "NET:y0-y1,NET2:y2-y3 pours bands (isolated domains)")
     ap.add_argument("--stitch", type=float, default=0,
                     help="pitch in mm of vias joining the F.Cu/B.Cu pours (0 = none)")
     a = ap.parse_args()
+    pours = parse_pour(a.pour)
     pcb = a.pcb.resolve()
     build = pcb.parent / "build"
     build.mkdir(exist_ok=True)
@@ -101,7 +117,7 @@ def main() -> int:
             # start from the routed board: drop the outer pours (they would export as
             # planes) and let Freerouting finish the remaining connections
             for z in list(b.Zones()):
-                if z.GetZoneName() in (f"{a.pour}_F.Cu", f"{a.pour}_B.Cu"):
+                if z.GetZoneName() in {f"{n}_{ly}" for n, _ in pours for ly in ("F.Cu", "B.Cu")}:
                     b.Remove(z)
             b.Save(str(pcb))
         if not pcbnew.ExportSpecctraDSN(b, str(dsn)):
@@ -118,12 +134,12 @@ def main() -> int:
     if not pcbnew.ImportSpecctraSES(b, str(ses)):
         print("SES import failed", file=sys.stderr)
         return 1
-    if a.pour:
-        pour(b, a.pour)
+    for net, span in pours:
+        pour(b, net, span)
     filler = pcbnew.ZONE_FILLER(b)
     filler.Fill(b.Zones())
-    if a.pour and a.stitch:
-        print(f"stitching vias: {stitch(b, a.pour, a.stitch)}")
+    if pours and a.stitch:
+        print(f"stitching vias: {sum(stitch(b, net, a.stitch) for net, _ in pours)}")
         filler.Fill(b.Zones())
     b.Save(str(pcb))
     print(f"routed {pcb.name}")
