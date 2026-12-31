@@ -47,7 +47,7 @@ class EspHardware : public Hardware {
     float amps[PowerMonitor::CHANNELS], input;
     if (!monitor.read(amps, p.volts, input)) return false;
     memcpy(p.amps, amps, sizeof(p.amps));
-    p.stopPressed = gpio_get_level(STOP);
+    p.stopPressed = !gpio_get_level(STOP);  // контакт разомкнут или провод оборван
     return true;
   }
 

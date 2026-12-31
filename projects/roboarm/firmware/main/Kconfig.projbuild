@@ -3,7 +3,7 @@ menu "RoboArm: плата roboarm-ctrl"
         int "GPIO that switches the servo supply"
         default 25
     config ROBOARM_STOP_GPIO
-        int "GPIO of the emergency stop contact (high = open)"
+        int "GPIO of the emergency stop contact (low = open)"
         default 35
     config ROBOARM_SHUNT_MOHM
         int "Servo shunt, mOhm"
