@@ -9,7 +9,7 @@ inline constexpr float L2 = 0.105f;
 inline constexpr float L3 = 0.115f;
 inline constexpr float L4 = 0.105f;
 // Сумма m·x всего, что висит за плечом, локтем и кистью, без груза, кг·м.
-inline constexpr float LEVER_A = 0.045648f;
+inline constexpr float LEVER_A = 0.04592f;
 inline constexpr float LEVER_B = 0.029327f;
 inline constexpr float LEVER_C = 0.006435f;
 inline constexpr float PAYLOAD_MAX = 0.2f;

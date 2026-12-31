@@ -48,7 +48,7 @@ BOARD = (110.0, 80.0)            # controller board envelope, the layout has to 
 BOARD_HOLES = (102.0, 72.0)
 
 # ---- upper arm
-WEB2 = (62.0, 73.5)              # web between the outer cheeks and the elbow node
+WEB2 = (59.0, 73.5)              # web between the outer cheeks and the elbow node
 
 # ---- forearm: roll servo along X
 X_HORN4 = 68.5                   # its bottom is at 23 mm, just outside R_CLEAR

@@ -11,6 +11,7 @@ Dimensions are in dims.py, shared with the SolidCraft model in cad/ that the dra
 independent model of the same parts: it fails if something does not fit, if links touch inside the joint limits or if
 the masses in params.py are wrong. Small fillets, text and threads are only in cad/.
 """
+import json
 import sys
 from math import acos, cos, degrees, pi, radians, sin, tan
 from pathlib import Path
@@ -195,9 +196,9 @@ def upper_arm():
     y = Y_HORN + CHEEK
     c += box(*WEB2, -y, y, -WALL_Z, WALL_Z)
     c += Pos(L2, 0, 0) * (servo_wall(WEB2[1] - L2 - 1) + idler_wall(WEB2[1] - L2 - 1, 11))
+    c -= box(L2 + STD["off"] - STD["case"][0] / 2 - STD["ear_l"] / 2 - 0.3, WEB2[1], Y_EARS, y, -10.3, 10.3)      # the rear ear goes in through the cheek
     c -= Pos(L2, 0, 0) * idler_seat()
     c -= [Pos(L2, 0, 0) * h for h in ear_holes()]
-    c -= box(L2 + STD["off"] - STD["case"][0] / 2 - STD["ear_l"] / 2 - 0.3, WEB2[1], Y_EARS, Y_HORN, -10.3, 10.3)      # the ear behind the case
     c -= box(24, WEB2[0] - 8, -y, y, -6, 6)                                  # lighter, cable ties
     return c - box(*WEB2, -14, 1, -8, 8)                                     # cables
 
@@ -307,8 +308,7 @@ def jaw(s):
     c += box(*sorted((back - s * 0.2, back + s * 1.5)), *sorted((-s * 18, s * JAW_W)), -1.5, 1.5)              # tongue in the rail
     y0, y1 = sorted((s * 0.05, s * JAW_W))
     x0 = min(root, back)
-    c += box(x0, FINGER[1], y0, y1, G_Y0 - 0.3 - JAW_T, G_Y0 - 0.3) + box(x0, x0 + 3.5, y0, y1, G_Y0 - 0.4, G_Y0)
-    c += box(root if s > 0 else back, back if s > 0 else root, y0, y1, G_Y0 - 0.4, G_Y0)
+    c += box(x0, FINGER[1], y0, y1, G_Y0 - 0.3 - JAW_T, G_Y0 - 0.3) + box(root if s > 0 else back, back if s > 0 else root, y0, y1, G_Y0 - 0.4, G_Y0)
     f0, f1 = sorted((s * PAD_T, s * 8.0))
     c += box(FINGER[0], FINGER[1], f0, f1, G_Y0 - 0.4, 9)
     return c - box(FINGER[0], FINGER[1] + 1, *sorted((0, s * PAD_T)), G_Y0 - 5, 10)
@@ -422,6 +422,22 @@ def clash(job):
     return [f"q = {tag}: {a}/{na} and {b}/{nb} overlap by {v:.1f} mm3" for na, sa in pa.items() for nb, sb in moved.items() if (v := overlap(sa, sb)) > 1.0]
 
 
+# way out of every servo from its own link, before the next link and the screws are there
+WAY_OUT = {"servo1": (0, 0, -1), "servo2": (0, 1, 0), "servo3": (0, 1, 0), "servo4": (-1, 0, 0), "servo5": (0, 1, 0), "servo6": (-1, 0, 0), "servo7": (0, 0, 1)}
+
+
+def stuck(parts):
+    """A servo has to come out along its shaft or back, and so do the screws of its ears."""
+    out = []
+    for n, way in WAY_OUT.items():
+        if n in parts:
+            for step in range(3, 54, 3):                                   # shorter than an ear and the thinnest wall together
+                moved = Pos(*(step * v for v in way)) * parts[n]
+                out += [f"{n} hits {k} on its way out, {step} mm: {v:.0f} mm3" for k, s in parts.items()
+                        if k not in MASS and k not in ("pinion", "tray") and (v := overlap(s, moved)) > 1.0]
+    return out
+
+
 LINKS = {}
 
 
@@ -433,6 +449,7 @@ def main():
         for k, s in parts.items():
             if len(s.solids()) != 1:
                 bad.append(f"{name}/{k} is in {len(s.solids())} pieces: {[round(q.volume) for q in s.solids()]}")
+        bad += stuck(parts)
     jobs = [n for n in ln if n != "grip"] + [0.0, 6.0, 12.5, 20.0, 25.0] + neighbours(ln)
     for job in jobs:                                     # one process: a forked worker hangs in the threads of OCCT
         bad += clash(job)
@@ -455,6 +472,7 @@ def main():
         for n, q in ln.items():
             for k, s in q.items():
                 export_stl(s, str(out / f"{n}-{k}.stl"))
+        (out / "volumes.json").write_text(json.dumps({f"{n}/{k}": round(s.volume, 2) for n, q in ln.items() for k, s in q.items()}, indent=1))
         f = frames([0.0] * 6)
         export_step(Compound(children=[f[n] * s for n, c in ln.items() for s in (grip_at(c, 25.0) if n == "grip" else c).values()]), str(out / "assembly.step"))
     return 1 if bad else 0
