@@ -6,6 +6,7 @@
 |---|---|
 | `hw-lab.kicad_sym` | собственные символы (то, чего нет в стандартных библиотеках KiCad) |
 | `hw-lab.pretty/` | собственные футпринты, один `.kicad_mod` на корпус |
+| `hw-lab.pretty/*_LIAN_*` | логотип и знак для шелкографии, делает `tools/brand/build.py`, правила — [`assets/brand`](../assets/brand/README.md) |
 | `3dmodels/` | STEP-модели; путь в футпринте: `${KIPRJMOD}/../../lib/3dmodels/<file>.step` |
 | `parts.csv` | база компонентов, ключ — `mpn` |
 

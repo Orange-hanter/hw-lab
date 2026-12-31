@@ -43,6 +43,7 @@ from kisch import find, find_all, parse_sexp  # noqa: E402
 PROJECTS = ROOT / "projects"
 TEMPLATE = ROOT / "templates" / "board"
 PARTS_DB = ROOT / "lib" / "parts.csv"
+SHEET = TEMPLATE / "lian.kicad_wks"        # drawing frame and title block for exported PDFs
 
 # Fields every placed symbol must carry for the BOM check (see docs/conventions.md).
 BOM_FIELDS = "Reference,Value,Footprint,MPN,Manufacturer,LCSC,${QUANTITY},${DNP}"
@@ -111,7 +112,7 @@ def cmd_new(a) -> int:
     if dst.exists():
         sys.exit(f"{dst} exists")
     # meta/ is only for KiCad's "New Project from Template" dialog.
-    shutil.copytree(TEMPLATE, dst, ignore=shutil.ignore_patterns("meta"))
+    shutil.copytree(TEMPLATE, dst, ignore=shutil.ignore_patterns("meta", SHEET.name))
     for f in list(dst.rglob("*")):
         if not f.is_file():
             continue
@@ -268,7 +269,7 @@ def cmd_export(a) -> int:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     gerb = out / "gerbers"
-    run_cli("sch", "export", "pdf", "-o", str(out / f"{p.name}-schematic.pdf"), str(p.sch), check=True)
+    run_cli("sch", "export", "pdf", "--drawing-sheet", str(SHEET), "-o", str(out / f"{p.name}-schematic.pdf"), str(p.sch), check=True)
     run_cli("sch", "export", "netlist", "-o", str(out / f"{p.name}.net"), str(p.sch), check=True)
     export_bom(p)
     shutil.copy(p.build / f"{p.name}-bom.csv", out)

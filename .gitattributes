@@ -6,6 +6,7 @@
 *.kicad_pro       text eol=lf linguist-generated linguist-language=JSON
 *.kicad_sym       text eol=lf linguist-generated
 *.kicad_mod       text eol=lf linguist-generated
+*.kicad_wks       text eol=lf linguist-generated
 *-lib-table       text eol=lf
 
 *.py              text diff=python
@@ -18,6 +19,8 @@ hw                text eol=lf linguist-language=Shell
 *.png             binary
 *.jpg             binary
 *.gif             binary
+*.webp            binary
+*.ttf             binary
 *.pdf             binary
 *.step            binary
 *.sc              binary

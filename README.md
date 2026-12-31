@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/brand/banner.jpg" alt="LianTech hw-lab — открытая электроника и робототехника" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/banner-dark.jpg">
+    <img src="assets/brand/banner.jpg" alt="LianTech hw-lab — открытая электроника и робототехника" width="100%">
+  </picture>
 </p>
 
 <p align="center">
@@ -98,6 +101,7 @@ flowchart LR
 | `tools/hw.py` (`./hw`) | CLI: new, erc, drc, bom, check, pcb, route, export, ai-pack, setup |
 | [`tools/kisch/`](tools/kisch/README.md) | генератор схем: координаты выводов берутся из библиотек KiCad, провод не может промахнуться мимо вывода |
 | `tools/kipcb/` | генератор плат и трассировка через Freerouting |
+| [`assets/brand/`](assets/brand/README.md), `tools/brand/` | фирменный стиль и его генератор: логотипы, узоры, рисунки, логотип для шелкографии |
 | [`ai/`](ai/workflow.md) | процесс работы с ИИ, промпты ревью, чек-листы |
 | [`docs/conventions.md`](docs/conventions.md) | имена цепей, обозначения, поля символов, ревизии |
 
@@ -126,7 +130,8 @@ RF-согласование, surge/ESD, тепловой расчёт, фина�
 | Схемы, платы, механика, библиотека, документация | [CERN-OHL-P-2.0](LICENSE) |
 | Код: инструменты, генераторы, симуляция, прошивки | [MIT](LICENSES/MIT.txt) |
 | Заголовки Arm CMSIS / Puya в `firmware/vendor/` | [Apache-2.0](LICENSES/Apache-2.0.txt) / [BSD-3-Clause](LICENSES/BSD-3-Clause.txt) |
-| Логотип, имя LianTech, иллюстрации | [все права сохранены](LICENSES/LicenseRef-LianTech-Brand.txt), в форках можно оставить |
+| Шрифты Jost и Golos Text в `assets/brand/fonts/` | [SIL OFL 1.1](LICENSES/OFL-1.1.txt) |
+| Логотип, имя LianTech, иллюстрации, рамка чертежа | [все права сохранены](LICENSES/LicenseRef-LianTech-Brand.txt), в форках можно оставить |
 
 Обе основные лицензии разрешают коммерческое использование и закрытые производные при сохранении уведомлений.
 Соответствие файлов и лицензий — в `REUSE.toml`. Символы и футпринты из стандартных библиотек KiCad внутри
