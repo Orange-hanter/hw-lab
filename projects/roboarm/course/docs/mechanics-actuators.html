@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Актуаторы — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Актуаторы</h1>
+    <p class="subtitle">Что преобразует электрический сигнал в движение и как выбрать подходящий тип.</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#classification">Классификация актуаторов</a></li>
+        <li><a href="#dc">DC-моторы (щёточные)</a></li>
+        <li><a href="#dc-circuit">Электрическая модель DC-мотора</a></li>
+        <li><a href="#bldc">BLDC-моторы (бесщёточные)</a></li>
+        <li><a href="#foc">Векторное управление (FOC)</a></li>
+        <li><a href="#stepper">Шаговые двигатели</a></li>
+        <li><a href="#stepper-torque">Момент шагового двигателя</a></li>
+        <li><a href="#servo">Хобби-сервоприводы</a></li>
+        <li><a href="#servo-protocol">Протокол ШИМ для серво</a></li>
+        <li><a href="#smart">Smart-серво (Dynamixel и др.)</a></li>
+        <li><a href="#torque-curve">Кривая момент–скорость</a></li>
+        <li><a href="#choice">Выбор для RoboArm</a></li>
+      </ol>
+    </div>
+
+    <h2 id="classification">1. Классификация актуаторов</h2>
+    <p>По физическому принципу:</p>
+
+    <table>
+      <thead><tr><th>Принцип</th><th>Тип</th><th>Удельный момент</th><th>Точность</th><th>Цена</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="5"><strong>Электрический</strong></td><td>DC щёточный</td><td>средняя</td><td>с энкодером — высокая</td><td>низкая</td></tr>
+        <tr><td>BLDC</td><td>высокая</td><td>высокая</td><td>средняя</td></tr>
+        <tr><td>Шаговый</td><td>высокая на низких оборотах</td><td>0.9° / 1.8° на шаг</td><td>низкая</td></tr>
+        <tr><td>Сервопривод хобби</td><td>средняя</td><td>~1° на люфт</td><td>низкая</td></tr>
+        <tr><td>Smart-серво</td><td>высокая</td><td>0.1°</td><td>высокая</td></tr>
+        <tr><td><strong>Гидравлический</strong></td><td>Цилиндр / двигатель</td><td>очень высокая</td><td>средняя</td><td>высокая</td></tr>
+        <tr><td><strong>Пневматический</strong></td><td>Цилиндр / мускул</td><td>высокая</td><td>низкая</td><td>средняя</td></tr>
+        <tr><td><strong>Прочее</strong></td><td>SMA, EAP, пьезо</td><td>—</td><td>—</td><td>исследовательские</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      В DIY-роботах 95% случаев — это электрические актуаторы, причём в хобби-классе доминируют
+      сервоприводы и шаговые двигатели. Гидравлика и пневматика требуют насоса/компрессора и
+      не оправдывают себя на масштабе настольной руки.
+    </p>
+
+    <h3>Сравнение по удельным характеристикам</h3>
+    <p>Полезно сравнивать не «момент в максимуме», а удельные показатели:</p>
+
+    <table class="compact">
+      <thead><tr><th>Тип</th><th>Момент/масса, Н·м/кг</th><th>Момент/объём, Н·м/л</th><th>Цена/Н·м</th></tr></thead>
+      <tbody>
+        <tr><td>Хобби-серво MG996R</td><td>~20</td><td>~30</td><td>$5</td></tr>
+        <tr><td>NEMA17 с редуктором 5:1</td><td>~10</td><td>~15</td><td>$10</td></tr>
+        <tr><td>BLDC GM4108 + ODrive</td><td>~30</td><td>~50</td><td>$30</td></tr>
+        <tr><td>Dynamixel XL430</td><td>~25</td><td>~40</td><td>$130</td></tr>
+        <tr><td>Промышленный сервопривод</td><td>~50</td><td>~80</td><td>$500+</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="dc">2. DC-моторы (щёточные)</h2>
+    <p>
+      Классический коллекторный двигатель постоянного тока. Подаём напряжение — крутится в одну
+      сторону, меняем полярность — крутится в другую. Простой и дешёвый.
+    </p>
+
+    <!-- fig:act-dc -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 300" role="img" aria-label="Принцип работы щёточного двигателя" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="230" cy="150" r="122" fill="none" stroke="#56658a" stroke-width="7"/>
+        <path d="M155.4 61.1 L148.9 67 L142.9 73.4 L137.3 80.3 L132.3 87.5 L127.8 95.1 L124 103 L120.7 111.2 L118.1 119.6 L116.1 128.1 L114.8 136.8 L114.1 145.6 L114.1 154.4 L114.8 163.2 L116.1 171.9 L118.1 180.4 L120.7 188.8 L124 197 L127.8 204.9 L132.3 212.5 L137.3 219.7 L142.9 226.6 L148.9 233 L155.4 238.9 L179.9 209.8 L175.5 205.8 L171.4 201.5 L167.7 196.9 L164.3 192 L161.3 186.9 L158.7 181.6 L156.5 176.1 L154.7 170.5 L153.4 164.7 L152.5 158.9 L152.1 153 L152.1 147 L152.5 141.1 L153.4 135.3 L154.7 129.5 L156.5 123.9 L158.7 118.4 L161.3 113.1 L164.3 108 L167.7 103.1 L171.4 98.5 L175.5 94.2 L179.9 90.2 Z" fill="#4a2a2f" stroke="#ff7a7a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M304.6 238.9 L311.1 233 L317.1 226.6 L322.7 219.7 L327.7 212.5 L332.2 204.9 L336 197 L339.3 188.8 L341.9 180.4 L343.9 171.9 L345.2 163.2 L345.9 154.4 L345.9 145.6 L345.2 136.8 L343.9 128.1 L341.9 119.6 L339.3 111.2 L336 103 L332.2 95.1 L327.7 87.5 L322.7 80.3 L317.1 73.4 L311.1 67 L304.6 61.1 L280.1 90.2 L284.5 94.2 L288.6 98.5 L292.3 103.1 L295.7 108 L298.7 113.1 L301.3 118.4 L303.5 123.9 L305.3 129.5 L306.6 135.3 L307.5 141.1 L307.9 147 L307.9 153 L307.5 158.9 L306.6 164.7 L305.3 170.5 L303.5 176.1 L301.3 181.6 L298.7 186.9 L295.7 192 L292.3 196.9 L288.6 201.5 L284.5 205.8 L280.1 209.8 Z" fill="#22365a" stroke="#6ea8ff" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="164" y1="116" x2="290.4" y2="116" stroke="#6c7689" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M296 116 L289.6 113.1 L289.6 118.9 Z" fill="#6c7689"/>
+        <line x1="164" y1="184" x2="290.4" y2="184" stroke="#6c7689" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M296 184 L289.6 181.1 L289.6 186.9 Z" fill="#6c7689"/>
+        <circle cx="230" cy="150" r="62" fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <line x1="180" y1="150" x2="280" y2="150" stroke="#ffb86b" stroke-width="4" stroke-linecap="round"/>
+        <path d="M248.7 146.7 L248.2 144.5 L247.4 142.3 L246.3 140.3 L245 138.3 L243.5 136.6 L241.8 135.1 L239.9 133.8 L237.8 132.7 L235.7 131.9 L233.4 131.3 L231.2 131 L228.8 131 L226.6 131.3 L224.3 131.9 L222.2 132.7 L220.1 133.8 L218.2 135.1 L216.5 136.6 L215 138.3 L213.7 140.3 L212.6 142.3 L211.8 144.5 L211.3 146.7 L221.1 148.4 L221.4 147.4 L221.8 146.4 L222.3 145.4 L222.9 144.5 L223.6 143.7 L224.4 142.9 L225.3 142.3 L226.3 141.8 L227.3 141.4 L228.4 141.1 L229.5 141 L230.5 141 L231.6 141.1 L232.7 141.4 L233.7 141.8 L234.7 142.3 L235.6 142.9 L236.4 143.7 L237.1 144.5 L237.7 145.4 L238.2 146.4 L238.6 147.4 L238.9 148.4 Z" fill="#b9793a" stroke="#ffb86b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M211.3 153.3 L211.8 155.5 L212.6 157.7 L213.7 159.7 L215 161.7 L216.5 163.4 L218.2 164.9 L220.1 166.2 L222.2 167.3 L224.3 168.1 L226.6 168.7 L228.8 169 L231.2 169 L233.4 168.7 L235.7 168.1 L237.8 167.3 L239.9 166.2 L241.8 164.9 L243.5 163.4 L245 161.7 L246.3 159.7 L247.4 157.7 L248.2 155.5 L248.7 153.3 L238.9 151.6 L238.6 152.6 L238.2 153.6 L237.7 154.6 L237.1 155.5 L236.4 156.3 L235.6 157.1 L234.7 157.7 L233.7 158.2 L232.7 158.6 L231.6 158.9 L230.5 159 L229.5 159 L228.4 158.9 L227.3 158.6 L226.3 158.2 L225.3 157.7 L224.4 157.1 L223.6 156.3 L222.9 155.5 L222.3 154.6 L221.8 153.6 L221.4 152.6 L221.1 151.6 Z" fill="#b9793a" stroke="#ffb86b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="224" y="171" width="12" height="12" rx="1" fill="#9aa3b2" stroke="#e6e8eb" stroke-width="1"/>
+        <circle cx="280" cy="150" r="10" fill="#1c2230" stroke="#ffb86b" stroke-width="2"/>
+        <rect x="224" y="117" width="12" height="12" rx="1" fill="#9aa3b2" stroke="#e6e8eb" stroke-width="1"/>
+        <circle cx="180" cy="150" r="10" fill="#1c2230" stroke="#ffb86b" stroke-width="2"/>
+        <line x1="173" y1="143" x2="187" y2="157" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="173" y1="157" x2="187" y2="143" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="280" cy="150" r="3" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <line x1="180" y1="162" x2="180" y2="198" stroke="#7ce0a5" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M180 206 L184.1 196.9 L175.9 196.9 Z" fill="#7ce0a5"/>
+        <line x1="280" y1="138" x2="280" y2="102" stroke="#7ce0a5" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M280 94 L275.9 103.1 L284.1 103.1 Z" fill="#7ce0a5"/>
+        <line x1="283" y1="153" x2="414" y2="206" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="283" cy="153" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <line x1="234" y1="122" x2="414" y2="56" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="234" cy="122" r="2.2" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="245" y1="139" x2="414" y2="106" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="245" cy="139" r="2.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <line x1="336" y1="120" x2="414" y2="156" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="336" cy="120" r="2.2" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <line x1="280" y1="100" x2="414" y2="258" stroke="#6c7689" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="280" cy="100" r="2.2" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+        <text x="133" y="157" fill="#ff7a7a" font-size="20" text-anchor="middle" font-weight="600">N</text>
+        <text x="327" y="157" fill="#6ea8ff" font-size="20" text-anchor="middle" font-weight="600">S</text>
+        <text x="190" y="208" fill="#7ce0a5" font-size="16" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F</text>
+        <text x="270" y="104" fill="#7ce0a5" font-size="16" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">F</text>
+        <text x="420" y="210" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Обмотка ротора</text>
+        <text x="420" y="226" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">крест — ток от нас, точка — к нам</text>
+        <text x="420" y="60" fill="#e6e8eb" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Щётки</text>
+        <text x="420" y="76" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">подают напряжение +/−</text>
+        <text x="420" y="110" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Коллектор</text>
+        <text x="420" y="126" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">переключает ток каждые пол-оборота</text>
+        <text x="420" y="160" fill="#6ea8ff" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Магниты статора</text>
+        <text x="420" y="176" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">поле направлено от N к S</text>
+        <text x="420" y="262" fill="#7ce0a5" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Сила на проводник</text>
+        <text x="420" y="278" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">пара сил вращает ротор</text>
+      </svg>
+      <figcaption>Принцип щёточного DC-мотора. Поле магнитов идёт от N к S, на два проводника обмотки действуют встречные силы $F$; коллектор меняет направление тока, поэтому момент не меняет знак.</figcaption>
+    </figure>
+    <!-- /fig:act-dc -->
+
+    <h3>Уравнения</h3>
+    <p>Идеальная модель DC-мотора задаётся двумя уравнениями:</p>
+    <div class="formula">
+      $$
+      \begin{aligned}
+        \tau &= K_t\,I, \\
+        E    &= K_e\,\omega,
+      \end{aligned}
+      $$
+      <span class="eq-num">(1)</span>
+    </div>
+    <p>
+      где $\tau$ — момент, $I$ — ток через обмотку, $\omega$ — угловая скорость, $E$ — обратная
+      ЭДС, $K_t$ (Н·м/А) и $K_e$ (В·с/рад) — конструктивные постоянные. В СИ они численно равны
+      ($K_t = K_e$). Подставив закон Ома $V - E = I R$:
+    </p>
+    <div class="formula">
+      $$ \tau \;=\; \frac{K_t}{R}\,(V - K_e\,\omega). $$
+      <span class="eq-num">(2)</span>
+    </div>
+    <p>Это <strong>линейная кривая момент–скорость</strong>: при $\omega = 0$ момент максимален ($\tau_{\text{ст}} = K_t V/R$), при $\omega = V/K_e$ — нулевой (холостой ход).</p>
+
+    <h2 id="dc-circuit">3. Электрическая модель DC-мотора</h2>
+    <p>
+      DC-мотор — это, по сути, последовательное соединение резистора $R$ (сопротивление обмотки),
+      индуктивности $L$ и источника ЭДС $E = K_e \omega$, которая зависит от текущей скорости.
+      Это даёт полную динамическую модель:
+    </p>
+    <div class="formula">
+      $$
+      V \;=\; R\,I \,+\, L\,\frac{dI}{dt} \,+\, K_e\,\omega.
+      $$
+      <span class="eq-num">(3)</span>
+    </div>
+
+    <p>Механическая сторона (Ньютон):</p>
+    <div class="formula">
+      $$
+      J\,\frac{d\omega}{dt} \;=\; K_t\,I \,-\, b\,\omega \,-\, \tau_L,
+      $$
+      <span class="eq-num">(4)</span>
+    </div>
+    <p>где $J$ — момент инерции ротора + нагрузки, $b$ — вязкое трение, $\tau_L$ — внешний момент.</p>
+
+    <h3>Передаточная функция</h3>
+    <p>Из (3)–(4) при $\tau_L = 0$ получаем передаточную функцию «напряжение → скорость»:</p>
+    <div class="formula">
+      $$
+      \frac{\Omega(s)}{V(s)} \;=\; \frac{K_t}{(R + Ls)(Js + b) + K_t K_e}.
+      $$
+      <span class="eq-num">(5)</span>
+    </div>
+    <p>
+      В первом приближении ($L \to 0$) — это первый порядок с постоянной времени
+      $\tau_m = JR/(K_t K_e)$. Для маленьких DC-моторов (FF130 в хобби-сервах) $\tau_m \sim 10$ мс.
+      Для более серьёзных Maxon: 1–5 мс.
+    </p>
+
+    <h3>Управление</h3>
+    <p>
+      Чтобы менять скорость, варьируем напряжение. На практике это делают через
+      <strong>H-мост</strong> (4 транзистора) с ШИМ-управлением: за период ШИМ (~20 кГц) ток
+      успевает «среагировать», и средняя скорость пропорциональна заполнению.
+    </p>
+
+    <div class="proscons">
+      <div class="pros">
+        <h4>Плюсы</h4>
+        <ul>
+          <li>Дешёвый.</li>
+          <li>Простое управление: H-мост + PWM.</li>
+          <li>Высокая стартовая мощность.</li>
+          <li>Линейная характеристика.</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>Минусы</h4>
+        <ul>
+          <li>Щётки изнашиваются (~1000 ч).</li>
+          <li>Сами по себе не позиционируются — нужен энкодер.</li>
+          <li>Электромагнитные помехи от искрения.</li>
+          <li>Ограниченная скорость из-за коммутации щёток.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="bldc">4. BLDC-моторы (бесщёточные)</h2>
+    <p>
+      Тот же принцип, но обмотки на статоре (внутренние или внешние), а ротор — постоянные магниты.
+      Переключение тока в обмотках — электронное (драйвер с датчиками Холла или sensorless).
+      Стандарт квадрокоптеров, велоассистов, индустриальных приводов.
+    </p>
+
+    <table class="compact">
+      <thead><tr><th>Параметр</th><th>Типичное значение</th></tr></thead>
+      <tbody>
+        <tr><td>KV (rpm/V)</td><td>50–2000 для разных классов</td></tr>
+        <tr><td>Макс. ток</td><td>1–100 А</td></tr>
+        <tr><td>КПД</td><td>85–95%</td></tr>
+        <tr><td>Срок службы</td><td>10000+ ч (нет щёток)</td></tr>
+        <tr><td>Драйвер</td><td>3-фазный с FOC или 6-step</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Для роботов используется BLDC с низким KV (50–100), большим моментом на малой скорости и
+      FOC-управлением. SimpleFOC + ODrive — открытые экосистемы. Подходят для следующей версии
+      RoboArm, но требуют отдельного контроллера на каждый сустав.
+    </p>
+
+    <h3>Параметр KV</h3>
+    <p>
+      KV — это <strong>обратная</strong> $K_e$ в полезных единицах: число оборотов на вольт без
+      нагрузки. Связь:
+    </p>
+    <div class="formula">
+      $$ K_e \;=\; \frac{60}{2\pi \cdot KV} \;\;[\text{В·с/рад}]. $$
+      <span class="eq-num">(6)</span>
+    </div>
+    <p>
+      «Робототехнические» BLDC обычно имеют KV = 50–100 rpm/V: тяжёлый ротор для высокого момента
+      на малой скорости. «Дроновые» KV = 1000–2500: лёгкий ротор, высокая скорость, низкий момент.
+      Для прямого привода руки нужны первые; вторые подходят только с большим редуктором (что
+      убивает идею «прямой привод»).
+    </p>
+
+    <h3>6-step и FOC</h3>
+    <p>Есть два способа коммутации BLDC:</p>
+    <ul>
+      <li><strong>6-step</strong>: 6 дискретных состояний за оборот. Просто реализуется, но даёт пульсации момента (cogging), шумит на низких скоростях.</li>
+      <li><strong>FOC (Field Oriented Control)</strong>: синусоидальная коммутация с непрерывным вычислением положения ротора. Плавный момент, тихая работа, точное управление.</li>
+    </ul>
+
+    <h2 id="foc">5. Векторное управление (FOC)</h2>
+    <p>
+      Принцип FOC: преобразовать «реальные» токи трёх обмоток $I_a, I_b, I_c$ в две компоненты
+      во вращающейся с ротором системе координат: $I_d$ (вдоль магнитного поля ротора) и $I_q$
+      (перпендикулярно ему).
+    </p>
+
+    <h3>Преобразования Кларка и Парка</h3>
+    <p>Кларк (3 фазы → 2 ортогональные оси $\alpha, \beta$):</p>
+    <div class="formula">
+      $$
+      \begin{bmatrix} I_\alpha \\ I_\beta \end{bmatrix}
+      \;=\;
+      \begin{bmatrix} 1 & -1/2 & -1/2 \\ 0 & \sqrt{3}/2 & -\sqrt{3}/2 \end{bmatrix}
+      \begin{bmatrix} I_a \\ I_b \\ I_c \end{bmatrix}.
+      $$
+      <span class="eq-num">(7)</span>
+    </div>
+
+    <p>Парк (статор → ротор, поворот на текущий угол $\theta_e$):</p>
+    <div class="formula">
+      $$
+      \begin{bmatrix} I_d \\ I_q \end{bmatrix}
+      \;=\;
+      \begin{bmatrix} \cos\theta_e & \sin\theta_e \\ -\sin\theta_e & \cos\theta_e \end{bmatrix}
+      \begin{bmatrix} I_\alpha \\ I_\beta \end{bmatrix}.
+      $$
+      <span class="eq-num">(8)</span>
+    </div>
+
+    <p>
+      Идея: момент мотора пропорционален <strong>только</strong> $I_q$. Поэтому контроллер
+      держит $I_d = 0$ и регулирует $I_q$ для нужного момента. Каждое преобразование делается
+      аппаратно — на STM32 или ESP32-WROVER можно крутить с частотой 20–40 кГц.
+    </p>
+
+    <div class="callout note">
+      <span class="label">SimpleFOC</span>
+      Открытая библиотека для Arduino/ESP32, реализующая FOC «из коробки». Поддерживает датчики
+      Холла, AS5048, AS5600. Для нашей руки v2 — главный кандидат на платформу.
+    </div>
+
+    <h2 id="stepper">6. Шаговые двигатели</h2>
+    <p>
+      Двигатель с дискретным позиционированием: каждый импульс на драйвер поворачивает ротор на
+      фиксированный угол (обычно 1.8°, 200 шагов/оборот). Управляется без датчика обратной связи
+      (open-loop) — если момент достаточен, шаги не теряются.
+    </p>
+
+    <!-- fig:act-stepper -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 760 270" role="img" aria-label="Четыре полных шага двухфазного двигателя" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="100" cy="118" r="72" fill="none" stroke="#56658a" stroke-width="6"/>
+        <path d="M86.6 49.3 L87.1 75.9 L112.9 75.9 L113.4 49.3 Z" fill="#22365a" stroke="#6ea8ff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M168.7 104.6 L142.1 105.1 L142.1 130.9 L168.7 131.4 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M113.4 186.7 L112.9 160.1 L87.1 160.1 L86.6 186.7 Z" fill="#4a2a2f" stroke="#ff7a7a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M31.3 131.4 L57.9 130.9 L57.9 105.1 L31.3 104.6 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M109 118 L109 82 L91 82 L91 118 Z" fill="#7c3a40" stroke="#ff7a7a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M109 118 L109 154 L91 154 L91 118 Z" fill="#2f4f86" stroke="#6ea8ff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="100" cy="118" r="4" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="182" y1="118" x2="198.6" y2="118" stroke="#9aa3b2" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M205 118 L197.7 114.7 L197.7 121.3 Z" fill="#9aa3b2"/>
+        <circle cx="287" cy="118" r="72" fill="none" stroke="#56658a" stroke-width="6"/>
+        <path d="M273.6 49.3 L274.1 75.9 L299.9 75.9 L300.4 49.3 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M355.7 104.6 L329.1 105.1 L329.1 130.9 L355.7 131.4 Z" fill="#22365a" stroke="#6ea8ff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M300.4 186.7 L299.9 160.1 L274.1 160.1 L273.6 186.7 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M218.3 131.4 L244.9 130.9 L244.9 105.1 L218.3 104.6 Z" fill="#4a2a2f" stroke="#ff7a7a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M287 127 L323 127 L323 109 L287 109 Z" fill="#7c3a40" stroke="#ff7a7a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M287 127 L251 127 L251 109 L287 109 Z" fill="#2f4f86" stroke="#6ea8ff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="287" cy="118" r="4" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="369" y1="118" x2="385.6" y2="118" stroke="#9aa3b2" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M392 118 L384.7 114.7 L384.7 121.3 Z" fill="#9aa3b2"/>
+        <circle cx="474" cy="118" r="72" fill="none" stroke="#56658a" stroke-width="6"/>
+        <path d="M460.6 49.3 L461.1 75.9 L486.9 75.9 L487.4 49.3 Z" fill="#4a2a2f" stroke="#ff7a7a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M542.7 104.6 L516.1 105.1 L516.1 130.9 L542.7 131.4 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M487.4 186.7 L486.9 160.1 L461.1 160.1 L460.6 186.7 Z" fill="#22365a" stroke="#6ea8ff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M405.3 131.4 L431.9 130.9 L431.9 105.1 L405.3 104.6 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M465 118 L465 154 L483 154 L483 118 Z" fill="#7c3a40" stroke="#ff7a7a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M465 118 L465 82 L483 82 L483 118 Z" fill="#2f4f86" stroke="#6ea8ff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="474" cy="118" r="4" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="556" y1="118" x2="572.6" y2="118" stroke="#9aa3b2" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M579 118 L571.7 114.7 L571.7 121.3 Z" fill="#9aa3b2"/>
+        <circle cx="661" cy="118" r="72" fill="none" stroke="#56658a" stroke-width="6"/>
+        <path d="M647.6 49.3 L648.1 75.9 L673.9 75.9 L674.4 49.3 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M729.7 104.6 L703.1 105.1 L703.1 130.9 L729.7 131.4 Z" fill="#4a2a2f" stroke="#ff7a7a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M674.4 186.7 L673.9 160.1 L648.1 160.1 L647.6 186.7 Z" fill="#1c2230" stroke="#6c7689" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M592.3 131.4 L618.9 130.9 L618.9 105.1 L592.3 104.6 Z" fill="#22365a" stroke="#6ea8ff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M661 109 L625 109 L625 127 L661 127 Z" fill="#7c3a40" stroke="#ff7a7a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M661 109 L697 109 L697 127 L661 127 Z" fill="#2f4f86" stroke="#6ea8ff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="661" cy="118" r="4" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <text x="100" y="66" fill="#6ea8ff" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="157" y="123" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">B</text>
+        <text x="100" y="180" fill="#ff7a7a" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="43" y="123" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">B</text>
+        <text x="100" y="98" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="100" y="148" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="100" y="222" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шаг 1</text>
+        <text x="100" y="242" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фаза A, ток +</text>
+        <text x="287" y="66" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">A</text>
+        <text x="344" y="123" fill="#6ea8ff" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="287" y="180" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">A</text>
+        <text x="230" y="123" fill="#ff7a7a" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="312" y="123" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="262" y="123" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="287" y="222" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шаг 2</text>
+        <text x="287" y="242" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фаза B, ток +</text>
+        <text x="474" y="66" fill="#ff7a7a" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="531" y="123" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">B</text>
+        <text x="474" y="180" fill="#6ea8ff" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="417" y="123" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">B</text>
+        <text x="474" y="148" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="474" y="98" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="474" y="222" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шаг 3</text>
+        <text x="474" y="242" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фаза A, ток −</text>
+        <text x="661" y="66" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">A</text>
+        <text x="718" y="123" fill="#ff7a7a" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="661" y="180" fill="#9aa3b2" font-size="13" text-anchor="middle" font-weight="600">A</text>
+        <text x="604" y="123" fill="#6ea8ff" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="636" y="123" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">N</text>
+        <text x="686" y="123" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600">S</text>
+        <text x="661" y="222" fill="#e6e8eb" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шаг 4</text>
+        <text x="661" y="242" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фаза B, ток −</text>
+      </svg>
+      <figcaption>Двухфазный шаговый двигатель, упрощённая модель с одной парой полюсов: четыре полных шага дают оборот. У реального гибридного двигателя 50 зубцов на роторе, и тот же шаг равен 1.8°.</figcaption>
+    </figure>
+    <!-- /fig:act-stepper -->
+
+    <h2 id="stepper-torque">7. Момент шагового двигателя</h2>
+    <p>Удерживающий момент (holding torque) при покое и фиксированном положении ротора:</p>
+    <div class="formula">
+      $$ \tau_{\text{уд}}(\theta) \;=\; \tau_{\max}\,\sin(N \theta), $$
+      <span class="eq-num">(9)</span>
+    </div>
+    <p>
+      где $N$ — число «зубцов» на роторе (50 для типичной NEMA17), $\theta$ — смещение от
+      ближайшего «зубца». Максимальный момент возникает при отклонении на четверть шага.
+      Это объясняет, почему шаговый двигатель «упругий»: чем сильнее отклоняется от
+      команды, тем сильнее «тянет» обратно — до точки срыва.
+    </p>
+
+    <h3>Падение момента с ростом скорости</h3>
+    <p>На скорости индуктивность обмотки начинает «съедать» ток:</p>
+    <div class="formula">
+      $$ I(\omega) \;=\; \frac{V}{\sqrt{R^2 + (\omega L)^2}}. $$
+      <span class="eq-num">(10)</span>
+    </div>
+    <p>
+      На частоте $\omega = R/L$ (точка перегиба) ток падает на 30%. Дальше — резкое падение
+      момента. Для NEMA17 типичная «частота перегиба» 200–500 шагов/с (=1–2.5 об/с). При 1000
+      шагов/с момент может падать на 70% от удерживающего.
+    </p>
+
+    <h3>Режимы микрошага</h3>
+    <p>
+      Современные драйверы (TMC2209, DRV8825) позволяют делить полный шаг на 16, 32, 64, 256
+      микрошагов, плавно меняя соотношение токов в обмотках:
+    </p>
+    <div class="formula">
+      $$ I_A = I_{\max}\cos\alpha,\quad I_B = I_{\max}\sin\alpha, $$
+      <span class="eq-num">(11)</span>
+    </div>
+    <p>
+      где $\alpha$ — желаемый угол ротора внутри одного полного шага. Но <strong>удерживающий
+      момент</strong> на микрошаге меньше, и в реальном применении дробление выше 1/16 редко
+      даёт прирост точности — система всё равно «скатывается» на ближайший полный шаг под
+      нагрузкой.
+    </p>
+
+    <div class="proscons">
+      <div class="pros">
+        <h4>Плюсы</h4>
+        <ul>
+          <li>Открытое управление (без энкодера).</li>
+          <li>Высокий удерживающий момент в нуле.</li>
+          <li>Дёшево.</li>
+          <li>Богатая экосистема драйверов.</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>Минусы</h4>
+        <ul>
+          <li>Пропуск шагов под перегрузкой — без обратной связи не заметишь.</li>
+          <li>Низкий КПД (греется в простое).</li>
+          <li>Падение момента с ростом скорости (резонансы).</li>
+          <li>Тяжелее серво равной мощности.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="servo">8. Хобби-сервоприводы</h2>
+    <p>
+      Готовая «коробка»: DC-мотор + редуктор + потенциометр + контроллер в одном корпусе.
+      Принимает ШИМ-сигнал с частотой 50 Гц (период 20 мс), импульс 1.0–2.0 мс кодирует угол
+      0°–180°.
+    </p>
+
+    <!-- fig:act-servo -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 760 300" role="img" aria-label="Устройство хобби-серво" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <rect x="120" y="40" width="500" height="210" rx="10" fill="rgba(110,168,255,0.05)" stroke="#56658a" stroke-width="2"/>
+        <rect x="150" y="82" width="140" height="62" rx="6" fill="#1c2230" stroke="#7ce0a5" stroke-width="1.8"/>
+        <rect x="330" y="82" width="110" height="62" rx="6" fill="#1c2230" stroke="#6ea8ff" stroke-width="1.8"/>
+        <rect x="480" y="82" width="112" height="62" rx="6" fill="#1c2230" stroke="#6ea8ff" stroke-width="1.8"/>
+        <rect x="480" y="176" width="112" height="56" rx="6" fill="#1c2230" stroke="#ffb86b" stroke-width="1.8"/>
+        <line x1="22" y1="113" x2="140" y2="113" stroke="#c47ce0" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M148 113 L138.9 108.9 L138.9 117.1 Z" fill="#c47ce0"/>
+        <line x1="290" y1="113" x2="320.8" y2="113" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M328 113 L319.8 109.3 L319.8 116.7 Z" fill="#6ea8ff"/>
+        <line x1="440" y1="113" x2="470.8" y2="113" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M478 113 L469.8 109.3 L469.8 116.7 Z" fill="#6ea8ff"/>
+        <line x1="592" y1="113" x2="672" y2="113" stroke="#e6e8eb" stroke-width="8" stroke-linecap="round"/>
+        <path d="M664 78 L684 78 L680 148 L668 148 Z" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="606" y1="113" x2="606" y2="204" stroke="#ffb86b" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <line x1="606" y1="204" x2="599.4" y2="204" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M593 204 L600.3 207.3 L600.3 200.7 Z" fill="#ffb86b"/>
+        <path d="M480 204 L220 204 L220 156" fill="none" stroke="#ffb86b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M220 145 L215.9 154.1 L224.1 154.1 Z" fill="#ffb86b"/>
+        <text x="136" y="62" fill="#9aa3b2" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">корпус серво</text>
+        <text x="220" y="111" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600">Плата</text>
+        <text x="220" y="129" fill="#9aa3b2" font-size="12" text-anchor="middle">сравнивает углы</text>
+        <text x="385" y="111" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600">DC-мотор</text>
+        <text x="385" y="129" fill="#9aa3b2" font-size="12" text-anchor="middle">~100 об/с</text>
+        <text x="536" y="111" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600">Редуктор</text>
+        <text x="536" y="129" fill="#9aa3b2" font-size="12" text-anchor="middle">~250 : 1</text>
+        <text x="536" y="202" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600">Потенциометр</text>
+        <text x="536" y="220" fill="#9aa3b2" font-size="12" text-anchor="middle">угол вала</text>
+        <text x="66" y="100" fill="#c47ce0" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ШИМ</text>
+        <text x="66" y="134" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1–2 мс, 50 Гц</text>
+        <text x="676" y="170" fill="#e6e8eb" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">качалка</text>
+        <text x="350" y="196" fill="#ffb86b" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">измеренный угол</text>
+      </svg>
+      <figcaption>Устройство хобби-серво: плата сравнивает угол из ШИМ-сигнала с углом потенциометра и крутит мотор, пока они не совпадут.</figcaption>
+    </figure>
+    <!-- /fig:act-servo -->
+
+    <h2 id="servo-protocol">9. Протокол ШИМ для серво</h2>
+    <p>Стандартный сигнал управления:</p>
+
+    <table class="compact">
+      <thead><tr><th>Параметр</th><th>Типичное значение</th><th>Диапазон</th></tr></thead>
+      <tbody>
+        <tr><td>Частота кадров</td><td>50 Гц</td><td>50–333 Гц для цифровых</td></tr>
+        <tr><td>Период кадра</td><td>20 мс</td><td>3–20 мс</td></tr>
+        <tr><td>Импульс «−90°»</td><td>1.0 мс</td><td>0.5–1.0</td></tr>
+        <tr><td>Импульс «0°»</td><td>1.5 мс</td><td>1.4–1.6</td></tr>
+        <tr><td>Импульс «+90°»</td><td>2.0 мс</td><td>2.0–2.5</td></tr>
+        <tr><td>Уровень сигнала</td><td>5 В (TTL)</td><td>3.3 В также работает</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Формула преобразования</h3>
+    <div class="formula">
+      $$ t_{\text{имп}} \;=\; 1.5\,\text{мс} \,+\, \frac{\theta}{\theta_{\max}} \cdot 0.5\,\text{мс}, \qquad \theta_{\max} = 90°. $$
+      <span class="eq-num">(12)</span>
+    </div>
+
+    <p>
+      В терминах PCA9685 (12-битный ШИМ при 50 Гц, период разделён на 4096 счётов длительностью
+      ~4.88 мкс каждый):
+    </p>
+    <div class="formula">
+      $$ N_{\text{ШИМ}} \;=\; \frac{t_{\text{имп}}}{20\,\text{мс}} \cdot 4096. $$
+    </div>
+    <p>
+      Для $t_{\text{имп}} = 1.5$ мс: $N = 307$; для $t_{\text{имп}} = 1.0$ мс: $N = 205$. Это и
+      есть значения, которые записываются в регистр PCA9685 при отправке угла.
+    </p>
+
+    <h3>Калибровка ШИМ → угол</h3>
+    <p>
+      Разные серво имеют разные «нули» и «полный размах». Калибровка — это поиск двух констант
+      $a, b$ в линейном отображении:
+    </p>
+    <div class="formula">
+      $$ N_{\text{ШИМ}} \;=\; a\,\theta \,+\, b. $$
+      <span class="eq-num">(13)</span>
+    </div>
+    <p>
+      Процедура: вручную задать $N$ так, чтобы серво пришёл в «−90°» (точно по угольнику),
+      записать; то же для «+90°»; решить систему двух уравнений и сохранить $a, b$ для каждого
+      серво.
+    </p>
+
+    <pre><code>SERVO_CALIB = {
+    # joint_name: (a, b) в N_PWM = a*theta + b, theta в радианах
+    "base":      (130.0,  307),
+    "shoulder":  (135.0,  315),
+    "elbow":     (125.0,  300),
+    "wrist_pitch": (130.0, 312),
+    "wrist_roll":  (132.0, 305),
+    "gripper":   (130.0,  310),
+}
+
+def theta_to_pwm(joint, theta_rad):
+    a, b = SERVO_CALIB[joint]
+    return int(a * theta_rad + b)</code></pre>
+
+    <h3>Внутренний ПИД-контур</h3>
+    <p>
+      Контроллер внутри серво сравнивает желаемый угол (из ширины импульса) с измеренным
+      (через потенциометр) и подаёт ШИМ на мотор. Это закрытый позиционный контур, но:
+    </p>
+    <ul>
+      <li>Параметры ПИД зашиты в чип, мы их не видим и не настраиваем.</li>
+      <li>Обратной связи о текущем положении в внешний контроллер серво не даёт (только в smart-серво).</li>
+      <li>Если нагрузка слишком велика, серво просто «гудит», греется и не доходит до позиции.</li>
+    </ul>
+
+    <h3>Популярные модели</h3>
+    <table>
+      <thead><tr><th>Модель</th><th>Момент</th><th>Скорость</th><th>Вес</th><th>Цена</th></tr></thead>
+      <tbody>
+        <tr><td>SG90</td><td>1.8 кг·см @ 4.8 В</td><td>0.1 с/60°</td><td>9 г</td><td>~$2</td></tr>
+        <tr><td>MG90S</td><td>2.2 кг·см @ 6 В</td><td>0.08 с/60°</td><td>14 г</td><td>~$4</td></tr>
+        <tr><td>MG996R</td><td>11 кг·см @ 6 В</td><td>0.17 с/60°</td><td>55 г</td><td>~$5</td></tr>
+        <tr><td>DS3218</td><td>20 кг·см @ 6.8 В</td><td>0.16 с/60°</td><td>60 г</td><td>~$15</td></tr>
+        <tr><td>DS3235</td><td>32 кг·см @ 6 В</td><td>0.13 с/60°</td><td>60 г</td><td>~$25</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout note">
+      <span class="label">«кг·см»</span>
+      Производители указывают момент в неСИ-единицах. Перевод: $1\,\text{кг·см} = 0.0981\,\text{Н·м}$.
+      Так MG996R: $11\,\text{кг·см} \approx 1.08\,\text{Н·м}$. Считайте все формулы динамики в
+      Н·м, переводите только на границе с datasheet.
+    </div>
+
+    <h3>Аналоговые vs цифровые серво</h3>
+    <table>
+      <thead><tr><th>Характеристика</th><th>Аналоговый</th><th>Цифровой</th></tr></thead>
+      <tbody>
+        <tr><td>Частота ШИМ для управления</td><td>~50 Гц</td><td>50–333 Гц</td></tr>
+        <tr><td>Частота ШИМ на мотор</td><td>~50 Гц</td><td>200–1000 Гц</td></tr>
+        <tr><td>«Жёсткость» удержания</td><td>невысокая</td><td>высокая</td></tr>
+        <tr><td>Шум</td><td>низкий «жужжащий»</td><td>пронзительный высокочастотный</td></tr>
+        <tr><td>Потребление в покое</td><td>низкое</td><td>выше</td></tr>
+        <tr><td>Точность</td><td>~1°</td><td>~0.5°</td></tr>
+        <tr><td>Цена</td><td>дешевле</td><td>дороже</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      MG996R — цифровой, MG90S — обычно тоже. На «дешёвом конце» рынка границы размыты — нужно
+      смотреть datasheet или тестировать.
+    </p>
+
+    <h2 id="smart">10. Smart-серво</h2>
+    <p>
+      Сервопривод с цифровым интерфейсом (RS-485, TTL, CAN), внутренним энкодером и
+      программируемым PID. Передаёт текущее положение, ток, температуру, ошибки.
+      Примеры: Dynamixel (Robotis), Feetech STS, LX-16A.
+    </p>
+
+    <div class="two-col">
+      <div>
+        <h4>Когда применять</h4>
+        <ul>
+          <li>Нужна точность 0.1° и повторяемость.</li>
+          <li>Нужно знать момент / ток на каждом суставе.</li>
+          <li>Бюджет $200+ на один сустав.</li>
+          <li>Серьёзный проект, а не «попробовать».</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Когда не нужны</h4>
+        <ul>
+          <li>Прототип, обучающая платформа.</li>
+          <li>Бюджет ограничен.</li>
+          <li>Точность ±2 мм TCP устраивает.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Что отдают smart-серво по шине</h3>
+    <ul>
+      <li>Текущее положение в энкодерных тиках (4096 на оборот для типичного).</li>
+      <li>Текущая скорость в оборотах в минуту (с малым разрешением, ~0.1 об/мин).</li>
+      <li>Текущий ток (=момент через $K_t$).</li>
+      <li>Температура корпуса.</li>
+      <li>Статус ошибок (перегрузка, перегрев, отклонение от уставки).</li>
+      <li>Цель позиции/скорости/тока (что сейчас задаётся).</li>
+    </ul>
+
+    <p>
+      Этого хватает, чтобы реализовать полный закрытый контур положения + момента в основном
+      контроллере (например, ESP32), а серво использовать как «исполнительный механизм с
+      телеметрией».
+    </p>
+
+    <h2 id="torque-curve">11. Кривая момент–скорость</h2>
+    <p>
+      Главный график при выборе мотора. По вертикали момент $\tau$, по горизонтали скорость $\omega$.
+      У DC-моторов кривая линейная (см. (2)), у шаговых — резко падает с ростом скорости, у
+      хобби-серво — плато с резким срывом за пределами рабочей области.
+    </p>
+
+    <!-- fig:act-curves -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 360" role="img" aria-label="Кривые момент–скорость трёх приводов" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="70" y1="240" x2="630" y2="240" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="70" y1="180" x2="630" y2="180" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="70" y1="120" x2="630" y2="120" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="70" y1="60" x2="630" y2="60" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="70" y1="300" x2="653.6" y2="300" stroke="#9aa3b2" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M660 300 L652.7 296.7 L652.7 303.3 Z" fill="#9aa3b2"/>
+        <line x1="70" y1="300" x2="70" y2="42.4" stroke="#9aa3b2" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M70 36 L66.7 43.3 L73.3 43.3 Z" fill="#9aa3b2"/>
+        <path d="M70 60 L630 300" fill="none" stroke="#6ea8ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M70 60 L79.5 61.7 L89 67.6 L98.5 77.8 L108 91.5 L117.5 107.5 L126.9 124.7 L136.4 141.9 L145.9 158.4 L155.4 173.7 L164.9 187.6 L174.4 200 L183.9 211 L193.4 220.6 L202.9 229 L212.4 236.3 L221.9 242.8 L231.4 248.4 L240.8 253.3 L250.3 257.6 L259.8 261.4 L269.3 264.7 L278.8 267.7 L288.3 270.3 L297.8 272.7 L307.3 274.8 L316.8 276.7 L326.3 278.4 L335.8 279.9 L345.3 281.3 L354.7 282.5 L364.2 283.7 L373.7 284.7 L383.2 285.6 L392.7 286.5 L402.2 287.3 L411.7 288 L421.2 288.7 L430.7 289.3 L440.2 289.9 L449.7 290.4 L459.2 290.9 L468.6 291.3 L478.1 291.8 L487.6 292.1 L497.1 292.5 L506.6 292.9 L516.1 293.2 L525.6 293.5 L535.1 293.8 L544.6 294 L554.1 294.3 L563.6 294.5 L573.1 294.7 L582.5 294.9 L592 295.1 L601.5 295.3 L611 295.5 L620.5 295.7 L630 295.8" fill="none" stroke="#ffb86b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M70 151.2 L406 151.2 C450.8 156 462 252 484.4 300" fill="none" stroke="#7ce0a5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="305.2" y1="204" x2="305.2" y2="300" stroke="#ff7a7a" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <line x1="305.2" y1="204" x2="70" y2="204" stroke="#ff7a7a" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <circle cx="305.2" cy="204" r="5.5" fill="#ff7a7a" stroke="none" stroke-width="1.5"/>
+        <text x="60" y="244" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,25</text>
+        <text x="60" y="184" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,5</text>
+        <text x="60" y="124" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,75</text>
+        <text x="60" y="64" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text>
+        <text x="666" y="305" fill="#e6e8eb" font-size="15" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ω</text>
+        <text x="80" y="40" fill="#e6e8eb" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">τ / τ удержания</text>
+        <text x="350" y="330" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">скорость, доля холостого хода</text>
+        <text x="210" y="316" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,25</text>
+        <text x="350" y="316" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,5</text>
+        <text x="490" y="316" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0,75</text>
+        <text x="630" y="316" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text>
+        <text x="229.2" y="115.2" fill="#6ea8ff" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DC-мотор: прямая (2)</text>
+        <text x="333.2" y="264" fill="#ffb86b" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">шаговый: спад от индуктивности</text>
+        <text x="447.6" y="180" fill="#7ce0a5" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">хобби-серво: предел драйвера</text>
+        <text x="295.2" y="194" fill="#ff7a7a" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">рабочая точка</text>
+      </svg>
+      <figcaption>Кривые момент–скорость, качественно: каждая ось нормирована. Рабочая точка должна лежать под кривой привода с запасом; здесь шаговый двигатель её уже не держит.</figcaption>
+    </figure>
+    <!-- /fig:act-curves -->
+
+    <p>
+      Рабочая точка (красная) должна лежать <em>заметно ниже</em> кривой — это и есть запас
+      по моменту, обычно 2× от пикового статического момента (см.
+      <a href="mechanics-motors.html">«Выбор моторов»</a>).
+    </p>
+
+    <h3>Точка максимальной мощности</h3>
+    <p>Для DC-мотора механическая мощность $P_m = \tau \omega$. Подставляя из (2):</p>
+    <div class="formula">
+      $$ P_m(\omega) \;=\; \frac{K_t (V - K_e \omega) \omega}{R}. $$
+      <span class="eq-num">(14)</span>
+    </div>
+    <p>Максимум по $\omega$ достигается при $\omega = V/(2 K_e)$, что соответствует середине рабочего диапазона:</p>
+    <div class="formula">
+      $$ P_{m,\max} \;=\; \frac{V^2}{4R}. $$
+      <span class="eq-num">(15)</span>
+    </div>
+    <p>
+      То есть мотор отдаёт максимум полезной мощности при половинной от холостой скорости. В
+      этой же точке КПД ~50% — половина электрической мощности уходит в тепло. Промышленные
+      приводы стараются работать ниже точки максимальной мощности, где КПД выше.
+    </p>
+
+    <h2 id="choice">12. Выбор для RoboArm</h2>
+    <p>Почему мы выбрали именно хобби-серво:</p>
+
+    <table>
+      <thead><tr><th>Критерий</th><th>Серво</th><th>Шаговый</th><th>BLDC</th></tr></thead>
+      <tbody>
+        <tr><td>Цена за сустав</td><td><span class="ok">$5</span></td><td>$15 (мотор + драйвер)</td><td>$40+ (мотор + ODrive)</td></tr>
+        <tr><td>Вес</td><td><span class="ok">55 г</span></td><td>~250 г</td><td>~150 г</td></tr>
+        <tr><td>Контур позиционирования</td><td><span class="ok">встроен</span></td><td>open-loop</td><td>нужно настроить FOC</td></tr>
+        <tr><td>Управление</td><td><span class="ok">1 PWM-канал</span></td><td>STEP/DIR + EN</td><td>UART/CAN + питание</td></tr>
+        <tr><td>Точность</td><td><span class="meh">~1°</span></td><td>1.8°/16 микрошагов</td><td><span class="ok">0.1°</span></td></tr>
+        <tr><td>Обратная связь по току</td><td><span class="bad">нет</span></td><td>нет</td><td><span class="ok">есть</span></td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Для обучающей 6-DOF руки с грузом 200 г и точностью ±2 мм хобби-серво — оптимум по
+      соотношению цена/результат. Минусы — отсутствие телеметрии и фиксированный ПИД —
+      компенсируются простотой архитектуры и отсутствием отдельных драйверов на каждый сустав.
+    </p>
+
+    <h3>Точки роста: что менять и в каком порядке</h3>
+    <ol>
+      <li>v1.0 — все хобби-серво, прямое управление PCA9685, на плече DS3235. Текущая конфигурация.</li>
+      <li>v1.1 — если нагрузка вырастет, поставить более сильное серво и на локоть (архитектура не меняется).</li>
+      <li>v1.2 — добавить AS5600 на плече и локте, реализовать внешний P-контур поверх серво.</li>
+      <li>v2.0 — переход на BLDC + ODrive на плече, локте и кисти. Хобби-серво остаётся только на схвате.</li>
+      <li>v3.0 — Dynamixel или smart-серво на всех суставах + force/torque sensor на TCP.</li>
+    </ol>
+
+    <div class="callout ok">
+      <span class="label">путь развития</span>
+      Следующая итерация RoboArm v2 — переход на BLDC + ODrive на плече и локте, оставляя
+      хобби-серво на кисти и схвате. Это даст ±0.5° точность, поддержку силового управления
+      и возможность «collaboration mode» — рука прекращает движение при касании.
+    </div>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>

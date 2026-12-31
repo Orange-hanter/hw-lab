@@ -34,6 +34,13 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
     </td>
   </tr>
   <tr>
+    <td colspan="2" align="center">
+      <a href="projects/roboarm/"><img src="projects/roboarm/docs/card.jpg" alt="roboarm" width="62%"></a><br>
+      <b><a href="projects/roboarm/">roboarm</a></b> — роборука 6 степеней свободы со схватом на хобби-серво, вылет 325 мм, смета ≈$157<br>
+      <sub>CAD с чертежами · симуляция в MuJoCo · прошивка ESP32 · учебный курс</sub>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <a href="projects/pt100-4-20-mcu/"><img src="projects/pt100-4-20-mcu/docs/card.jpg" alt="pt100-4-20-mcu"></a><br>
       <b><a href="projects/pt100-4-20-mcu/">pt100-4-20-mcu</a></b> — Pt100 → 4–20 мА, цифровой, Ø44 мм<br>
@@ -72,7 +79,8 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
 </table>
 
 Только схемы: [`power-dist`](projects/power-dist/) — распределение питания с выходами 3,3–24 В,
-[`robodog-joint`](projects/robodog-joint/) — FOC-драйвер привода робота, [`example-led`](projects/example-led/) — пример
+[`robodog-joint`](projects/robodog-joint/) — FOC-драйвер привода робота,
+[`roboarm-ctrl`](projects/roboarm-ctrl/) — контроллер роборуки, [`example-led`](projects/example-led/) — пример
 генерации. Состояние каждой платы — в [реестре](projects/INDEX.md).
 
 ## Быстрый старт

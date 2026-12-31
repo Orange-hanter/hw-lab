@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>DH-параметры — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Параметры Денавита–Хартенберга</h1>
+    <p class="subtitle">Стандартная нотация для описания произвольной открытой кинематической цепи.</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#why">Зачем нужна формальная нотация</a></li>
+        <li><a href="#history">Краткая история и место в литературе</a></li>
+        <li><a href="#axes">Правила расстановки систем координат</a></li>
+        <li><a href="#four">Четыре DH-параметра</a></li>
+        <li><a href="#geometric">Геометрическая интерпретация каждого параметра</a></li>
+        <li><a href="#matrix">Стандартная матрица $T^{i-1}_i$</a></li>
+        <li><a href="#table">DH-таблица для RoboArm</a></li>
+        <li><a href="#modified">Модифицированная нотация Крейга</a></li>
+        <li><a href="#urdf">DH vs URDF: куда смотрят современные фреймворки</a></li>
+        <li><a href="#calibration">Калибровка DH-параметров</a></li>
+        <li><a href="#code">Программная реализация</a></li>
+        <li><a href="#pitfalls">Частые ошибки</a></li>
+        <li><a href="#checklist">Чек-лист</a></li>
+      </ol>
+    </div>
+
+    <h2 id="why">1. Зачем нужна формальная нотация</h2>
+    <p>
+      В разделе «Прямая кинематика» матрицы выписывались «руками» — годится для одной конкретной
+      руки, но плохо масштабируется. Параметры <strong>Денавита–Хартенберга</strong> (1955)
+      задают универсальный способ описать любую цепь четырьмя числами на каждое звено. После
+      этого прямую кинематику любой такой руки можно получить одной и той же функцией.
+    </p>
+
+    <div class="two-col">
+      <div>
+        <h4>Плюсы DH</h4>
+        <ul>
+
+          <li>4 числа на звено вместо произвольной композиции матриц.</li>
+          <li>Любая литература по робототехнике использует эту нотацию — таблицу можно сверять с учебником.</li>
+          <li>Симуляторы (MATLAB Robotics Toolbox, ROS MoveIt) принимают DH «из коробки».</li>
+          <li>Минимальное представление: 4 числа на 1 DOF.</li>
+          <li>Удобно для аналитики — позволяет вывести IK и якобиан в замкнутой форме.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Минусы</h4>
+        <ul>
+          <li>Не всякая цепь укладывается в DH «красиво» — особенно при нестандартных осях.</li>
+          <li>Правила расстановки осей жёсткие, требуют дисциплины.</li>
+          <li>Два конкурирующих варианта (классический и модифицированный) — нельзя их смешивать.</li>
+          <li>Сложно «увидеть» нулевое положение робота из таблицы — нужен дополнительный $\theta_{i, \text{offset}}$.</li>
+          <li>Не описывает массы, инерции — только геометрию.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="history">2. Краткая история и место в литературе</h2>
+    <p>
+      Жак Денавит и Ричард Хартенберг предложили эту нотацию в статье 1955 года для механической
+      инженерии — не специально для роботов, а для описания произвольных механизмов с двумя
+      смежными осями. Их идея: между любыми двумя осями есть <strong>общий перпендикуляр</strong>
+      (по теории винтов Бэлла), и четырёх параметров достаточно для описания этой пары.
+    </p>
+    <p>
+      В 1986 году Джон Крейг в учебнике «Introduction to Robotics» предложил
+      <em>модифицированную</em> версию — с тем же смыслом, но другим порядком привязки осей к
+      звеньям. Получились две конкурирующие нотации, обе живые. Главное при чтении любой
+      статьи — определить, какая используется, прежде чем переписывать формулы.
+    </p>
+
+    <h2 id="axes">3. Правила расстановки систем координат</h2>
+    <p>Для звена $i$ (между сочленениями $i$ и $i+1$):</p>
+    <ol>
+      <li>Ось <strong>$z_i$</strong> направлена вдоль оси сочленения $i+1$.</li>
+      <li>Ось <strong>$x_i$</strong> направлена по общему перпендикуляру осей $z_{i-1}$ и $z_i$, от $z_{i-1}$ к $z_i$.</li>
+      <li>Если $z_{i-1} \parallel z_i$ — общий перпендикуляр не единственен, выбирают тот, что упрощает таблицу.</li>
+      <li>Если оси пересекаются — общий перпендикуляр имеет нулевую длину, $x_i$ берут перпендикулярной плоскости $(z_{i-1}, z_i)$.</li>
+      <li>Ось <strong>$y_i$</strong> — по правилу правой руки.</li>
+      <li>Система $\{0\}$ выбирается произвольно, но обычно $z_0$ совпадает с осью первого сочленения.</li>
+      <li>Система $\{n\}$ привязывается к инструменту; $z_n$ — направление подхода.</li>
+    </ol>
+
+    <h3>Почему именно общий перпендикуляр</h3>
+    <p>
+      Между двумя прямыми в пространстве (которые в общем случае «скрещиваются», не лежат в
+      одной плоскости и не пересекаются) есть <strong>единственный</strong> общий перпендикуляр
+      минимальной длины. Это естественная «связь» между осями: длина — это «расстояние» между
+      ними, направление — это «куда смотрит» одно сочленение относительно другого.
+    </p>
+    <p>
+      Если оси пересекаются, общий перпендикуляр имеет нулевую длину, но направление определено
+      (любое в плоскости, ортогональной обоим осям; выбираем по теореме о двух пересекающихся
+      прямых). Если оси параллельны, общих перпендикуляров бесконечно много — выбираем наиболее
+      «естественный» для геометрии звена.
+    </p>
+
+    <!-- fig:dh-geometry -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 400" role="img" aria-label="Четыре DH-параметра между двумя скрещивающимися осями" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="190" y1="375.9" x2="190" y2="83.5" stroke="#6ea8ff" stroke-width="1.2" stroke-dasharray="7 3 2 3"/>
+        <line x1="508.5" y1="322.2" x2="431.9" y2="170.2" stroke="#c47ce0" stroke-width="1.2" stroke-dasharray="7 3 2 3"/>
+        <line x1="190" y1="330" x2="190" y2="257.8" stroke="#6ea8ff" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M190 249.8 L185.9 258.9 L194.1 258.9 Z" fill="#6ea8ff"/>
+        <line x1="190" y1="330" x2="221.9" y2="368" stroke="#6ea8ff" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M227 374.1 L224.2 364.5 L218 369.7 Z" fill="#6ea8ff"/>
+        <line x1="190" y1="221.1" x2="479.8" y2="265.2" stroke="#ffb86b" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="479.8" y1="265.2" x2="453.1" y2="212.2" stroke="#c47ce0" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M449.5 205.1 L449.9 215.1 L457.2 211.4 Z" fill="#c47ce0"/>
+        <line x1="479.8" y1="265.2" x2="572.2" y2="279.3" stroke="#c47ce0" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M580.1 280.5 L571.7 275.1 L570.4 283.1 Z" fill="#c47ce0"/>
+        <line x1="190" y1="221.1" x2="221.9" y2="259.2" stroke="#6ea8ff" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <line x1="479.8" y1="265.2" x2="479.8" y2="144.8" stroke="#6ea8ff" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <path d="M214.2 250 L219.8 249.3 L225.3 248.6 L230.6 247.7 L235.7 246.7 L240.7 245.6 L245.4 244.4 L249.8 243.1 L254 241.7 L257.9 240.2 L261.5 238.6 L264.7 236.9 L267.7 235.1" fill="none" stroke="#7ce0a5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M270.2 233.3 L262.3 234.5 L265.9 240 Z" fill="#7ce0a5"/>
+        <path d="M479.8 175.8 L477.7 177.5 L475.6 179.5 L473.6 181.7 L471.5 184.2 L469.5 186.9 L467.5 189.8 L465.6 193 L463.7 196.3 L461.8 199.9 L460 203.6 L458.2 207.5 L456.5 211.6" fill="none" stroke="#7ce0a5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M454.9 215.8 L460.6 210.3 L454.6 207.8 Z" fill="#7ce0a5"/>
+        <line x1="150" y1="323.6" x2="150" y2="227.5" stroke="#7ce0a5" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M150 221.1 L146.7 228.4 L153.3 228.4 Z" fill="#7ce0a5"/>
+        <path d="M150 330 L153.3 322.7 L146.7 322.7 Z" fill="#7ce0a5"/>
+        <line x1="142" y1="330" x2="184" y2="330" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="142" y1="221.1" x2="184" y2="221.1" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+        <circle cx="190" cy="330" r="5" fill="#6ea8ff" stroke="none" stroke-width="1.5"/>
+        <circle cx="190" cy="221.1" r="5" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+        <circle cx="479.8" cy="265.2" r="5" fill="#c47ce0" stroke="none" stroke-width="1.5"/>
+        <text x="140" y="280.5" fill="#7ce0a5" font-size="17" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">dᵢ</text>
+        <text x="199" y="257.8" fill="#6ea8ff" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">zᵢ₋₁</text>
+        <text x="235" y="379.1" fill="#6ea8ff" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">xᵢ₋₁</text>
+        <text x="459.5" y="211.1" fill="#c47ce0" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">zᵢ</text>
+        <text x="588.1" y="285.5" fill="#c47ce0" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">xᵢ</text>
+        <text x="334.9" y="231.2" fill="#ffb86b" font-size="17" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">aᵢ</text>
+        <text x="259.6" y="255.9" fill="#7ce0a5" font-size="17" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θᵢ</text>
+        <text x="464.2" y="173.1" fill="#7ce0a5" font-size="17" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">αᵢ</text>
+        <text x="199" y="99.5" fill="#6ea8ff" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось сустава i</text>
+        <text x="517.8" y="324.9" fill="#c47ce0" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось сустава i+1</text>
+        <text x="180" y="350" fill="#6ea8ff" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{i−1}</text>
+        <text x="467.8" y="287.2" fill="#c47ce0" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{i}</text>
+      </svg>
+      <figcaption>Геометрия DH-параметров для скрещивающихся осей: $d_i$ — сдвиг вдоль $z_{i-1}$, $\theta_i$ — поворот $x_{i-1}$ до $x_i$ вокруг $z_{i-1}$, $a_i$ — длина общего перпендикуляра, $\alpha_i$ — поворот $z_{i-1}$ до $z_i$ вокруг $x_i$. Пунктиром показаны перенесённые оси.</figcaption>
+    </figure>
+    <!-- /fig:dh-geometry -->
+
+    <h2 id="four">4. Четыре DH-параметра</h2>
+    <table>
+      <thead>
+        <tr><th>Параметр</th><th>Смысл</th><th>Тип для R-сочленения</th><th>Тип для P-сочленения</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>$a_i$</td>     <td>Длина общего перпендикуляра между $z_{i-1}$ и $z_i$ — «длина звена»</td><td>константа</td><td>константа</td></tr>
+        <tr><td>$\alpha_i$</td><td>Угол между $z_{i-1}$ и $z_i$, измеренный вокруг $x_i$ — «скрут звена»</td><td>константа</td><td>константа</td></tr>
+        <tr><td>$d_i$</td>     <td>Расстояние от $x_{i-1}$ до $x_i$ вдоль $z_{i-1}$ — «смещение»</td><td>константа</td><td><strong>переменная</strong></td></tr>
+        <tr><td>$\theta_i$</td><td>Угол между $x_{i-1}$ и $x_i$ вокруг $z_{i-1}$ — «угол сочленения»</td><td><strong>переменная</strong></td><td>константа</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <span class="label">правило</span>
+      У вращательного сочленения переменной является $\theta_i$. У поступательного — $d_i$.
+      Остальные три параметра — геометрические константы, определяемые конструкцией звена.
+    </div>
+
+    <h2 id="geometric">5. Геометрическая интерпретация каждого параметра</h2>
+    <p>
+      Чтобы перестать путаться в правилах, полезно понимать «физически», что каждый параметр значит.
+      Представим: у нас есть две оси $z_{i-1}$ и $z_i$ в трёхмерном пространстве.
+    </p>
+
+    <h3>$a_i$ — длина звена</h3>
+    <p>
+      Это <strong>кратчайшее расстояние</strong> между двумя соседними осями сочленений. Если
+      звенья — обычные «рычаги» (как у нашей руки), $a_i$ — это длина рычага между двумя
+      подшипниковыми опорами. Геометрически: «насколько далеко уходит» вторая ось от первой,
+      измеренное перпендикулярно обоим.
+    </p>
+
+    <h3>$\alpha_i$ — скрут звена</h3>
+    <p>
+      Это <strong>угол между</strong> двумя осями, измеренный в плоскости, перпендикулярной
+      общему перпендикуляру (то есть вокруг $x_i$). Если $\alpha_i = 0$, оси параллельны
+      (это «плоская» пара нашей руки: оси плеча и локтя).
+      Если $\alpha_i = \pi/2$, оси перпендикулярны (так у нас, например, $\alpha_1 = \pi/2$
+      между вертикальной осью базы и горизонтальной осью плеча).
+    </p>
+
+    <h3>$d_i$ — смещение звена вдоль оси сочленения</h3>
+    <p>
+      Это «сдвиг» по оси $z_{i-1}$ от точки, где $x_{i-1}$ пересекает $z_{i-1}$, до точки, где
+      $x_i$ пересекает $z_{i-1}$. У нашей руки $d_1 = L_1$ (высота основания) — это «как
+      высоко» поднята плечевая ось над основанием. Ещё два ненулевых сдвига: $d_4 = L_3$ и $d_6 = L_4$.
+      Оси поворота предплечья и поворота кисти идут вдоль звеньев, поэтому длина этих звеньев
+      отсчитывается по $z$, а не по $x$.
+    </p>
+
+    <h3>$\theta_i$ — угол сочленения</h3>
+    <p>
+      Самое интуитивное: на сколько повёрнут $\{i\}$ относительно $\{i-1\}$ вокруг общей оси
+      $z_{i-1}$. Это и есть «угол серво» (с поправкой на калибровку нулевого положения).
+    </p>
+
+    <div class="callout note">
+      <span class="label">мнемоника</span>
+      <strong>$a, \alpha$</strong> — «<em>между</em> осями» (длина и угол перпендикулярны им обоим).<br>
+      <strong>$d, \theta$</strong> — «<em>вдоль и вокруг</em> оси сочленения» (смещение и поворот вдоль $z_{i-1}$).<br>
+      Жёстко связаны: $a$ и $\alpha$ относятся к одной оси ($x_i$), $d$ и $\theta$ — к другой ($z_{i-1}$).
+    </div>
+
+    <h2 id="matrix">6. Стандартная матрица $T^{i-1}_i$</h2>
+    <p>Каждое звено даёт ровно одну матрицу — последовательность из четырёх элементарных преобразований:</p>
+    <div class="formula">
+      $$ T^{i-1}_{i} \;=\; \underbrace{R_z(\theta_i)\,\mathrm{Trans}_z(d_i)}_{\text{вокруг }z_{i-1}} \;\cdot\; \underbrace{\mathrm{Trans}_x(a_i)\,R_x(\alpha_i)}_{\text{вокруг }x_i}. $$
+      <span class="eq-num">(1)</span>
+    </div>
+
+    <p>Логика последовательности: сначала «делаем что нужно вокруг старой оси $z$» (поворот на $\theta$, сдвиг на $d$), потом «делаем что нужно вокруг новой оси $x$» (сдвиг на $a$, скрут на $\alpha$). После четырёх операций мы перешли из системы $\{i-1\}$ в $\{i\}$.</p>
+
+    <p>
+      Удобная бытовая картинка такая: вы стоите в системе $\{i-1\}$ и хотите поставить рядом
+      маленькую систему координат $\{i\}$. Сначала поворачиваетесь вокруг старой оси $z$ на угол
+      серво $\theta_i$. Потом поднимаетесь или опускаетесь вдоль этой же оси на $d_i$. Затем
+      отходите вбок по новой оси $x$ на длину $a_i$. И наконец наклоняете новую систему вокруг
+      этой оси $x$ на $\alpha_i$, чтобы её следующая ось $z$ совпала с осью следующего сустава.
+      DH — это не магическая таблица, а аккуратный протокол «как поставить следующий фрейм».
+    </p>
+
+    <p>В развёрнутом виде:</p>
+    <div class="formula">
+      $$
+      T^{i-1}_{i} \;=\;
+      \begin{bmatrix}
+        \cos\theta_i & -\sin\theta_i \cos\alpha_i &  \sin\theta_i \sin\alpha_i & a_i \cos\theta_i \\
+        \sin\theta_i &  \cos\theta_i \cos\alpha_i & -\cos\theta_i \sin\alpha_i & a_i \sin\theta_i \\
+        0            &  \sin\alpha_i              &  \cos\alpha_i              & d_i              \\
+        0            &  0                         &  0                         & 1
+      \end{bmatrix}.
+      $$
+      <span class="eq-num">(2)</span>
+    </div>
+
+    <p>
+      Читать эту матрицу проще по колонкам. Первые три колонки говорят, куда смотрят оси новой
+      системы $\{i\}$, если смотреть из старой $\{i-1\}$. Правая колонка говорит, где находится
+      начало новой системы. Поэтому ошибка в знаке $\alpha$ обычно выглядит как «ось смотрит не
+      туда», а ошибка в $a$ или $d$ — как правильная ориентация, но неправильное положение точки.
+    </p>
+
+    <p>Прямая кинематика всей цепи:</p>
+    <div class="formula">
+      $$ T^{0}_{n} \;=\; \prod_{i=1}^{n} T^{i-1}_{i}(\theta_i\;\text{или}\;d_i). $$
+      <span class="eq-num">(3)</span>
+    </div>
+
+    <h3>Структура каждого блока</h3>
+    <p>Полезно рассмотреть подматрицы $3\times 3$ и трансляции отдельно:</p>
+    <ul>
+      <li><strong>Верхний левый $3\times 3$</strong> — это $R_z(\theta_i)\,R_x(\alpha_i)$, чистое вращение.</li>
+      <li><strong>Правая колонка $(a_i\cos\theta_i,\ a_i\sin\theta_i,\ d_i)$</strong> — это $\mathbf{p}_i$, положение начала $\{i\}$ в системе $\{i-1\}$.</li>
+      <li><strong>Нижняя строка $(0, 0, 0, 1)$</strong> — обязательная «однородная» часть.</li>
+    </ul>
+
+    <h2 id="table">7. DH-таблица для RoboArm</h2>
+    <p>
+      Привяжем системы координат к нашей 6-DOF руке. Ось $z_0$ — вертикальная (вращение базы);
+      оси $z_1, z_2$ — горизонтальные и параллельны друг другу (плечо и локоть); $z_3$ идёт вдоль
+      предплечья, $z_4$ снова поперечная (наклон кисти), $z_5$ направлена вдоль инструмента.
+    </p>
+
+    <!-- fig:dh-frames -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 780 400" role="img" aria-label="Системы координат DH в нулевой позе" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <path d="M120 330 L120 158.9 L306.4 199.3 L475.1 235.7 L581.6 258.8" fill="none" stroke="#34405c" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M120 330 L120 158.9 L306.4 199.3 L475.1 235.7 L581.6 258.8" fill="none" stroke="#56658a" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="120" y1="330" x2="166.2" y2="340" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M173.3 341.5 L166 336.2 L164.5 343.4 Z" fill="#ffb86b"/>
+        <line x1="120" y1="330" x2="120" y2="280.2" stroke="#6ea8ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M120 273 L116.3 281.2 L123.7 281.2 Z" fill="#6ea8ff"/>
+        <circle cx="120" cy="330" r="4.5" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="120" y1="158.9" x2="166.2" y2="168.9" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M173.3 170.5 L166 165.1 L164.5 172.3 Z" fill="#ffb86b"/>
+        <line x1="120" y1="158.9" x2="95.3" y2="175" stroke="#6ea8ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M89.2 178.9 L98.1 177.5 L94.1 171.3 Z" fill="#6ea8ff"/>
+        <circle cx="120" cy="158.9" r="4.5" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="306.4" y1="199.3" x2="352.6" y2="209.2" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M359.7 210.8 L352.4 205.4 L350.9 212.6 Z" fill="#ffb86b"/>
+        <line x1="306.4" y1="199.3" x2="281.7" y2="215.3" stroke="#6ea8ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M275.7 219.2 L284.6 217.8 L280.6 211.7 Z" fill="#6ea8ff"/>
+        <circle cx="306.4" cy="199.3" r="4.5" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="306.4" y1="184" x2="306.4" y2="81.4" stroke="#6c7689" stroke-width="1" stroke-dasharray="2 4"/>
+        <line x1="306.4" y1="81.4" x2="306.4" y2="31.6" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M306.4 24.4 L302.7 32.6 L310.1 32.6 Z" fill="#ffb86b"/>
+        <line x1="306.4" y1="81.4" x2="352.6" y2="91.4" stroke="#6ea8ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M359.7 92.9 L352.4 87.6 L350.9 94.8 Z" fill="#6ea8ff"/>
+        <circle cx="306.4" cy="81.4" r="4.5" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="475.1" y1="235.7" x2="475.1" y2="185.9" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M475.1 178.7 L471.4 186.9 L478.7 186.9 Z" fill="#ffb86b"/>
+        <line x1="475.1" y1="235.7" x2="450.4" y2="251.8" stroke="#6ea8ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M444.3 255.7 L453.2 254.3 L449.2 248.1 Z" fill="#6ea8ff"/>
+        <circle cx="475.1" cy="235.7" r="4.5" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="475.1" y1="152.1" x2="475.1" y2="117.9" stroke="#6c7689" stroke-width="1" stroke-dasharray="2 4"/>
+        <line x1="475.1" y1="117.9" x2="475.1" y2="68.1" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M475.1 60.9 L471.4 69.1 L478.7 69.1 Z" fill="#ffb86b"/>
+        <line x1="475.1" y1="117.9" x2="521.3" y2="127.9" stroke="#6ea8ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M528.3 129.4 L521.1 124.1 L519.5 131.3 Z" fill="#6ea8ff"/>
+        <circle cx="475.1" cy="117.9" r="4.5" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <line x1="581.6" y1="258.8" x2="581.6" y2="208.9" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M581.6 201.7 L577.9 210 L585.3 210 Z" fill="#ffb86b"/>
+        <line x1="581.6" y1="258.8" x2="627.8" y2="268.8" stroke="#6ea8ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M634.9 270.3 L627.6 265 L626 272.1 Z" fill="#6ea8ff"/>
+        <circle cx="581.6" cy="258.8" r="4.5" fill="#e6e8eb" stroke="none" stroke-width="1.5"/>
+        <text x="185.7" y="349.2" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x₀</text>
+        <text x="104" y="264.7" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z₀</text>
+        <text x="106" y="335" fill="#e6e8eb" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{0}</text>
+        <text x="185.7" y="178.1" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x₁</text>
+        <text x="82.1" y="188.5" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z₁</text>
+        <text x="124" y="184.9" fill="#e6e8eb" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{1}</text>
+        <text x="372.1" y="218.5" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x₂</text>
+        <text x="268.5" y="228.9" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z₂</text>
+        <text x="310.4" y="225.3" fill="#e6e8eb" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{2}</text>
+        <text x="306.4" y="16.1" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x₃</text>
+        <text x="372.1" y="100.6" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z₃</text>
+        <text x="310.4" y="107.4" fill="#e6e8eb" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{3}</text>
+        <text x="475.1" y="170.4" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x₄</text>
+        <text x="437.1" y="265.3" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z₄</text>
+        <text x="479.1" y="261.7" fill="#e6e8eb" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{4}</text>
+        <text x="475.1" y="52.6" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x₅</text>
+        <text x="540.8" y="137.1" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z₅</text>
+        <text x="479.1" y="143.9" fill="#e6e8eb" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{5}</text>
+        <text x="581.6" y="193.4" fill="#ffb86b" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x₆</text>
+        <text x="647.3" y="278" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z₆</text>
+        <text x="585.6" y="284.8" fill="#e6e8eb" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{6}</text>
+        <text x="560" y="372" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{3} и {5} подняты над цепью: их начала совпадают с {2} и {4}</text>
+      </svg>
+      <figcaption>Системы координат DH в нулевой позе, построены по таблице ниже. Оси $z$ — синие, $x$ — оранжевые; сустав $i$ вращается вокруг $z_{i-1}$.</figcaption>
+    </figure>
+    <!-- /fig:dh-frames -->
+
+    <table>
+      <thead>
+        <tr><th>$i$</th><th>$a_i$, мм</th><th>$\alpha_i$</th><th>$d_i$, мм</th><th>Угол</th><th>Что описывает</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>0</td><td>$+\pi/2$</td><td>$L_1 = 90$</td><td>$\theta_1$</td><td>Поворот базы + подъём</td></tr>
+        <tr><td>2</td><td>$L_2 = 105$</td><td>0</td><td>0</td><td>$\theta_2$</td><td>Плечо</td></tr>
+        <tr><td>3</td><td>0</td><td>$+\pi/2$</td><td>0</td><td>$\theta_3 + \pi/2$</td><td>Локоть + разворот оси вдоль предплечья</td></tr>
+        <tr><td>4</td><td>0</td><td>$-\pi/2$</td><td>$L_3 = 95$</td><td>$\theta_4$</td><td>Поворот предплечья + его длина</td></tr>
+        <tr><td>5</td><td>0</td><td>$+\pi/2$</td><td>0</td><td>$\theta_5$</td><td>Наклон кисти</td></tr>
+        <tr><td>6</td><td>0</td><td>0</td><td>$L_4 = 60$</td><td>$\theta_6$</td><td>Поворот инструмента + длина до TCP</td></tr>
+      </tbody>
+    </table>
+
+    <p>Расшифровка по строкам:</p>
+    <ul>
+      <li><strong>$i = 1$</strong>. Поворот вокруг $z_0$, подъём на $L_1$, разворот $z$-оси на $90°$ (через $\alpha_1$). После этой матрицы $z_1$ становится горизонтальной — это ось плеча.</li>
+      <li><strong>$i = 2$</strong>. Плечо: длина $L_2$ лежит вдоль $x_2$, скрута нет, поэтому оси плеча и локтя параллельны.</li>
+      <li><strong>$i = 3$</strong>. Локоть. Оси $z_2$ и $z_3$ пересекаются, поэтому $a_3 = 0$. По правилу 4 из §3 ось $x_3$ перпендикулярна обеим, то есть повёрнута на $90°$ от предплечья. Отсюда постоянный сдвиг $\theta_{3,\text{offset}} = \pi/2$.</li>
+      <li><strong>$i = 4$</strong>. Поворот предплечья вокруг его собственной оси. Длина $L_3$ попадает в $d_4$, потому что идёт вдоль $z_3$.</li>
+      <li><strong>$i = 5$</strong>. Наклон кисти; $\alpha_5 = \pi/2$ выводит $z_5$ вдоль оси инструмента.</li>
+      <li><strong>$i = 6$</strong>. Поворот вокруг оси инструмента и сдвиг на $L_4$ до TCP.</li>
+    </ul>
+
+    <div class="callout note">
+      <span class="label">сферическая кисть</span>
+      В строках 4–6 нет ни одного ненулевого $a_i$, а $d_5 = 0$. Значит, оси $z_3$, $z_4$, $z_5$
+      пересекаются в одной точке — в центре кисти. На этом держится аналитическое решение
+      <a href="inverse-kinematics.html#decoupling">обратной кинематики</a>.
+    </div>
+
+    <div class="callout warn">
+      <span class="label">оси инструмента</span>
+      В DH подход инструмента — это $z_6$, а в уроках FK и IK инструмент смотрит вдоль своей оси $x$.
+      Положение TCP в обоих случаях одно и то же. Ориентации связаны постоянным поворотом:
+      третий столбец $T^0_6$ равен первому столбцу матрицы $R$ из урока FK.
+    </div>
+
+    <div class="example">
+      <span class="tag">проверь себя</span>
+      <h4>Одна строка DH-таблицы без подсказки</h4>
+      <p>
+        Закройте таблицу выше и восстановите строку для предплечья ($i=4$) только по правилам DH:
+        куда попадает длина $L_3$, в $a_4$ или в $d_4$, и какой скрут $\alpha_4$ нужен, чтобы ось
+        наклона кисти снова стала поперечной?
+      </p>
+      <div class="callout warn">
+        <span class="label">типичная ошибка</span>
+        Записать $L_3$ в $a_4$ по аналогии с плечом. Параметр $a_i$ идёт вдоль $x_i$, а предплечье
+        вытянуто вдоль $z_3$ — оси собственного поворота, поэтому его длина — это $d_4$.
+      </div>
+      <div class="callout ok">
+        <span class="label">ориентир ответа</span>
+        $a_4=0$, $\alpha_4=-\pi/2$, $d_4=L_3$, переменный параметр — $\theta_4$. При нулевых
+        углах четвёртая колонка $T^0_4$ должна дать центр кисти $(L_2+L_3,\,0,\,L_1,\,1)^\top$.
+      </div>
+    </div>
+
+    <h3>Пример: матрица $T^{0}_{1}$</h3>
+    <p>Подставим $a_1=0,\; \alpha_1=\pi/2,\; d_1=L_1,\; \theta_1=\theta_1$ в (2):</p>
+    <div class="formula">
+      $$
+      T^{0}_{1} \;=\;
+      \begin{bmatrix}
+        \cos\theta_1 & 0 &  \sin\theta_1 & 0 \\
+        \sin\theta_1 & 0 & -\cos\theta_1 & 0 \\
+        0            & 1 &  0            & L_1 \\
+        0            & 0 &  0            & 1
+      \end{bmatrix}.
+      $$
+    </div>
+    <p>
+      Третья колонка — образ $z_1$ в базе. Она горизонтальна и зависит от $\theta_1$: это и
+      есть ось, вокруг которой поворачивается плечо; ось локтя ей параллельна.
+    </p>
+
+    <h3>Чтение матрицы как «куда смотрят оси»</h3>
+    <p>Каждая колонка матрицы $T^{0}_{1}$ имеет свой смысл:</p>
+    <ul>
+      <li><strong>1-я колонка</strong> $(\cos\theta_1, \sin\theta_1, 0)^\top$ — направление $x_1$ в базе. Лежит в горизонтальной плоскости, поворачивается вместе с $\theta_1$.</li>
+      <li><strong>2-я колонка</strong> $(0, 0, 1)^\top$ — направление $y_1$. Вертикально вверх. Не зависит от $\theta_1$.</li>
+      <li><strong>3-я колонка</strong> $(\sin\theta_1, -\cos\theta_1, 0)^\top$ — направление $z_1$. Горизонтальная ось плеча.</li>
+      <li><strong>4-я колонка</strong> $(0, 0, L_1, 1)^\top$ — точка начала $\{1\}$ в базе. Высоко над основанием на $L_1$, в плоскости поворота — на оси.</li>
+    </ul>
+
+    <div class="example">
+      <span class="tag">пример</span>
+      <h4>Сборка $T^{0}_{2}$ вручную</h4>
+      <p>$T^{1}_{2}$ при $a_2=L_2,\ \alpha_2=0,\ d_2=0$:</p>
+      <div class="formula">
+        $$
+        T^{1}_{2} \;=\;
+        \begin{bmatrix}
+          \cos\theta_2 & -\sin\theta_2 & 0 & L_2\cos\theta_2 \\
+          \sin\theta_2 &  \cos\theta_2 & 0 & L_2\sin\theta_2 \\
+          0 & 0 & 1 & 0 \\
+          0 & 0 & 0 & 1
+        \end{bmatrix}.
+        $$
+      </div>
+      <p>Перемножаем: $T^{0}_{2} = T^{0}_{1}\, T^{1}_{2}$. Положение начала $\{2\}$ в базе — четвёртая колонка:</p>
+      <div class="formula">
+        $$
+        \mathbf{p}^{0}_{2} \;=\;
+        \begin{bmatrix}
+          L_2 \cos\theta_1 \cos\theta_2 \\
+          L_2 \sin\theta_1 \cos\theta_2 \\
+          L_1 + L_2 \sin\theta_2
+        \end{bmatrix}.
+        $$
+      </div>
+      <p>В частном случае $\theta_1 = 0,\ \theta_2 = 0$: $\mathbf{p}^{0}_{2} = (L_2, 0, L_1)$ — конец первого «плечевого» звена строго перед основанием. Совпадает с эскизом ✓.</p>
+      <p>При $\theta_1 = \pi/2, \theta_2 = \pi/2$: $\mathbf{p}^{0}_{2} = (0, 0, L_1 + L_2)$ — рука повернулась налево и подняла плечо вертикально, конец «плеча» стал ровно над основанием.</p>
+    </div>
+
+    <h2 id="modified">8. Модифицированная нотация Крейга</h2>
+    <p>
+      В книге Craig «Introduction to Robotics» (1986) предложена другая порядковая
+      последовательность тех же четырёх операций:
+    </p>
+    <div class="formula">
+      $$
+      T^{i-1}_{i,\,\text{mod}} \;=\; R_x(\alpha_{i-1})\,\mathrm{Trans}_x(a_{i-1})\,R_z(\theta_i)\,\mathrm{Trans}_z(d_i).
+      $$
+      <span class="eq-num">(4)</span>
+    </div>
+
+    <table>
+      <thead><tr><th>Свойство</th><th>Классическая (стандарт)</th><th>Модифицированная (Крейг)</th></tr></thead>
+      <tbody>
+        <tr><td>Порядок операций</td><td>сначала вокруг $z_{i-1}$, потом вокруг $x_i$</td><td>сначала вокруг $x_{i-1}$, потом вокруг $z_i$</td></tr>
+        <tr><td>$\alpha, a$ относятся к</td><td>звену $i$ (между $\{i-1\}$ и $\{i\}$)</td><td>звену $i-1$ (между $\{i-1\}$ и $\{i\}$, но с другим индексом)</td></tr>
+        <tr><td>Где встречается</td><td>Spong, Siciliano, MATLAB Toolbox</td><td>Craig, ROS URDF (часто), некоторые статьи</td></tr>
+        <tr><td>Где $z_i$ относительно сочленения</td><td>ось сочленения $i+1$</td><td>ось сочленения $i$</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Главное отличие индексации</h3>
+    <p>
+      В классическом DH ось $z_i$ — это ось <strong>следующего</strong> сочленения. В модифицированном
+      — ось <strong>того же</strong>. Это меняет, какой из четырёх параметров «связан» с каким
+      движением, и как нумеруются строки таблицы. На бумаге результаты совпадают, но строки
+      «съезжают» на единицу.
+    </p>
+
+    <div class="callout danger">
+      <span class="label">не смешивать</span>
+      Классическую и модифицированную нотацию <strong>нельзя</strong> применять в одной таблице.
+      Если в проекте уже используется один вариант — придерживайтесь его до конца. Большинство
+      «прошивка показывает мусор» проблем рождается на стыке двух нотаций.
+    </div>
+
+    <h3>MDH-таблица для RoboArm (параметры Крейга)</h3>
+    <p>
+      Ниже — та же кинематика RoboArm, но в модифицированной нотации. Параметр $a_{i-1}$
+      и $\alpha_{i-1}$ относятся к <strong>предыдущему</strong> звену, поэтому строки
+      «сдвинуты» по сравнению с классической таблицей в разделе 7.
+    </p>
+    <p>
+      Сдвиг $+\pi/2$ у локтя остаётся и здесь: он связан с тем, как направлена $x_3$, а не с порядком
+      операций. На физическую калибровку (<a href="calibration.html">«Калибровка»</a>) он не влияет.
+      Последняя строка доводит систему до TCP, поэтому обе таблицы дают одну и ту же матрицу $T^0_6$.
+    </p>
+    <table class="compact">
+      <thead><tr><th>$i$</th><th>$\alpha_{i-1}$</th><th>$a_{i-1}$ (м)</th><th>$d_i$ (м)</th><th>$\theta_i$</th><th>Примечание</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>0</td><td>0</td><td>$L_1 = 0.09$</td><td>$\theta_1$</td><td>База</td></tr>
+        <tr><td>2</td><td>$\pi/2$</td><td>0</td><td>0</td><td>$\theta_2$</td><td>Плечо</td></tr>
+        <tr><td>3</td><td>0</td><td>$L_2 = 0.105$</td><td>0</td><td>$\theta_3 + \pi/2$</td><td>Локоть</td></tr>
+        <tr><td>4</td><td>$\pi/2$</td><td>0</td><td>$L_3 = 0.095$</td><td>$\theta_4$</td><td>Поворот предплечья</td></tr>
+        <tr><td>5</td><td>$-\pi/2$</td><td>0</td><td>0</td><td>$\theta_5$</td><td>Наклон кисти</td></tr>
+        <tr><td>6</td><td>$\pi/2$</td><td>0</td><td>$L_4 = 0.06$</td><td>$\theta_6$</td><td>Поворот кисти</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Матрица MDH для звена $i$ в нотации Крейга:
+    </p>
+    <div class="formula">
+      $$
+      {}^{i-1}T_i \;=\;
+      \begin{bmatrix}
+        c\theta_i & -s\theta_i & 0 & a_{i-1} \\
+        s\theta_i c\alpha_{i-1} & c\theta_i c\alpha_{i-1} & -s\alpha_{i-1} & -s\alpha_{i-1}\,d_i \\
+        s\theta_i s\alpha_{i-1} & c\theta_i s\alpha_{i-1} &  c\alpha_{i-1} &  c\alpha_{i-1}\,d_i \\
+        0 & 0 & 0 & 1
+      \end{bmatrix}.
+      $$
+      <span class="eq-num">(4б)</span>
+    </div>
+
+    <div class="callout note">
+      <span class="label">что выбрать</span>
+      RoboArm в этом курсе использует <strong>классическую нотацию</strong> (Denavit–Hartenberg, Spong).
+      MDH приведена для справки: если будете интегрироваться с ROS/MoveIt или читать код на базе
+      библиотеки Robotics Toolbox Corke — там MDH. При переходе не забудьте пересчитать таблицу,
+      а не просто скопировать числа.
+    </div>
+
+    <h2 id="urdf">9. DH vs URDF: куда смотрят современные фреймворки</h2>
+    <p>
+      В ROS, Webots, Gazebo и других современных симуляторах прямая поддержка DH постепенно
+      уступает место <strong>URDF</strong> (Unified Robot Description Format) — XML-описанию,
+      где каждая ссылка явно описывается полным набором трансляций и поворотов:
+    </p>
+    <pre><code>&lt;joint name="shoulder" type="revolute"&gt;
+  &lt;origin xyz="0 0 0.09" rpy="0 0 0"/&gt;
+  &lt;parent link="base"/&gt;
+  &lt;child  link="upper_arm"/&gt;
+  &lt;axis xyz="0 -1 0"/&gt;  &lt;!-- минус: положительный угол поднимает плечо --&gt;
+  &lt;limit lower="-0.35" upper="1.57" effort="2.4" velocity="3"/&gt;
+&lt;/joint&gt;</code></pre>
+
+    <h3>Плюсы URDF</h3>
+    <ul>
+      <li>Произвольная геометрия: не нужно «втискивать» оси в DH-правила.</li>
+      <li>Включает массы, инерции, ограничения, визуальные модели.</li>
+      <li>Поддерживается всеми ROS-инструментами «из коробки».</li>
+      <li>Легко версионируется и читается людьми.</li>
+    </ul>
+
+    <h3>Минусы URDF</h3>
+    <ul>
+      <li>Не минимален: каждое сочленение требует 7 чисел вместо 4.</li>
+      <li>Аналитический IK по URDF строится сложнее (нет «канонической» формы).</li>
+      <li>Длинный XML — много шума на простой геометрии.</li>
+    </ul>
+
+    <h3>Когда что использовать</h3>
+    <ul>
+      <li><strong>Учебный проект</strong> или собственная прошивка (как у нас) — DH-таблица, аналитическая FK/IK.</li>
+      <li><strong>Интеграция с MoveIt / Gazebo</strong> — URDF, может быть автоматически сгенерирован из CAD.</li>
+      <li><strong>Калибровка по фото</strong> и SLAM — DH, потому что 4 параметра можно подгонять оптимизатором.</li>
+    </ul>
+
+    <h2 id="calibration">10. Калибровка DH-параметров</h2>
+    <p>
+      После сборки руки реальные длины звеньев и углы могут отличаться от номинальных на 1–3 мм
+      или 1–2°. Если это не учесть, прямая кинематика будет «промахиваться» — особенно на больших
+      вылетах. Калибровка — это процесс <strong>уточнения</strong> DH-таблицы по реальным
+      измерениям.
+    </p>
+
+    <h3>Постановка задачи</h3>
+    <p>Имеем номинальные параметры $\boldsymbol{\xi}_0 = \{a_i^0, \alpha_i^0, d_i^0, \theta_i^{0,\text{ofs}}\}$ и хотим найти поправки $\Delta\boldsymbol{\xi}$, минимизирующие ошибку:</p>
+    <div class="formula">
+      $$
+      \boldsymbol{\xi}^\star \;=\; \arg\min_{\Delta\boldsymbol{\xi}}\, \sum_k \bigl\|\mathbf{p}_k^{\text{измер}} - \mathbf{p}(\boldsymbol{\xi}_0 + \Delta\boldsymbol{\xi},\, \mathbf{q}_k)\bigr\|^2.
+      $$
+      <span class="eq-num">(5)</span>
+    </div>
+
+    <h3>Процедура «по точкам»</h3>
+    <ol>
+      <li>Выбрать $K \ge 30$ различных конфигураций $\mathbf{q}_k$.</li>
+      <li>Для каждой — измерить положение TCP с известной точностью (штангенциркуль, лазерный трекер, маркер + камера).</li>
+      <li>Решить задачу наименьших квадратов (5) — например, методом Левенберга-Марквардта.</li>
+      <li>Сохранить обновлённые параметры в прошивку.</li>
+    </ol>
+
+    <h3>Что обычно «уезжает» на 3D-печатной руке</h3>
+    <ul>
+      <li>Длины звеньев ($a_2$, $d_4$, $d_6$) на 1–2 мм из-за усадки PETG.</li>
+      <li>Нулевые положения $\theta_i^{\text{offset}}$ на 1–5° из-за неточности сборки.</li>
+      <li>Скрут $\alpha_i$ на 0.5° из-за допусков посадки подшипников.</li>
+      <li>Высота $d_1 = L_1$ — меньше остальных: её меряют напрямую от стола.</li>
+    </ul>
+
+    <div class="callout note">
+      <span class="label">калибровка дома</span>
+      Простейший вариант для DIY: сделать на столе квадратную сетку 200×200 мм с точками через
+      20 мм, опускать схват с маркером в каждую и записывать $\mathbf{q}_k$. 121 точка → 121
+      измерение в плоскости стола. Достаточно для подгонки длин звеньев и нулей. Стоит ~0
+      рублей.
+    </div>
+
+    <h2 id="code">11. Программная реализация</h2>
+    <pre><code>import numpy as np
+from numpy import cos, sin
+
+def dh_matrix(a, alpha, d, theta):
+    """Классическая DH: T^{i-1}_i = Rz(theta) Tz(d) Tx(a) Rx(alpha)."""
+    ca, sa = cos(alpha), sin(alpha)
+    ct, st = cos(theta), sin(theta)
+    return np.array([
+        [ct, -st*ca,  st*sa, a*ct],
+        [st,  ct*ca, -ct*sa, a*st],
+        [0,      sa,     ca,    d],
+        [0,       0,      0,    1],
+    ])
+
+# Длины для RoboArm в миллиметрах
+L1, L2, L3, L4 = 90, 105, 95, 60
+
+DH = [
+    # (a, alpha, d, theta_offset)
+    (0,    np.pi/2, L1, 0),
+    (L2,   0,       0,  0),
+    (0,    np.pi/2, 0,  np.pi/2),   # локоть: x3 перпендикулярна предплечью
+    (0,   -np.pi/2, L3, 0),
+    (0,    np.pi/2, 0,  0),
+    (0,    0,       L4, 0),
+]
+
+def fk(theta):
+    """theta — массив длины 6, в радианах. Возвращает 4x4 матрицу."""
+    T = np.eye(4)
+    for (a, alpha, d, offs), q in zip(DH, theta):
+        T = T @ dh_matrix(a, alpha, d, offs + q)
+    return T
+
+# Унит-тест
+def test_arm_up():
+    T = fk([0, np.pi/2, 0, 0, 0, 0])
+    p = T[:3, 3]
+    expected = np.array([0, 0, L1 + L2 + L3 + L4])
+    assert np.allclose(p, expected, atol=1e-9), f"got {p}, want {expected}"</code></pre>
+
+    <h3>Хранение поправок калибровки</h3>
+    <p>
+      В рабочем коде удобно хранить DH-таблицу двумя слоями:
+    </p>
+    <pre><code># Номинальные значения из CAD
+DH_NOM = [(0, np.pi/2, L1, 0), ...]
+
+# Поправки калибровки (после процедуры подгонки)
+DH_CAL = [(0.0, 0.005, 1.2, -0.02), ...]  # dα, dθ_ofs, da, dd
+
+def fk_calibrated(theta):
+    T = np.eye(4)
+    for (a0, alpha0, d0, ofs0), (da, dalpha, ddd, dofs), q in zip(DH_NOM, DH_CAL, theta):
+        T = T @ dh_matrix(a0 + da, alpha0 + dalpha, d0 + ddd, ofs0 + dofs + q)
+    return T</code></pre>
+    <p>Это позволяет делать новую калибровку, не теряя «правильную» геометрию из CAD.</p>
+
+    <h2 id="pitfalls">12. Частые ошибки</h2>
+
+    <table>
+      <thead><tr><th>Ошибка</th><th>Симптом</th><th>Где искать</th></tr></thead>
+      <tbody>
+        <tr><td>Перепутана сторона $\alpha_i$</td>      <td>TCP «зеркалится» по одной оси</td>           <td>Знак $\alpha_i$ в строках $i = 1, 3, 4, 5$</td></tr>
+        <tr><td>$d_i$ и $a_i$ перепутаны</td>           <td>Радиус правильный, высота — нет</td>          <td>Строка с длинным звеном</td></tr>
+        <tr><td>Нулевая позиция не «нулевая»</td>       <td>В $\mathbf{q}=0$ рука согнута</td>            <td>Добавить $\theta_{i, \text{offset}}$ в DH</td></tr>
+        <tr><td>Смешение DH и Craig</td>                <td>Хаотичные ошибки на 2-м звене</td>           <td>Проверить, что используется одна нотация везде</td></tr>
+        <tr><td>Углы в градусах вместо радиан</td>      <td>Огромный промах на ~6×</td>                  <td>Конвертация на границе ввода</td></tr>
+        <tr><td>Знак $\theta_i$ как у серво</td>        <td>Часть пространства недостижима</td>          <td>Калибровочный множитель ±1 для каждого серво</td></tr>
+        <tr><td>Лево/правое правило</td>                <td>Постоянное «зеркало» полупространств</td>     <td>Проверить ориентацию $y$ в каждой системе</td></tr>
+        <tr><td>Не та матрица для $R_y$ или $R_x$</td>  <td>Ошибка только на одном уровне иерархии</td>  <td>Перепроверить элементарные повороты</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="label">тест</span>
+      DH-таблицу обязательно проверять численно: посчитать прямую кинематику в нескольких
+      заранее известных позах (рука вверх, рука вперёд, рука вбок) и сверить с физическим
+      измерением. Любая ошибка в $\alpha_i$ или знаке $\theta_i$ всплывёт мгновенно.
+    </div>
+
+    <h3>Диагностика по «отзеркаленному» поведению</h3>
+    <p>
+      Самый частый класс ошибок — знаковые: робот вместо движения «вправо» едет «влево», вместо
+      «вверх» — «вниз». Это решается одним из двух способов:
+    </p>
+    <ol>
+      <li>Изменить знак соответствующего $\alpha$ или $\theta$-офсета.</li>
+      <li>Изменить множитель калибровки серво ($\pm 1$ перед командой ШИМ).</li>
+    </ol>
+    <p>
+      Первый вариант — «правильный» по DH (геометрия осталась той же, изменилось только
+      математическое описание). Второй — «костыль», но иногда быстрее. Главное — фиксировать
+      выбор в одном месте и не менять задним числом.
+    </p>
+
+    <h2 id="checklist">13. Чек-лист при составлении своей таблицы</h2>
+    <ol>
+      <li>Нарисуйте руку, отметьте оси сочленений как стрелки.</li>
+      <li>Поставьте $\{0\}$ так, чтобы $z_0$ совпала с осью первого сочленения.</li>
+      <li>Идите от базы к инструменту, по очереди размещая $\{i\}$ по правилам §3.</li>
+      <li>Для каждой пары соседних систем выпишите $a, \alpha, d, \theta$.</li>
+      <li>Если в «нулевой» позиции $\mathbf{q} = 0$ рука должна стоять иначе — добавьте $\theta_{i,\text{offset}}$.</li>
+      <li>Перемножьте матрицы; проверьте на «крайних» позах руки.</li>
+      <li>Сверьте с фотографией: TCP в коде должен попадать в реальное положение с точностью до 1–2 мм.</li>
+      <li>Только потом — переносите в прошивку.</li>
+      <li>После сборки руки — запустите процедуру калибровки и сохраните поправки.</li>
+      <li>Любые изменения геометрии (перепечать звена, замена серво) — повторная калибровка.</li>
+    </ol>
+
+    <div class="callout ok">
+      <span class="label">прагматика</span>
+      DH — это не «истина в последней инстанции», а соглашение. Если оно делает задачу
+      запутаннее (нестандартные оси, экзотические звенья), допустимо использовать собственные
+      локальные системы координат — главное, чтобы они были согласованы между прямой и
+      обратной кинематикой и зафиксированы в коде как константы.
+    </div>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>
