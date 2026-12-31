@@ -1,0 +1,38 @@
+version = 1
+
+# Hardware, mechanics, documentation and everything not listed below
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 Daniil Akhramiuk (LianTech)"
+SPDX-License-Identifier = "CERN-OHL-P-2.0"
+
+# Software: tools, generators, simulation, firmware
+[[annotations]]
+path = ["**.py", "**.c", "**.h", "**.ld", "**.sh", "**/Makefile", "hw", "tools/**", ".github/**", ".gitignore", ".gitattributes", "REUSE.toml"]
+SPDX-FileCopyrightText = "2026 Daniil Akhramiuk (LianTech)"
+SPDX-License-Identifier = "MIT"
+
+# Third-party headers
+[[annotations]]
+path = "projects/pt100-4-20-mcu/firmware/vendor/cmsis_*.h"
+precedence = "override"
+SPDX-FileCopyrightText = "2009-2022 Arm Limited"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "projects/pt100-4-20-mcu/firmware/vendor/core_cm0plus.h"
+precedence = "override"
+SPDX-FileCopyrightText = "2009-2019 Arm Limited"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["projects/pt100-4-20-mcu/firmware/vendor/py32f002ax5.h", "projects/pt100-4-20-mcu/firmware/vendor/system_py32f0xx.h"]
+precedence = "override"
+SPDX-FileCopyrightText = ["Puya Semiconductor Co.", "2016 STMicroelectronics"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# Logo and illustrations
+[[annotations]]
+path = "assets/brand/**"
+SPDX-FileCopyrightText = "2026 Daniil Akhramiuk (LianTech)"
+SPDX-License-Identifier = "LicenseRef-LianTech-Brand"

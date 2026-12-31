@@ -1,0 +1,17 @@
+LianTech brand assets
+Copyright (c) 2026 Daniil Akhramiuk (LianTech). All rights reserved.
+
+The LIAN 连 logo, the LianTech name and the illustrations in assets/brand/, as well as their
+appearance in other pictures of this repository, are not covered by the open licences of the project.
+
+You may:
+- keep them unchanged in copies and forks of this repository;
+- show them to refer to LianTech or to this project.
+
+You may not, without written permission:
+- use them as the mark of your own product, board, company or service;
+- put them on hardware made from modified designs in a way that suggests LianTech made or approved it.
+
+Логотип LIAN 连, имя LianTech и иллюстрации из assets/brand/ открытыми лицензиями проекта не
+покрываются. Их можно оставлять в копиях и форках и показывать как ссылку на LianTech; использовать
+как знак своего продукта — только с письменного разрешения.
