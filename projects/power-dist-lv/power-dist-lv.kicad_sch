@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "${BOARD} rev ${REV}: 4 x 3.3/5 V 1 A outputs with battery backup")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "VIN 9-30 V + 4S LiFePO4 -> VSYS -> 4 x (buck 3.3/5 V + eFuse 1.2 A)")
 		(comment 2 "Monitoring/control over CAN FD")
 	)

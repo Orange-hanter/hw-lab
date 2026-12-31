@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Input 9-30 V: protection, eFuse -> VSYS")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "TPS26630 + CSD19537Q3 reverse blocking (TPS2663 DS 8.3.5, fig. 9-2)")
 		(comment 2 "UV 8.5 V / OV 33 V, ILIM 6 A, auto-retry")
 	)
@@ -4173,7 +4173,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "4582d73d-8c7d-5a40-ab8a-9926582ac510")
 	)
@@ -4195,7 +4195,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "9627b858-6263-5bb3-9d81-97eccfe6435d")
 	)
@@ -4272,7 +4272,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "f30823b5-46ab-51b7-bc38-60fca93f8379")
 	)
@@ -4327,7 +4327,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "7cfc6e14-c64e-510b-9156-67cb2df84a26")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4369,7 +4369,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "7b99457d-2adf-5f0d-a4c6-55551b7799bd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4390,7 +4390,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "7b99457d-2adf-5f0d-a4c6-55551b7799bd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4411,7 +4411,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "7b99457d-2adf-5f0d-a4c6-55551b7799bd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4453,7 +4453,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "425a8702-1392-5fac-98ea-f80ce89a3678")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4684,7 +4684,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "3fc8fb33-fbad-52dd-b36f-44138e67ee7e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4789,7 +4789,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "5536e0c1-9113-5b16-8db0-850bb2146b45")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4810,7 +4810,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "970b9752-447b-52f4-8ad7-650f12a61c52")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -4852,7 +4852,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "2fd97bfd-2f90-5a2e-be16-affa9aaf107d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
@@ -5366,6 +5366,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "1u 50V"
@@ -5374,6 +5375,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
@@ -5479,6 +5481,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "CSD19537Q3"
@@ -5487,6 +5490,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Package_SON:VSON-8_3.3x3.3mm_P0.65mm_NexFET"
@@ -5495,6 +5499,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 				(hide yes)
 			)
 		)
@@ -5504,6 +5509,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 				(hide yes)
 			)
 		)
@@ -5564,6 +5570,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "BSS138"
@@ -5572,6 +5579,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
@@ -5580,6 +5588,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 				(hide yes)
 			)
 		)
@@ -5589,6 +5598,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 				(hide yes)
 			)
 		)
@@ -6240,6 +6250,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "100n"
@@ -6248,6 +6259,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
@@ -6637,6 +6649,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "10n"
@@ -6645,6 +6658,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
@@ -6863,6 +6877,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "1u 50V"
@@ -6871,6 +6886,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
@@ -6976,6 +6992,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "1u 50V"
@@ -6984,6 +7001,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
@@ -7620,6 +7638,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "100p"
@@ -7628,6 +7647,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
@@ -7733,6 +7753,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "470u 50V"
@@ -7741,6 +7762,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:CP_Elec_10x10.5"
@@ -7864,6 +7886,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "470u 50V"
@@ -7872,6 +7895,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:CP_Elec_10x10.5"
@@ -7995,6 +8019,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "4.7u 50V"
@@ -8003,6 +8028,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"

@@ -17,7 +17,7 @@ from kisch import Sheet  # noqa: E402
 NAME = HERE.name
 
 s = Sheet(NAME, project=NAME, uuid_seed=NAME, paper="A4",
-          title="${BOARD}", company="hw-lab",
+          title="${BOARD}", company="LianTech",
           comments=("24 V presence indicator, kisch example",))
 
 f = lambda mpn, mfr, lcsc="": {"MPN": mpn, "Manufacturer": mfr, "LCSC": lcsc}

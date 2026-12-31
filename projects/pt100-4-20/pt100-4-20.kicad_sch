@@ -6,7 +6,7 @@
 	(paper "A4")
 	(title_block
 		(title "${BOARD}")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "Pt100 3-wire, -50..+150 C, 4-20 mA loop-powered 24 V")
 		(comment 2 "Source: gen_schematic.py - do not edit the .kicad_sch by hand")
 	)

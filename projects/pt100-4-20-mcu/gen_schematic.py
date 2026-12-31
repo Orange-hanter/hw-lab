@@ -19,7 +19,7 @@ from kisch import Sheet  # noqa: E402
 PARTS = {r["mpn"]: r for r in csv.DictReader((ROOT / "lib" / "parts.csv").open(newline=""))}
 G = 1.27
 
-s = Sheet(NAME, project=NAME, uuid_seed=NAME, paper="A3", title="${BOARD}", company="hw-lab",
+s = Sheet(NAME, project=NAME, uuid_seed=NAME, paper="A3", title="${BOARD}", company="LianTech",
           comments=("Pt100 3-wire -> 4-20 mA loop-powered, ADS1220 + PY32F002A + XTR115",
                     "Source: gen_schematic.py - do not edit the .kicad_sch by hand"))
 

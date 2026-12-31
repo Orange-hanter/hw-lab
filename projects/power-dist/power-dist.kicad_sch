@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "${BOARD} rev ${REV}: 4-channel power distribution with battery backup")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "VIN 9-30 V + 4S LiFePO4 -> VSYS -> 2 x buck-boost 3.3-24 V + 2 x eFuse")
 		(comment 2 "Monitoring/control over CAN FD")
 	)

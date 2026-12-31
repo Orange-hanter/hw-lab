@@ -26,7 +26,7 @@ PARTS = {r["mpn"]: r for r in csv.DictReader((ROOT / "lib" / "parts.csv").open(n
 
 
 def build(name: str, out: Path, head: bool = False):
-    s = Sheet(name, project=name, uuid_seed=name, paper="A4", title="${BOARD}", company="hw-lab",
+    s = Sheet(name, project=name, uuid_seed=name, paper="A4", title="${BOARD}", company="LianTech",
               comments=("Pt100 3-wire, -50..+150 C, 4-20 mA loop-powered 24 V",
                         "Source: gen_schematic.py - do not edit the .kicad_sch by hand"))
 

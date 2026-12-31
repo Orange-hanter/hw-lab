@@ -6,7 +6,7 @@
 	(paper "A4")
 	(title_block
 		(title "${BOARD}")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "24 V presence indicator, kisch example")
 	)
 	(lib_symbols
@@ -1444,7 +1444,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "8951144d-6ced-5bcf-99e4-4b634cadf7b7")
 	)
@@ -1455,7 +1455,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "56c09770-bddc-52ea-b597-b02a2e0f8d5d")
 	)

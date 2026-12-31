@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Raw VSYS output (x2): eFuse, current/voltage sense")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "TPS26630: ILIM 2 A (9.09k), latch on fault, MCU resets via SHDN")
 		(comment 2 "SHDN pulled low: channel OFF until the MCU enables it")
 	)
@@ -2647,7 +2647,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "d05dc2fe-bc62-5296-a5b9-60ad01e9713a")
 	)
@@ -2669,7 +2669,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "83019764-b608-5e15-a5b3-e7c206598ee0")
 	)
@@ -2757,7 +2757,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "bce65a2e-0cdc-5ca6-b3fb-c8924eb8814b")
 	)
@@ -2790,7 +2790,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "a2ba0180-4bce-5802-8f95-7e24ad14a983")
 	)
@@ -2872,7 +2872,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "e977a092-5a8e-51d4-8a5f-e65fed4c54d4")
 	)
@@ -2896,7 +2896,7 @@
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "ffe68b4f-813b-54b7-991e-7fefe6d0e5c9")
 	)
@@ -3736,6 +3736,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "47n"
@@ -3744,6 +3745,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
@@ -4161,6 +4163,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "10n"
@@ -4169,6 +4172,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
@@ -4403,6 +4407,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "1u 50V"
@@ -4411,6 +4416,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
@@ -4524,6 +4530,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "1u 50V"
@@ -4532,6 +4539,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
@@ -5088,6 +5096,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "100p"
@@ -5096,6 +5105,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"

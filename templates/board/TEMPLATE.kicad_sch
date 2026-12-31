@@ -7,7 +7,7 @@
 	(title_block
 		(title "${BOARD}")
 		(rev "${REV}")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "${AUTHOR}")
 	)
 	(lib_symbols)

@@ -19,7 +19,7 @@ from kisch import Sheet  # noqa: E402
 PARTS = {r["mpn"]: r for r in csv.DictReader((ROOT / "lib" / "parts.csv").open(newline=""))}
 G = 1.27
 
-s = Sheet(NAME, project=NAME, uuid_seed=NAME, paper="A3", title="${BOARD}", company="hw-lab",
+s = Sheet(NAME, project=NAME, uuid_seed=NAME, paper="A3", title="${BOARD}", company="LianTech",
           comments=("Robodog joint FOC driver: 3S, 18 A peak, CAN 1 Mbit/s, encoder on the motor axis",
                     "Source: gen_schematic.py - do not edit the .kicad_sch by hand"))
 

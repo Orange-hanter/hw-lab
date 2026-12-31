@@ -30,7 +30,7 @@ sys.path.insert(0, str(HERE.parents[1] / "tools" / "kisch"))
 from kisch import Sheet, SheetPin, SymbolLib  # noqa: E402
 
 PROJECT = HERE.name
-COMPANY = "hw-lab"
+COMPANY = "LianTech"
 
 # ------------------------------------------------------------------ footprints
 R0603 = "Resistor_SMD:R_0603_1608Metric"

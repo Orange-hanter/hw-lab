@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "${BOARD}")
-		(company "hw-lab")
+		(company "LianTech")
 		(comment 1 "Robodog joint FOC driver: 3S, 18 A peak, CAN 1 Mbit/s, encoder on the motor axis")
 		(comment 2 "Source: gen_schematic.py - do not edit the .kicad_sch by hand")
 	)
