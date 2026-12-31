@@ -1,3 +1,5 @@
+[![LianTech · hw-lab](../../assets/brand/strip.jpg)](../../README.md)
+
 # TEMPLATE
 
 | Поле | Значение |

@@ -1,3 +1,5 @@
+[![LianTech · hw-lab](../../assets/brand/strip.jpg)](../../README.md)
+
 # power-dist
 
 Модуль распределения питания: вход 9–30 В + аккумулятор 4S, общая шина VSYS,

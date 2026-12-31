@@ -1,54 +1,140 @@
-# hw-lab
+<p align="center">
+  <img src="assets/brand/banner.jpg" alt="LianTech hw-lab — открытая электроника и робототехника" width="100%">
+</p>
 
-Монорепо для разработки печатных плат и электронных устройств в KiCad 10:
-проекты плат, общая библиотека компонентов, шаблон, скрипты проверки и выпуска,
-инструменты для работы с ИИ.
+<p align="center">
+  <a href="https://github.com/Orange-hanter/hw-lab/actions/workflows/ci.yml"><img src="https://github.com/Orange-hanter/hw-lab/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/KiCad-10-17124B" alt="KiCad 10">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-1C78C4" alt="Python 3.10+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%B6%D0%B5%D0%BB%D0%B5%D0%B7%D0%BE-CERN--OHL--P--2.0-C2371A" alt="CERN-OHL-P-2.0"></a>
+  <a href="LICENSES/MIT.txt"><img src="https://img.shields.io/badge/%D0%BA%D0%BE%D0%B4-MIT-C2371A" alt="MIT"></a>
+</p>
 
-## Структура
+**hw-lab** — открытые платы и устройства LianTech и инструменты, которыми они сделаны. Схемы и часть плат
+генерируются кодом, проверяются одной командой и готовятся к ревью человеком или ИИ-агентом.
 
-| Путь | Что там |
-|---|---|
-| `projects/<board>/` | KiCad-проекты плат (`.kicad_pro/.kicad_sch/.kicad_pcb`, `docs/`, `build/` — генерируется) |
-| `projects/INDEX.md` | реестр плат, включая живущие в других репозиториях |
-| `lib/hw-lab.kicad_sym`, `lib/hw-lab.pretty/`, `lib/3dmodels/` | собственные символы, футпринты, 3D |
-| `lib/parts.csv` | база компонентов: MPN → производитель, футпринт, символ, LCSC, статус |
-| `templates/board/` | шаблон новой платы: правила DRC, текстовые переменные `BOARD/REV/AUTHOR`, подключённые библиотеки |
-| `tools/hw.py` (`./hw`) | CLI: new, erc, drc, bom, check, export, ai-pack |
-| `tools/kisch/` | генератор схем из Python: координаты выводов из библиотек KiCad, провод не может промахнуться мимо вывода |
-| `ai/` | процесс работы с ИИ, промпты ревью, чек-листы, варианты KiCad MCP |
-| `docs/conventions.md` | имена цепей, позиционные обозначения, поля символов, ревизии |
+*Open hardware by LianTech: KiCad 10 boards, a printed quadruped robot, and the Python tools that generate and
+check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT.*
+
+> [!IMPORTANT]
+> Ни одна плата ещё не изготовлена и не измерена. Перед заказом прочитайте `docs/` проекта: там расчёты,
+> допущения и открытые вопросы.
+
+## Проекты
+
+<table>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="projects/robodog/"><img src="projects/robodog/docs/card.jpg" alt="robodog" width="62%"></a><br>
+      <b><a href="projects/robodog/">robodog</a></b> — четвероногий робот 3,25 кг на 8 приводах своего изготовления, смета $301<br>
+      <sub>CAD с чертежами · симуляция ходьбы в MuJoCo · ядра прошивок</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="projects/pt100-4-20-mcu/"><img src="projects/pt100-4-20-mcu/docs/card.jpg" alt="pt100-4-20-mcu"></a><br>
+      <b><a href="projects/pt100-4-20-mcu/">pt100-4-20-mcu</a></b> — Pt100 → 4–20 мА, цифровой, Ø44 мм<br>
+      <sub>ADS1220 + PY32F002A + XTR115 · схема, PCB, прошивка</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="projects/pt100-4-20-head/"><img src="projects/pt100-4-20-head/docs/card.jpg" alt="pt100-4-20-head"></a><br>
+      <b><a href="projects/pt100-4-20-head/">pt100-4-20-head</a></b> — Pt100 → 4–20 мА в головку датчика формы B<br>
+      <sub>XTR105 · двухступенчатая защита · схема, PCB</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="projects/pt100-4-20/"><img src="projects/pt100-4-20/docs/card.jpg" alt="pt100-4-20"></a><br>
+      <b><a href="projects/pt100-4-20/">pt100-4-20</a></b> — Pt100 → 4–20 мА, 54 × 34 мм<br>
+      <sub>XTR105 · 2 слоя · схема, PCB</sub>
+    </td>
+    <td align="center">
+      <a href="projects/power-dist-lv/"><img src="projects/power-dist-lv/docs/card.jpg" alt="power-dist-lv"></a><br>
+      <b><a href="projects/power-dist-lv/">power-dist-lv</a></b> — питание 9–30 В + АКБ 4S, 4 выхода 3,3/5 В<br>
+      <sub>STM32G0B1 · CAN FD · eFuse на каждом выходе · схема, PCB</sub>
+    </td>
+  </tr>
+</table>
+
+Только схемы: [`power-dist`](projects/power-dist/) — распределение питания с выходами 3,3–24 В,
+[`robodog-joint`](projects/robodog-joint/) — FOC-драйвер привода робота, [`example-led`](projects/example-led/) — пример
+генерации. Состояние каждой платы — в [реестре](projects/INDEX.md).
 
 ## Быстрый старт
 
 ```bash
+git clone https://github.com/Orange-hanter/hw-lab.git && cd hw-lab
+./hw setup                   # один раз на клон: git-хук и настройки
 ./hw new my-board            # projects/my-board из шаблона, свежие UUID
-open projects/my-board/my-board.kicad_pro
 ./hw check my-board          # ERC + DRC (с паритетом схема↔плата) + BOM против lib/parts.csv
 ./hw ai-pack my-board        # build/ai-pack.md: требования, компоненты, цепи по выводам, ERC/DRC — для ревью ИИ
 ./hw export my-board         # build/fab-revA/: PDF схемы, netlist, BOM, gerbers+drill zip, pos, STEP
 ```
 
-Нужен только `kicad-cli` (KiCad 10) и python3 ≥ 3.10, сторонних пакетов нет.
-Путь к `kicad-cli`: переменная `KICAD_CLI`, иначе `PATH`, иначе бандл в `/Applications/KiCad`.
+Нужны `kicad-cli` (KiCad 10) и Python ≥ 3.10, сторонних пакетов нет. Путь к `kicad-cli`: переменная
+`KICAD_CLI`, иначе `PATH`, иначе бандл в `/Applications/KiCad`.
 
-## Два способа рисовать схему
+## Как это устроено
 
-| Способ | Когда |
+```mermaid
+flowchart LR
+  REQ[требования] --> GEN["gen_schematic.py<br/>tools/kisch"] --> SCH[.kicad_sch]
+  SCH --> CHK{{./hw check}} --> PACK[ai-pack.md] --> REV[ревью<br/>человек или ИИ]
+  REV -- правки --> GEN
+  REV --> PCB["gen_pcb.py + Freerouting<br/>tools/kipcb"] --> CHK2{{./hw check}} --> FAB["./hw export<br/>пакет для фабрики"]
+  classDef n fill:#F3EBD9,stroke:#17124B,color:#17124B
+  classDef c fill:#17124B,stroke:#17124B,color:#F3EBD9
+  classDef f fill:#C2371A,stroke:#C2371A,color:#ffffff
+  class REQ,GEN,SCH,PACK,REV,PCB n
+  class CHK,CHK2 c
+  class FAB f
+```
+
+| Путь | Что там |
 |---|---|
-| Руками в Eeschema | обычная схемотехника, аналог, нестандартная графика |
-| Кодом через `tools/kisch` | повторяющиеся каналы, платы которые генерирует ИИ-агент; агент правит `gen_schematic.py`, а не `.kicad_sch` |
+| [`projects/`](projects/INDEX.md) | платы и устройства: исходники KiCad, генераторы, прошивки, расчёты в `docs/` |
+| [`lib/`](lib/README.md) | свои символы и футпринты, `parts.csv` — база компонентов: MPN, футпринт, LCSC, статус |
+| [`templates/board/`](templates/board/) | шаблон платы: правила DRC, текстовые переменные, подключённые библиотеки |
+| `tools/hw.py` (`./hw`) | CLI: new, erc, drc, bom, check, pcb, route, export, ai-pack, setup |
+| [`tools/kisch/`](tools/kisch/README.md) | генератор схем: координаты выводов берутся из библиотек KiCad, провод не может промахнуться мимо вывода |
+| `tools/kipcb/` | генератор плат и трассировка через Freerouting |
+| [`ai/`](ai/workflow.md) | процесс работы с ИИ, промпты ревью, чек-листы |
+| [`docs/conventions.md`](docs/conventions.md) | имена цепей, обозначения, поля символов, ревизии |
 
-Пример второго способа: `projects/example-led/gen_schematic.py` (вход 24 В → PTC →
-защита от переполюсовки → светодиод). В первой версии примера диод D1 был
-развёрнут; ERC это не ловит (выводы passive), ошибку показал раздел Nets в `ai-pack.md`.
+Схему можно рисовать и руками в Eeschema. Код удобнее для повторяющихся каналов и для ИИ-агента: он правит
+`gen_schematic.py`, а не `.kicad_sch`.
 
-## Процесс
+**Что ИИ не решает:** выбор компонентов по наличию и жизненному циклу, clearance/creepage и сертификация,
+RF-согласование, surge/ESD, тепловой расчёт, финальная трассировка. ИИ готовит вопросы и проверки, решение
+подтверждается datasheet, расчётом, измерением.
 
-`ai/workflow.md`: требования → архитектура → выбор компонентов → схема → `hw check` →
-ревью по `ai-pack` → трассировка → `hw check` → `hw export` → bring-up.
+## Тяжёлые файлы
 
-## Что ИИ не решает
+В git лежат только исходники и то, что нужно для чтения проекта. Модели SolidCraft и пакеты для производства —
+в [релизах](https://github.com/Orange-hanter/hw-lab/releases). Хук из `./hw setup` и CI не пропускают файлы сверх
+лимита, лимиты — в `tools/git/check_files.py`.
 
-Выбор компонентов по наличию и жизненному циклу, clearance/creepage и
-сертификация, RF-согласование, surge/ESD, тепловой расчёт, финальная трассировка —
-ИИ готовит вопросы и проверки, решение подтверждается datasheet, расчётом, измерением.
+## Участие
+
+Ошибка в схеме, расчёте или распиновке — самый полезный issue: укажите плату, узел и страницу datasheet.
+Порядок правок — в [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Лицензии
+
+| Что | Лицензия |
+|---|---|
+| Схемы, платы, механика, библиотека, документация | [CERN-OHL-P-2.0](LICENSE) |
+| Код: инструменты, генераторы, симуляция, прошивки | [MIT](LICENSES/MIT.txt) |
+| Заголовки Arm CMSIS / Puya в `firmware/vendor/` | [Apache-2.0](LICENSES/Apache-2.0.txt) / [BSD-3-Clause](LICENSES/BSD-3-Clause.txt) |
+| Логотип, имя LianTech, иллюстрации | [все права сохранены](LICENSES/LicenseRef-LianTech-Brand.txt), в форках можно оставить |
+
+Обе основные лицензии разрешают коммерческое использование и закрытые производные при сохранении уведомлений.
+Соответствие файлов и лицензий — в `REUSE.toml`. Символы и футпринты из стандартных библиотек KiCad внутри
+проектов остаются под [лицензией KiCad](https://www.kicad.org/libraries/license/): CC-BY-SA 4.0 с исключением для
+готовых устройств.
+
+Проект предоставляется без гарантий: соответствие нормам безопасности и пригодность проверяет тот, кто собирает.
+
+<p align="center">
+  <img src="assets/brand/footer.jpg" alt="LianTech" width="100%">
+</p>

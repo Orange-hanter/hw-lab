@@ -1,3 +1,5 @@
+[![LianTech · hw-lab](../../assets/brand/strip.jpg)](../../README.md)
+
 # robodog-joint
 
 Плата привода робота `../robodog/`: FOC одного мотора 5010, 3S, до 18 А, CAN 1 Мбит/с, энкодер на оси мотора.

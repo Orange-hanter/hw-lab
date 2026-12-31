@@ -1,3 +1,5 @@
+[![LianTech · hw-lab](../../assets/brand/strip.jpg)](../../README.md)
+
 # example-led
 
 | Поле | Значение |
