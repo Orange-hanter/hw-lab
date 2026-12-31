@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo:
+    name: files and licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/git/check_files.py
+      - run: pipx run --spec 'reuse[charset-normalizer]' reuse lint
+
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: make -C projects/robodog/firmware test
+      - run: make -C projects/pt100-4-20-mcu/firmware test
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
+      - run: make -C projects/pt100-4-20-mcu/firmware
+
+  boards:
+    name: ${{ matrix.check }} ${{ matrix.board }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: kicad/kicad:10.0
+      options: --user root
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [check]
+        board: [pt100-4-20, pt100-4-20-head, pt100-4-20-mcu]
+        # parts still being chosen or no layout yet: only the schematic is checked
+        include:
+          - {check: erc, board: example-led}
+          - {check: erc, board: power-dist}
+          - {check: erc, board: power-dist-lv}
+          - {check: erc, board: robodog-joint}
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./hw ${{ matrix.check }} ${{ matrix.board }}
