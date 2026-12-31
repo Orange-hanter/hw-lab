@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LianTech — фирменный стиль</title>
+<link rel="icon" href="logo/favicon.svg">
+<style>
+@font-face{font-family:Jost;src:url(fonts/Jost.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Golos;src:url(fonts/GolosText.woff2);font-weight:400 900;font-display:swap}
+:root{--ink:#17124B;--red:#C2371A;--blue:#1C78C4;--linen:#F3EBD9;--paper:#FBF7EE;--fibre:#D8CBAF;--soft:#5A5580;
+  --gap:clamp(20px,3vw,40px);--pad:clamp(20px,6vw,96px);color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--linen);color:var(--ink);font:17px/1.6 Golos,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+h1,h2,h3{font-family:Jost,Futura,sans-serif;font-weight:500;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6vw,84px);letter-spacing:-.01em}
+h2{font-size:clamp(32px,4vw,54px);margin-bottom:.5em}
+h3{font-size:22px;margin:0 0 .4em}
+p{margin:0 0 1em;max-width:62ch}
+a{color:var(--blue)}
+section{padding:clamp(56px,8vw,120px) var(--pad)}
+section>.in{max-width:1280px;margin:0 auto}
+.dark{background:var(--ink);color:var(--linen);--soft:#B9B3D6}
+.dark a{color:#6DB4F0}
+.paper{background:var(--paper)}
+.small{font-size:14.5px;line-height:1.5;color:var(--soft)}
+.grid{display:grid;gap:var(--gap)}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.g6{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.tile{display:grid;place-items:center;padding:clamp(24px,4vw,56px);min-height:220px}
+.tile img{max-height:200px}
+.on-linen{background:var(--linen)}.on-paper{background:var(--paper)}.on-ink{background:var(--ink)}.on-white{background:#fff}.on-black{background:#000}
+.cap{margin:12px 0 0}
+/* cover */
+.cover{padding:0;background:var(--ink);color:var(--linen);overflow:hidden}
+.cover .in{max-width:none;display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.35fr);min-height:min(100vh,860px)}
+.cover .txt{padding:clamp(40px,6vw,96px) 0 clamp(40px,6vw,80px) var(--pad);display:flex;flex-direction:column;justify-content:space-between;gap:56px}
+.cover .txt img{width:min(360px,80%)}
+.cover .art{align-self:end;justify-self:end;width:100%;padding-right:clamp(0px,3vw,48px)}
+@media(max-width:820px){.cover .in{grid-template-columns:1fr}.cover .txt{padding-right:var(--pad);padding-bottom:0}}
+/* idea */
+.pair svg,.pair img{height:320px;width:100%;object-fit:contain;object-position:left bottom}
+/* colour */
+.bar{display:flex;height:120px;border:1px solid var(--ink);margin-bottom:var(--gap)}
+.sw{padding:22px;min-height:200px;display:flex;flex-direction:column;justify-content:flex-end}
+.sw b{font:500 22px/1.2 Jost,sans-serif}
+.sw span{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:16px}
+td,th{text-align:left;padding:12px 16px 12px 0;border-bottom:1px solid var(--fibre);vertical-align:top}
+th{font:500 16px Jost,sans-serif;color:var(--soft)}
+.scroll{overflow-x:auto}
+code{font:.92em ui-monospace,SFMono-Regular,Menlo,monospace}
+/* type */
+.spec{font-family:Jost;font-size:clamp(44px,8vw,112px);line-height:1.02;font-weight:500;letter-spacing:-.01em;margin-bottom:24px}
+.spec2{font-size:clamp(22px,2.6vw,32px);line-height:1.4;margin-bottom:24px;max-width:32ch}
+/* pattern */
+.pat{height:320px}
+.weave{background:url(patterns/weave.svg) 0 0/72px}
+.trace{background:url(patterns/trace-on-indigo.svg) 0 0/420px}
+/* don't */
+.no{position:relative}
+.no .tile{min-height:170px;padding:26px;overflow:hidden}
+.no .tile{padding:14px}.no .tile svg{width:100%}
+h2 svg{display:inline-block;height:.95em;width:auto;vertical-align:-.1em}
+/* label */
+.label{background:var(--paper);display:grid;grid-template-columns:1fr 150px;max-width:620px}
+.label .l{padding:26px 28px}
+.label .r{background:url(patterns/weave-on-indigo.svg) 0 0/40px}
+.label dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:18px 0 0;font-size:15px}
+.label dt{color:var(--soft)}.label dd{margin:0}
+@media(max-width:560px){.label{grid-template-columns:1fr 40px}.label .l{padding:22px 20px}}
+.sizes{display:flex;align-items:end;gap:28px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<section class="cover"><div class="in">
+  <div class="txt">
+    <img src="logo/lian-on-indigo.svg" alt="LIAN 连">
+    <div><h1>Фирменный стиль</h1><p style="margin:20px 0 0">LianTech, версия 1.0, декабрь 2026</p></div>
+  </div>
+  <img class="art" src="cover.svg" alt="">
+</div></section>
+
+<section><div class="in">
+  <h2>{{HAN}} значит «соединять»</h2>
+  <p>Из стебля льна получают волокно, из волокна нить, из нитей жгут. Плата так же собирает сигналы в шины. Стиль построен на трёх превращениях.</p>
+  <div class="grid g3 pair" style="margin-top:56px">
+    <div><img src="illustrations/flowers.svg" alt="Лён с дорожками вместо стеблей"><h3 style="margin-top:24px">Стебель становится дорожкой</h3><p class="small">Линии идут вверх, ломаются под 45° и заканчиваются контактной площадкой.</p></div>
+    <div><img src="illustrations/flax.svg" alt="Цветок льна с микросхемой"><h3 style="margin-top:24px">Цветок становится микросхемой</h3><p class="small">Кристалл стоит на месте сердцевины, выводы — на месте тычинок.</p></div>
+    <div><img src="illustrations/knot.svg" alt="Жгут в форме восьмёрки"><h3 style="margin-top:24px">Волокно становится жгутом</h3><p class="small">Тот же рисунок параллельных полос держит знак в логотипе.</p></div>
+  </div>
+</div></section>
+
+<section class="paper"><div class="in">
+  <h2>Логотип</h2>
+  <p>Буква A в слове LIAN сплетена из трёх полос, которые проходят над тремя другими. Иероглиф стоит справа сверху, как степень, и всегда остаётся киноварным.</p>
+  <div class="tile on-linen" style="padding:clamp(16px,3vw,40px);margin:40px 0 var(--gap)">{{CONSTRUCTION}}</div>
+  <div class="grid g3">
+    <div><h3>Охранное поле</h3><p class="small">Половина высоты букв со всех сторон. В поле не заходят ни текст, ни край листа.</p></div>
+    <div><h3>Наименьшая ширина логотипа</h3><p class="small">72 px на экране, 18 мм в печати и на шелкографии платы.</p></div>
+    <div><h3>Наименьшая ширина знака</h3><p class="small">24 px на экране, 5 мм на шелкографии. Мельче 24 px — упрощённый знак из двух полос.</p></div>
+  </div>
+  <h3 style="margin-top:64px">Версии</h3>
+  <div class="grid g3">
+    <div><div class="tile on-linen"><img src="logo/lian.svg" alt=""></div><p class="small cap">Основная: на льне и белом</p></div>
+    <div><div class="tile on-ink"><img src="logo/lian-on-indigo.svg" alt=""></div><p class="small cap">На индиго: иероглиф светлее</p></div>
+    <div><div class="tile on-white"><img src="logo/lian-mono.svg" alt=""></div><p class="small cap">Одноцветная: гравировка, штамп, шелкография</p></div>
+    <div><div class="tile on-linen"><img src="logo/lockup-hw-lab.svg" alt=""></div><p class="small cap">С именем проекта: дорожка вместо черты</p></div>
+    <div><div class="tile on-ink"><img src="logo/mark-on-indigo.svg" alt="" style="height:108px"></div><p class="small cap">Знак: там, где LIAN уже назван</p></div>
+    <div><div class="tile on-linen"><div class="sizes">{{SIZES}}</div></div><p class="small cap">64, 32 и 24 px — полный знак, 16 px — упрощённый</p></div>
+  </div>
+  <h3 style="margin-top:64px">Так нельзя</h3>
+  <div class="grid g6 no">{{DONTS}}</div>
+</div></section>
+
+<section><div class="in">
+  <h2>Цвет</h2>
+  <p>Индиго красят ткань, киноварной пастой ставят печати. Лён занимает большую часть поверхности, индиго несёт весь текст и все линии, два акцента вместе занимают не больше десятой доли.</p>
+  <div class="bar" role="img" aria-label="Пропорции: лён 60, индиго 30, лазурь 6, киноварь 4"><i style="flex:60;background:var(--linen)"></i><i style="flex:30;background:var(--ink)"></i><i style="flex:6;background:var(--blue)"></i><i style="flex:4;background:var(--red)"></i></div>
+  <div class="grid g3" style="gap:0;border:1px solid var(--ink)">{{SWATCHES}}</div>
+  <div class="scroll" style="margin-top:56px"><table>
+    <tr><th>Сочетание</th><th>Контраст</th><th>Где можно</th></tr>{{CONTRAST}}
+  </table></div>
+</div></section>
+
+<section class="paper"><div class="in">
+  <h2>Шрифты</h2>
+  <div class="grid g2">
+    <div><div class="spec">Jost<br>Лён 4–20</div><h3>Заголовки, подписи, цифры</h3><p class="small">Геометрический гротеск, буквы L и N близки по рисунку к логотипу. Начертания 400 и 500.</p></div>
+    <div><p class="spec2">Golos Text. Преобразователь питается от петли 24 В и передаёт температуру током 4–20 мА.</p><h3>Текст длиннее двух строк, таблицы</h3><p class="small">Спокойная кириллица, хорошо читается с 14 px. Начертания 400 и 600.</p></div>
+  </div>
+  <p class="small" style="margin-top:32px">Оба шрифта распространяются по лицензии SIL OFL и лежат в <code>assets/brand/fonts</code>. В чертежах и схемах KiCad остаётся штатный шрифт программы.</p>
+</div></section>
+
+<section class="dark"><div class="in">
+  <h2>Тройная нить</h2>
+  <p>Главный графический приём: три параллельные линии. Ими размечают шапки, связывают блоки и заполняют пустоту.</p>
+  <div style="margin:40px 0">{{THREAD}}</div>
+  <div class="grid g3">
+    <div><h3>Три линии</h3><p class="small">Шаг от 4,5 до 6 толщин линии. Две линии или пять — уже другой рисунок.</p></div>
+    <div><h3>Поворот на 45°</h3><p class="small">Линии поворачивают вместе и сохраняют шаг. Прямых углов и дуг нет.</p></div>
+    <div><h3>Площадка на конце</h3><p class="small">Кольцо киноварное или лазурное, цвета чередуются. Линия цвета текста.</p></div>
+  </div>
+</div></section>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0"><div class="pat trace"></div><div class="pat weave"></div></div>
+<section style="padding-top:24px;padding-bottom:0"><div class="in"><p class="small">Два бесшовных узора: «дорожки» для больших поверхностей, «плетение» для корешков, торцов и упаковки. Логотип поверх узора не ставится.</p></div></section>
+
+<section><div class="in">
+  <h2>Иллюстрации</h2>
+  <p>Шесть рисунков в векторе. Собираются в композицию, где стебли растут от нижнего края. Рисунки не обрезают по бокам и не накладывают друг на друга.</p>
+  <div class="grid g6" style="margin-top:48px;align-items:end">{{ILLUSTRATIONS}}</div>
+</div></section>
+
+<section class="paper"><div class="in">
+  <h2>На платах и чертежах</h2>
+  <div class="grid g2" style="align-items:center">
+    <img src="kicad-coupon.webp" alt="Плата с логотипом на шелкографии, рендер KiCad">
+    <div><h3>Шелкография</h3><p>В библиотеке <code>hw-lab</code> шесть футпринтов: логотип шириной 18, 25 и 35 мм, знак 5, 8 и 12 мм. На этих размерах зазоры между полосами не меньше 0,15 мм.</p><p>Маска синяя или индиго, шелкография белая. На зелёной плате логотип тоже белый.</p></div>
+  </div>
+  <div class="grid g2" style="align-items:center;margin-top:72px">
+    <div><h3>Основная надпись</h3><p>Рамка <code>lian.kicad_wks</code> подключена в шаблоне платы. <code>./hw export</code> ставит её в PDF любой схемы: название, ревизия и лист заполняются из проекта.</p></div>
+    <img src="titleblock.png" alt="Основная надпись схемы pt100-4-20-mcu">
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>На экране и упаковке</h2>
+  <div class="grid g2">
+    <div><img src="banner.jpg" alt="Шапка репозитория, светлая тема"><p class="small cap">Шапка репозитория, светлая тема</p></div>
+    <div><img src="banner-dark.jpg" alt="Шапка репозитория, тёмная тема"><p class="small cap">Та же шапка в тёмной теме GitHub</p></div>
+    <div><img src="card.jpg" alt="Карточка платы"><p class="small cap">Карточка платы: рендер на льне, нить в двух углах</p></div>
+    <div><div class="label"><div class="l"><img src="logo/lian.svg" alt="LIAN 连" width="170"><h3 style="font-size:28px;margin:26px 0 0">pt100-4-20-mcu</h3><dl><dt>Вход</dt><dd>Pt100, 3 провода</dd><dt>Выход</dt><dd>4–20 мА, петля 24 В</dd><dt>Диапазон</dt><dd>−50…+150 °C</dd><dt>Ревизия</dt><dd>A</dd></dl></div><div class="r"></div></div><p class="small cap">Этикетка пакета с платой, макет</p>
+      <div class="sizes" style="margin-top:36px"><img src="logo/avatar.png" width="120" alt="" style="outline:1px solid var(--fibre)"><img src="logo/avatar-indigo.png" width="120" alt=""><img src="logo/favicon.svg" width="64" alt=""><img src="logo/favicon.svg" width="32" alt=""></div><p class="small cap">Аватары и фавикон</p></div>
+  </div>
+</div></section>
+
+<section class="dark"><div class="in">
+  <h2>Файлы</h2>
+  <div class="scroll"><table style="--fibre:#3A3478">
+    <tr><th>Что</th><th>Где в репозитории</th></tr>
+    <tr><td>Логотипы, знак, аватары</td><td><a href="https://github.com/Orange-hanter/hw-lab/tree/main/assets/brand/logo">assets/brand/logo</a></td></tr>
+    <tr><td>Иллюстрации и узоры</td><td><a href="https://github.com/Orange-hanter/hw-lab/tree/main/assets/brand/illustrations">assets/brand/illustrations</a>, <a href="https://github.com/Orange-hanter/hw-lab/tree/main/assets/brand/patterns">patterns</a></td></tr>
+    <tr><td>Футпринты для шелкографии</td><td><a href="https://github.com/Orange-hanter/hw-lab/tree/main/lib/hw-lab.pretty">lib/hw-lab.pretty</a></td></tr>
+    <tr><td>Рамка чертежа</td><td><a href="https://github.com/Orange-hanter/hw-lab/tree/main/templates/board">templates/board/lian.kicad_wks</a></td></tr>
+    <tr><td>Генератор всего перечисленного</td><td><a href="https://github.com/Orange-hanter/hw-lab/tree/main/tools/brand">tools/brand</a></td></tr>
+  </table></div>
+  <p class="small" style="margin-top:32px">Пишем LianTech слитно, с двумя заглавными. Слово LIAN с иероглифом — только логотип, в тексте его не набирают.</p>
+</div></section>
+</body></html>
