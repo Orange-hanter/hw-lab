@@ -29,7 +29,7 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
   <tr>
     <td colspan="2" align="center">
       <a href="projects/robodog/"><img src="projects/robodog/docs/card.jpg" alt="robodog" width="62%"></a><br>
-      <b><a href="projects/robodog/">robodog</a></b> — четвероногий робот 3,25 кг на 8 приводах своего изготовления, смета $301<br>
+      <b><a href="projects/robodog/">robodog</a></b> — четвероногий робот 3,24 кг на 8 приводах своего изготовления, смета $315<br>
       <sub>CAD с чертежами · симуляция ходьбы в MuJoCo · ядра прошивок</sub>
     </td>
   </tr>
@@ -91,6 +91,7 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
 </table>
 
 Плата 14 × 10 мм [`roboarm-touch`](projects/roboarm-touch/) — датчик в палец роборуки, схема и PCB.
+Плата 10 × 15 мм [`robodog-foot`](projects/robodog-foot/) — оптический датчик касания в стопу робособаки, схема и PCB.
 
 Только схемы: [`power-dist`](projects/power-dist/) — распределение питания с выходами 3,3–24 В,
 [`robodog-joint`](projects/robodog-joint/) — FOC-драйвер привода робота,

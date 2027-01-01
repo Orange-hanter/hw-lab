@@ -148,3 +148,7 @@ TMAG5273B1QDBVR,Texas Instruments,sensor,3-axis Hall I2C 0x22 +-40/80mT,Package_
 B4B-XH-A(LF)(SN),JST,connector,XH 4-pin 2.5mm vertical header,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Connector_Generic:Conn_01x04,C144395,active,https://www.jst-mfg.com/product/pdf/eng/eXH.pdf,"3 A AC/DC (AWG22), 250 V; mating XHP-4 + SXH-001T-P0.6"
 1206W4F470JT5E,UNI-ROYAL,resistor,47R 1206 1% 250mW,Resistor_SMD:R_1206_3216Metric,Device:R,C17969,unverified,,LCSC listing; datasheet not read
 0603WAF2201T5E,UNI-ROYAL,resistor,2.2k 0603 1%,Resistor_SMD:R_0603_1608Metric,Device:R,C4190,unverified,,LCSC listing; datasheet not read
+TCPT1300X01,Vishay,optocoupler,"slotted photo sensor SMD 5.5x4x4 mm, gap 3 mm, slit 0.3 mm",hw-lab:OptoDevice_Vishay_TCPT1300X01,hw-lab:TCPT1300X01,C80426,active,https://www.vishay.com/docs/84778/tcpt1300.pdf,"0.3-0.6 mA at 15 mA, IF max 25 mA, VCEO 20 V, no daylight filter; pad numbers are ours: 1 A, 2 K, 3 C, 4 E"
+SM04B-GHS-TB(LF)(SN),JST,connector,GH 4-pin 1.25mm SMD side entry,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,C189895,active,https://www.jst-mfg.com/product/pdf/eng/eGH.pdf,mating GHR-04V-S; 1 A
+0603WAF2000T5E,UNI-ROYAL,resistor,200R 0603 1%,Resistor_SMD:R_0603_1608Metric,Device:R,C8218,unverified,,LCSC listing; datasheet not read
+0603WAF3301T5E,UNI-ROYAL,resistor,3.3k 0603 1%,Resistor_SMD:R_0603_1608Metric,Device:R,C22978,unverified,,LCSC listing; datasheet not read
