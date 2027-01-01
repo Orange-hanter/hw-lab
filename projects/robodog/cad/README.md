@@ -1,13 +1,11 @@
 # Модель и чертежи робособаки в SolidCraft
 
 Файлов `.sc` в git нет: они собираются из `*.py` и весят 9 МБ на каждую версию. Готовые лежат в релизе
-[`robodog-cad-revA`](https://github.com/Orange-hanter/hw-lab/releases/tag/robodog-cad-revA), скачать в эту папку:
+[`robodog-cad-revA2`](https://github.com/Orange-hanter/hw-lab/releases/tag/robodog-cad-revA2), скачать в эту папку:
 
 ```sh
-gh release download robodog-cad-revA -R Orange-hanter/hw-lab -p '*.sc' -D projects/robodog/cad   # из корня репозитория
+gh release download robodog-cad-revA2 -R Orange-hanter/hw-lab -p '*.sc' -D projects/robodog/cad   # из корня репозитория
 ```
-
-В релизе ревизия со сплошной стопой. Модель с датчиками стоп соберите сами: `python3 cad/build.py`.
 
 `robot.sc` и `bench.sc` открываются в SolidCraft двойным щелчком; `actuator.sc` должен лежать рядом, они ссылаются на
 него. Править привод — в `actuator.sc` или в генераторе.
