@@ -3,6 +3,7 @@
 #pragma once
 #include "calibration.hpp"
 #include "motion.hpp"
+#include "touch.hpp"
 
 inline constexpr int CHANNELS = 7;  // шесть суставов и схват
 
@@ -34,6 +35,10 @@ class Hardware {
   // Сборка из готовых модулей этого не умеет: питание серво есть всегда, измерений нет.
   virtual void setRail(bool) {}
   virtual bool readPower(Power&) { return false; }
+  // Пальцы roboarm-touch; false — их нет или они не ответили.
+  virtual bool readTouch(FingerField (&)[FINGERS]) { return false; }
+  virtual bool loadTouch(TouchCalib&) { return false; }
+  virtual bool saveTouch(const TouchCalib&) { return false; }
 };
 
 enum class State {
@@ -46,6 +51,9 @@ enum class State {
   STOPPED,    // STOP: поза удерживается, движения запрещены до RESUME
 };
 
+// Что делает схват: идёт к ширине; снимает ноль пальцев; сходится до касания; держит силу.
+enum class GripMode { WIDTH, ZERO, CLOSE, HOLD };
+
 class Arm {
  public:
   explicit Arm(Hardware& hardware) : hw_(hardware), cal_(defaultCalibration()) {}
@@ -56,6 +64,7 @@ class Arm {
 
   State state() const { return state_; }
   const float* q() const { return q_; }
+  GripMode gripMode() const { return gripMode_; }
 
  private:
   struct Args;
@@ -81,6 +90,15 @@ class Arm {
   void updateOutputs();
   void release(const char* reason);
   void watchPower(float dt);
+  void watchFingers();
+  void finishZero();
+  void touchCommand(const Args& args);
+  void printTouch();
+  void moveGrip(float dt);
+  void closeGrip(float dt);
+  void holdGrip(float dt);
+  void freezeGrip();
+  float gripWidth() const;  // м, по импульсу
 
   Hardware& hw_;
   Calibration cal_;
@@ -98,6 +116,17 @@ class Arm {
   int writeErrors_ = 0;
   Power power_{};
   bool measured_ = false;
-  int touch_ = 0;
+  int overTouch_ = 0;  // циклов подряд ток схвата выше порога касания
+
+  Touch touch_;
+  GripMode gripMode_ = GripMode::WIDTH;
+  bool fingers_ = false, zeroing_ = false, saveZero_ = false, guard_ = true;
+  int fingerMisses_ = 0;
+  bool seen_[FINGERS] = {};
+  float wantForce_ = 0, forceCap_ = 0;      // Н на палец
+  float firstWidth_ = 0, firstTravel_ = 0;  // м, в момент касания обоими пальцами
+  bool held_ = false, adjusting_ = false, slipSaid_ = false;
+  int steady_ = 0, lost_ = 0, hot_ = 0;     // циклов подряд: сила на месте, предмета нет, ток велик
+  float guardBase_[FINGERS] = {};  // Н, было в начале движения
   float overload_[CHANNELS] = {};  // с, сколько ток держится выше предела
 };

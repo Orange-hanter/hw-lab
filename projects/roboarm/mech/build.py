@@ -139,7 +139,9 @@ def pin(t):
 
 
 def clamp(q, normal, turn):
-    """Placement of a tie saddle: local X along the cable, local Z away from the face. turn 0: along +X on a -Y face, along -Y on a -X face; 90: up."""
+    """Placement of a tie saddle: local X along the cable, local Z away from the face. turn 0: along +X on a -Y or a +Z face, along -Y on a -X face; 90: up."""
+    if normal == "+z":
+        return Pos(*q) * Rot(0, 0, turn)
     return Pos(*q) * (Rot(0, -turn, 0) * Rot(90, 0, 0) if normal == "-y" else Rot(0, -90, 0) * Rot(0, 0, turn - 90))
 
 
@@ -328,11 +330,31 @@ def jaw(s):
     c += box(x0, FINGER[1], y0, y1, G_Y0 - 0.3 - JAW_T, G_Y0 - 0.3) + box(root if s > 0 else back, back if s > 0 else root, y0, y1, G_Y0 - 0.4, G_Y0)
     f0, f1 = sorted((s * PAD_T, s * 8.0))
     c += box(FINGER[0], FINGER[1], f0, f1, G_Y0 - 0.4, 9)
-    return c - box(FINGER[0], FINGER[1] + 1, *sorted((0, s * PAD_T)), G_Y0 - 5, 10)
+    c -= box(FINGER[0], FINGER[1] + 1, *sorted((0, s * PAD_T)), G_Y0 - 5, 10)
+    l, w, t = TOUCH["board"]
+    l, w = l / 2 + TOUCH["fit"], w / 2 + TOUCH["fit"]                        # pocket of the sensor board and the way of its wires up
+    return c - box(PAD_C - l, PAD_C + l, *sorted((s * (PAD_T - 1), s * (BOARD_Y + t))), -w, w) - box(PAD_C - 2.5, PAD_C + 2.5, *sorted((s * (PAD_T - 1), s * 6.0)), w - 1, 10)
 
 
 def pad(s):
-    return box(FINGER[0], FINGER[1], *sorted((0.02 * s, s * PAD_T)), G_Y0 - 0.3 - JAW_T, 9)
+    """Rim, glued to the finger, and an island on a membrane with the magnet under it. Loads and field: touch.py."""
+    y = lambda a, b: sorted((s * a, s * b))  # noqa: E731
+    rim, skin = TOUCH["proud"], TOUCH["proud"] + TOUCH["moat"]
+    c = box(FINGER[0], FINGER[1], *y(rim, PAD_T), G_Y0 - 0.3 - JAW_T, 9)
+    c -= [cy(TOUCH["cavity"], *y(rim, skin), PAD_C), cy(TOUCH["cavity"], *y(skin + TOUCH["skin"], PAD_T), PAD_C)]
+    c += cy(TOUCH["island"], *y(0.02, PAD_T), PAD_C)
+    return c - cy(TOUCH["magnet"][0] + 0.05, *y(PAD_T - TOUCH["magnet"][1], PAD_T), PAD_C)
+
+
+def touch_board(s):
+    """Board with the TMAG5273, its chip to the pad."""
+    l, w, t = TOUCH["board"]
+    return box(PAD_C - l / 2, PAD_C + l / 2, *sorted((s * BOARD_Y, s * (BOARD_Y + t))), -w / 2, w / 2) + box(
+        PAD_C - 1.45, PAD_C + 1.45, *sorted((s * (BOARD_Y - CHIP[0]), s * BOARD_Y)), -1.4, 1.4)
+
+
+def magnet(s):
+    return cy(TOUCH["magnet"][0], *sorted((s * (PAD_T - TOUCH["magnet"][1]), s * PAD_T)), PAD_C)
 
 
 # ------------------------------------------------------------------ links: printed and bought parts in the frame of the link
@@ -346,7 +368,8 @@ def links():
         "forearm": {"forearm": forearm(), "pin": pin(CHEEK), "servo4": AT_4 * std, "6804": Pos(X_BRG4[0], 0, 0) * X_UP * bearing(B6804)},
         "carrier": {"carrier": carrier(), "servo5": Pos(L3, 0, 0) * AT_Y * std, "608": Pos(L3, 0, 0) * idler},
         "tool": {"tool": tool(), "pin": pin(T_CHEEK), "servo6": AT_6 * mic, "6804": Pos(X_BRG6[0], 0, 0) * X_UP * bearing(B6804)},
-        "grip": {"palm": palm(), "servo7": AT_G * mic, "horn6": AT_6 * cross_horn(CROSS["l"]), "horn7": AT_G * Rot(0, 0, 90) * cross_horn(14), "pinion": pinion(), "jaw_l": jaw(1), "jaw_r": jaw(-1), "pad_l": pad(1), "pad_r": pad(-1)},
+        "grip": {"palm": palm(), "servo7": AT_G * mic, "horn6": AT_6 * cross_horn(CROSS["l"]), "horn7": AT_G * Rot(0, 0, 90) * cross_horn(14), "pinion": pinion(), "jaw_l": jaw(1), "jaw_r": jaw(-1), "pad_l": pad(1), "pad_r": pad(-1),
+                 "touch_l": touch_board(1), "touch_r": touch_board(-1), "magnet_l": magnet(1), "magnet_r": magnet(-1)},
     }
     return out
 
@@ -356,7 +379,7 @@ def grip_at(parts, gap):
     turn = degrees((gap / 2 - p.GRIP_MAX * 1000 / 4) / (G_M * G_Z / 2))
     out = dict(parts)
     for n, s in (("l", 1), ("r", -1)):
-        for k in ("jaw", "pad"):
+        for k in ("jaw", "pad", "touch", "magnet"):
             out[f"{k}_{n}"] = Pos(0, s * gap / 2, 0) * parts[f"{k}_{n}"]
     about = Pos(G_X, 0, 0) * Rot(0, 0, turn) * Pos(-G_X, 0, 0)
     return {**out, "pinion": about * parts["pinion"], "horn7": about * parts["horn7"]}
@@ -378,8 +401,8 @@ def frames(q):
 # ------------------------------------------------------------------ checks
 MASS = {"servo1": p.SERVOS["MG996R"].mass, "servo2": p.SERVOS["DS3235"].mass, "servo3": p.SERVOS["DS3235"].mass, "servo4": p.SERVOS["MG996R"].mass,
         "servo5": p.SERVOS["MG996R"].mass, "servo6": p.SERVOS["MG90S"].mass, "servo7": p.SERVOS["MG90S"].mass,
-        "608": 0.012, "6804": 0.018, "6809": 0.040, "horn6": 0.001, "horn7": 0.001}
-SCREWS = {"turret": 0.010, "upper": 0.013, "forearm": 0.012, "carrier": 0.013, "tool": 0.008, "grip": 0.004}      # screws, inserts, horns, cable
+        "608": 0.012, "6804": 0.018, "6809": 0.040, "horn6": 0.001, "horn7": 0.001, "touch_l": 0.0004, "touch_r": 0.0004, "magnet_l": 0.00003, "magnet_r": 0.00003}
+SCREWS = {"turret": 0.010, "upper": 0.013, "forearm": 0.012, "carrier": 0.013, "tool": 0.008, "grip": 0.005}      # screws, inserts, horns, cable
 
 
 def volume(s):

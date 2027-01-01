@@ -15,7 +15,7 @@ from sc import Script  # noqa: E402
 
 B = kernel.load()
 p = B.p
-COLOR = {"link": "#e06c22", "base": "#59636e", "servo": "#33373c", "steel": "#d3d7db", "pad": "#26282b"}
+COLOR = {"link": "#e06c22", "base": "#59636e", "servo": "#33373c", "steel": "#d3d7db", "pad": "#26282b", "board": "#1f6b3a"}
 RHO = {"PETG": 1.27, "TPU": 1.21}
 # link: name, number; its parts: key in mech/build.py -> name, number, description
 LINKS = {"base": ("Основание в сборе", "RA-01"), "turret": ("Турель в сборе", "RA-02"), "upper": ("Плечо в сборе", "RA-03"),
@@ -46,6 +46,11 @@ def names():
             elif k == "pin":
                 number = "RA-03.02" if link != "tool" else "RA-06.02"
                 out[link, k] = (f"Ось опоры, {of}", number, "Ось опоры Ø8", False, "link", "PETG")
+            elif k.startswith("touch"):
+                side = "левый" if k.endswith("l") else "правый"
+                out[link, k] = (f"Датчик пальца {side}", f"roboarm-touch-{'A1' if k.endswith('l') else 'B1'}", "Плата roboarm-touch", True, "board", "touch")
+            elif k.startswith("magnet"):
+                out[link, k] = (f"Магнит {'левый' if k.endswith('l') else 'правый'}", "NdFeB-D2x1", "Магнит NdFeB N35 Ø2×1, осевой", True, "steel", "magnet")
             elif k.startswith("horn"):
                 out[link, k] = (f"Качалка MG90S, {'сустав 6' if k == 'horn6' else 'схват'}", "MG90S-horn", "Качалка из комплекта MG90S", True, "pad", "MG90S-horn")
             else:

@@ -24,6 +24,20 @@ constexpr float GRIP_RATE_TOUCH = 300;  // мкс/с, когда касание 
 constexpr float GRIP_BACK = 12;         // мкс назад после касания: пока ток измерен, импульс успел уйти дальше
 constexpr int TOUCH_TICKS = 2;          // циклов подряд
 constexpr int MAX_WRITE_ERRORS = 3;
+constexpr const char* FINGER[FINGERS] = {"left", "right"};
+constexpr int ZERO_TICKS = 10;          // отсчётов в нуле пальцев
+constexpr int FINGER_MISSES = 5;        // циклов без ответа, пока верим последнему отсчёту
+constexpr float PRESSED = 0.3f;         // Н: палец уже чего-то касается, ноль снимать нельзя
+constexpr float GUARD_FORCE = 0.5f;     // Н сверх того, что было в начале движения: рука на что-то наехала
+constexpr float GRIP_FORCE_MIN = 0.3f;  // Н на палец
+constexpr float FORCE_RATE = 100;       // мкс/с на ньютон ошибки: контур около 1,3 Гц, медленнее серво
+constexpr float FORCE_BAND = 0.3f;      // Н: меньшую ошибку не поправляем, серво зря не дёргается
+constexpr float FORCE_NEAR = 0.05f;     // Н: начали поправлять — доводим до этой
+constexpr int STEADY_TICKS = 5;
+constexpr int HOT_TICKS = 25;           // пока губки сжимаются, ток выше, чем потом
+constexpr float SLIP_MARGIN = 1.5f;     // запас по трению
+constexpr float SHEAR_MIN = 0.25f;      // Н: меньше — шум и поле Земли
+constexpr float EMPTY_WIDTH = 0.0008f;  // м: накладки упёрлись друг в друга
 
 const char* stateName(State s) {
   switch (s) {
@@ -109,6 +123,11 @@ void Arm::begin() {
       poseKnown_ = true;
     }
   }
+  TouchCalib fingers;
+  if (hw_.loadTouch(fingers)) {
+    if (touchCalibOk(fingers)) touch_.calib = fingers;
+    else say("ERR stored finger calibration rejected, using defaults");
+  }
   connectDriver();
 }
 
@@ -158,6 +177,7 @@ void Arm::enable(const Args& args) {
   enabled_ = 0;
   enableTimer_ = measured_ ? ENABLE_PAUSE - RAIL_DELAY : ENABLE_PAUSE;
   memset(overload_, 0, sizeof(overload_));
+  gripMode_ = GripMode::WIDTH;
   hw_.setRail(true);
   state_ = State::ENABLING;
   say("OK enabling");
@@ -178,7 +198,7 @@ void Arm::disable() {
 
 void Arm::stop() {
   if (!outputsOn()) return say(state_ == State::DISABLED ? "OK outputs are already off" : "OK nothing is moving, see STATUS");
-  gripTarget_ = gripPulse_;
+  if (gripMode_ != GripMode::HOLD) freezeGrip();
   speed_ = SLOW;
   state_ = State::STOPPED;
   storePose();
@@ -217,6 +237,7 @@ void Arm::start(PlanResult plan, const Move& move) {
   switch (plan.error) {
     case PlanError::NONE:
       move_ = move;
+      for (int i = 0; i < FINGERS; i++) guardBase_[i] = touch_[i].normal;
       state_ = State::MOVING;
       return say("OK moving %.1f s", move.duration);
     case PlanError::JOINT_LIMIT:
@@ -256,12 +277,31 @@ void Arm::moveTool(const Args& args, bool line) {
 }
 
 void Arm::grip(const Args& args) {
-  float width;
-  if (!args.numbers(1, &width, 1) || width < 0 || width > GRIP_WIDTH_MM) return say("ERR usage: GRIP 0..%.0f (mm)", GRIP_WIDTH_MM);
+  float width, force = robot::GRIP_FORCE;
+  const bool withForce = args.count == 3;
+  if (args.count < 2 || args.count > 3 || !args.number(1, width) || width < 0 || width > GRIP_WIDTH_MM ||
+      (withForce && (!args.number(2, force) || force < GRIP_FORCE_MIN || force > robot::GRIP_FORCE_MAX)))
+    return say("ERR usage: GRIP 0..%.0f (mm) [%.1f..%.1f (N)]", GRIP_WIDTH_MM, GRIP_FORCE_MIN, robot::GRIP_FORCE_MAX);
   if (state_ != State::MOVING && !readyToMove()) return;
   if (!cal_.confirmed) return say("ERR calibration is not saved, see CAL");
+  if (withForce && !fingers_) return say("ERR fingers do not answer: GRIP takes only the width");
   gripTarget_ = cal_.gripClosed + (cal_.gripOpen - cal_.gripClosed) * width / GRIP_WIDTH_MM;
-  say("OK grip %.1f mm", width);
+  zeroing_ = false;
+  if (!fingers_ || width / 1000 >= gripWidth()) {
+    gripMode_ = GripMode::WIDTH;
+    return say("OK grip %.1f mm", width);
+  }
+  wantForce_ = force;
+  for (bool& s : seen_) s = false;
+  if (touch_.zeroed() && fmaxf(touch_[0].normal, touch_[1].normal) > PRESSED) {
+    gripMode_ = GripMode::CLOSE;
+  } else {  // пальцы пустые: новый ноль заодно убирает дрейф датчиков
+    gripMode_ = GripMode::ZERO;
+    zeroing_ = true;
+    saveZero_ = false;
+    touch_.dropZero();
+  }
+  say("OK grip %.1f mm, %.1f N", width, force);
 }
 
 // ---------------------------------------------------------------- калибровка
@@ -275,8 +315,12 @@ void Arm::pulse(const Args& args) {
   if (!readyToMove()) return;
   const float now = i < 6 ? angleToPulse(cal_.joints[i], q_[i]) : gripPulse_;
   if (fabsf(us - now) > PULSE_STEP) return say("ERR step is limited to %.0f us, now %.0f", PULSE_STEP, now);
-  if (i < 6) q_[i] = pulseToAngle(cal_.joints[i], us);
-  else gripPulse_ = gripTarget_ = us;
+  if (i < 6) {
+    q_[i] = pulseToAngle(cal_.joints[i], us);
+  } else {
+    gripPulse_ = us;
+    freezeGrip();
+  }
   dirty_ = true;
   storePose();
   say("OK pulse %d = %.0f us", i + 1, us);
@@ -355,6 +399,14 @@ void Arm::printStatus() {
     const float* a = power_.amps;
     say("POWER %.2f V, A: %.2f %.2f %.2f %.2f %.2f %.2f grip %.2f", power_.volts, a[0], a[1], a[2], a[3], a[4], a[5], a[6]);
   }
+  if (fingers_) printTouch();
+}
+
+void Arm::printTouch() {
+  if (!fingers_) return say("ERR fingers do not answer");
+  if (!touch_.zeroed()) return say("TOUCH no zero yet: open the grip and send TOUCH ZERO");
+  say("TOUCH left %.2f N side %.2f, right %.2f N side %.2f, %.1f mm%s", touch_[0].normal, touch_[0].shear, touch_[1].normal, touch_[1].shear,
+      gripWidth() * 1000, gripMode_ == GripMode::HOLD ? ", holding" : "");
 }
 
 void Arm::printGravity(const Args& args) {
@@ -364,6 +416,184 @@ void Arm::printGravity(const Args& args) {
   float g[6];
   gravityTorques(q_, grams / 1000, g);
   for (int i = 1; i < 5; i++) say("G%d %+.3f Nm %.0f%%", i + 1, g[i], fabsf(g[i]) / robot::JOINTS[i].stallTorque * 100);
+}
+
+// ---------------------------------------------------------------- пальцы
+
+float Arm::gripWidth() const { return (gripPulse_ - cal_.gripClosed) / (cal_.gripOpen - cal_.gripClosed) * robot::GRIP_WIDTH; }
+
+void Arm::freezeGrip() {
+  gripTarget_ = gripPulse_;
+  gripMode_ = GripMode::WIDTH;
+  zeroing_ = false;
+}
+
+void Arm::touchCommand(const Args& args) {
+  if (args.count == 1) return printTouch();
+  int i;
+  float v;
+  if (args.is(1, "GUARD") && args.count == 3 && args.number(2, v) && (v == 0 || v == 1)) {
+    guard_ = v == 1;
+    return say("OK guard %s", guard_ ? "on" : "off");
+  }
+  if (!fingers_) return say("ERR fingers do not answer");
+  if (args.is(1, "ZERO") && args.count == 2) {
+    if (gripMode_ != GripMode::WIDTH) return say("ERR the grip is busy: open it first");
+    zeroing_ = saveZero_ = true;
+    touch_.dropZero();
+    return say("OK do not touch the fingers");
+  }
+  // Груз известной массы лежит на накладке. Одного числа хватает: форма кривой от пластика не зависит.
+  if (args.is(1, "CAL") && args.count == 4 && args.index(2, FINGERS, i) && args.number(3, v) && v >= 20 && v <= 400) {
+    if (!touch_.zeroed()) return say("ERR TOUCH ZERO first");
+    TouchCalib next = touch_.calib;
+    next.gain[i] *= v / 1000 * 9.81f / touch_[i].normal;
+    if (touch_[i].normal <= 0 || !touchCalibOk(next)) return say("ERR %s finger reads %.2f N: wrong finger or no weight", FINGER[i], touch_[i].normal);
+    if (!hw_.saveTouch(next)) return say("ERR flash write failed");
+    touch_.calib = next;
+    return say("OK %s finger gain %.3f", FINGER[i], next.gain[i]);
+  }
+  say("ERR usage: TOUCH [ZERO | CAL 1/2 20..400 (g) | GUARD 0/1]");
+}
+
+void Arm::finishZero() {
+  zeroing_ = false;
+  int i;
+  const ZeroResult result = touch_.finishZero(i, !saveZero_);
+  if (result == ZeroResult::OK) {
+    if (gripMode_ == GripMode::ZERO) gripMode_ = GripMode::CLOSE;
+    if (!saveZero_) return;
+    for (int k = 0; k < FINGERS; k++) touch_.calib.rest[k] = touch_.rest(k);
+    if (!hw_.saveTouch(touch_.calib)) return say("ERR flash write failed");
+    return say("DONE touch zero, magnets %.1f and %.1f mT", touch_.rest(0), touch_.rest(1));
+  }
+  if (gripMode_ == GripMode::ZERO) freezeGrip();
+  say("ERR %s finger: %s, zero not taken", FINGER[i],
+      result == ZeroResult::NO_MAGNET ? "no magnet or its wrong side" : result == ZeroResult::SHAKING ? "something moves it" : "already pressed");
+}
+
+void Arm::watchFingers() {
+  FingerField field[FINGERS];
+  if (!hw_.readTouch(field)) {
+    if (fingers_ && ++fingerMisses_ >= FINGER_MISSES) {
+      fingers_ = false;
+      if (gripMode_ != GripMode::WIDTH) freezeGrip();  // предмет остаётся зажат последним импульсом
+      say("ERR fingers do not answer: grip by current only");
+    }
+    return;
+  }
+  fingerMisses_ = 0;
+  if (!fingers_) say("TOUCH fingers answer");
+  fingers_ = true;
+  if (zeroing_) {
+    touch_.addZero(field, gripWidth());
+    if (touch_.samples() >= ZERO_TICKS) finishZero();
+  }
+  touch_.update(field, gripWidth());
+  if (!guard_ || state_ != State::MOVING || gripMode_ != GripMode::WIDTH || gripPulse_ != gripTarget_) return;
+  for (int i = 0; i < FINGERS; i++) {
+    if (touch_[i].normal < guardBase_[i] + GUARD_FORCE) continue;
+    say("TOUCH %s finger hit something: %.1f N", FINGER[i], touch_[i].normal);
+    return stop();
+  }
+}
+
+// Губки сходятся, пока предмета не коснутся обе накладки. Они связаны шестернёй, поэтому
+// предмет не по центру сначала трогает одну и сдвигается ею к другой.
+void Arm::closeGrip(float dt) {
+  for (int i = 0; i < FINGERS; i++) {
+    if (seen_[i] || touch_[i].normal < robot::TOUCH_ON) continue;
+    seen_[i] = true;
+    say("TOUCH %s at %.1f mm", FINGER[i], gripWidth() * 1000);
+  }
+  const float least = fminf(touch_[0].normal, touch_[1].normal), most = fmaxf(touch_[0].normal, touch_[1].normal);
+  if (least > robot::TOUCH_ON) {
+    if (gripWidth() < EMPTY_WIDTH) {
+      freezeGrip();
+      return say("DONE grip closed: nothing between the fingers");
+    }
+    gripMode_ = GripMode::HOLD;
+    gripTarget_ = gripPulse_;
+    firstWidth_ = gripWidth();
+    firstTravel_ = touch_.travel(0) + touch_.travel(1);
+    held_ = slipSaid_ = false;
+    adjusting_ = true;
+    steady_ = lost_ = hot_ = 0;
+    forceCap_ = robot::GRIP_FORCE_MAX;
+    return;
+  }
+  if (most > robot::GRIP_FORCE_MAX || most > fmaxf(1.5f * wantForce_, 1)) {
+    freezeGrip();
+    return say("ERR only the %s finger touches: the object is off centre and does not move", FINGER[touch_[0].normal > touch_[1].normal ? 0 : 1]);
+  }
+  const bool any = most > robot::TOUCH_ON;
+  if (gripPulse_ == gripTarget_) {
+    gripMode_ = GripMode::WIDTH;
+    return say("DONE grip %.1f mm: %s", gripWidth() * 1000, any ? "only one finger touches" : "nothing between the fingers");
+  }
+  const float step = GRIP_RATE_TOUCH * (any ? 0.3f : 1) * dt;
+  gripPulse_ += clamp(gripTarget_ - gripPulse_, -step, step);
+  dirty_ = true;
+}
+
+void Arm::holdGrip(float dt) {
+  const float force = touch_.mean(), side = fmaxf(touch_[0].shear, touch_[1].shear);
+  lost_ = fmaxf(touch_[0].normal, touch_[1].normal) < robot::TOUCH_ON ? lost_ + 1 : 0;
+  if (lost_ >= STEADY_TICKS) {
+    freezeGrip();
+    say("ERR the grip lost the object");
+    if (state_ == State::MOVING) stop();
+    return;
+  }
+  // Серво слабее расчётного или губки трутся: сила есть, но ток такой, что долго держать нельзя.
+  hot_ = measured_ && power_.amps[6] > robot::GRIPPER_TOUCH_CURRENT ? hot_ + 1 : 0;
+  if (hot_ >= HOT_TICKS) {
+    hot_ = 0;
+    if (forceCap_ == robot::GRIP_FORCE_MAX) say("TOUCH the gripper servo is overloaded: lowering the grip from %.1f N", force);
+    const float less = fminf(sqrtf(robot::GRIPPER_TOUCH_CURRENT / power_.amps[6]), 0.95f);  // ток растёт как квадрат силы
+    forceCap_ = fmaxf(less * fminf(forceCap_, force), GRIP_FORCE_MIN);
+    wantForce_ = fminf(wantForce_, forceCap_);
+    adjusting_ = true;
+  }
+  // Сдвиг растёт с весом и ускорением: прижим держим в SLIP_MARGIN раз больше того, при котором предмет поедет.
+  const float need = fminf(side * SLIP_MARGIN / robot::MU_PAD, forceCap_);
+  if (side > SHEAR_MIN && need > wantForce_ + FORCE_BAND / 2) {
+    wantForce_ = need;
+    say("TOUCH side load %.1f N: grip raised to %.1f N", side, wantForce_);
+  }
+  if (!slipSaid_ && side > robot::MU_PAD * force && force > forceCap_ - FORCE_BAND) {
+    slipSaid_ = true;
+    say("ERR the object slips: side load %.1f N", side);
+  }
+  const float error = wantForce_ - force;
+  adjusting_ = fabsf(error) > (adjusting_ ? FORCE_NEAR : FORCE_BAND);
+  if (adjusting_) {
+    const float closing = cal_.gripClosed < cal_.gripOpen ? -1 : 1;
+    const float step = clamp(FORCE_RATE * error, -GRIP_RATE_TOUCH, GRIP_RATE_TOUCH) * dt;
+    gripPulse_ = clamp(gripPulse_ + closing * step, fminf(cal_.gripClosed, cal_.gripOpen), fmaxf(cal_.gripClosed, cal_.gripOpen));
+    gripTarget_ = gripPulse_;
+    dirty_ = true;
+  }
+  steady_ = adjusting_ ? 0 : steady_ + 1;
+  if (!held_ && steady_ >= STEADY_TICKS) {
+    held_ = true;
+    // Губки сошлись больше, чем вдавились накладки: остальное отдал предмет.
+    const float gave = firstWidth_ - gripWidth() - (touch_.travel(0) + touch_.travel(1) - firstTravel_);
+    say("DONE grip holds at %.1f mm with %.1f N, the object gave %.1f mm", gripWidth() * 1000, force, fmaxf(gave, 0) * 1000);
+  }
+}
+
+void Arm::moveGrip(float dt) {
+  switch (gripMode_) {
+    case GripMode::ZERO: return;
+    case GripMode::CLOSE: return closeGrip(dt);
+    case GripMode::HOLD: return holdGrip(dt);
+    case GripMode::WIDTH: break;
+  }
+  if (gripPulse_ == gripTarget_) return;
+  const float step = (measured_ ? GRIP_RATE_TOUCH : GRIP_RATE) * dt;
+  gripPulse_ += clamp(gripTarget_ - gripPulse_, -step, step);
+  dirty_ = true;
 }
 
 // ---------------------------------------------------------------- разбор команд
@@ -382,6 +612,7 @@ void Arm::handle(const char* line) {
   if (args.is(0, "FK")) return printTool();
   if (args.is(0, "GRAVITY")) return printGravity(args);
   if (args.is(0, "GRIP")) return grip(args);
+  if (args.is(0, "TOUCH")) return touchCommand(args);
   if (args.is(0, "PULSE")) return pulse(args);
   if (args.is(0, "CAL")) return calibrate(args);
   if (args.is(0, "IK")) return moveTool(args, false);
@@ -451,13 +682,14 @@ void Arm::watchPower(float dt) {
   if (power_.stopPressed) return release("emergency stop");
   if (enabled_ > 0 && power_.volts < RAIL_LOW) return release("servo supply is low");
   // Губки сжали предмет раньше заданной ширины: дальше не давим, иначе серво встанет под полный ток.
-  const float closing = (gripTarget_ - gripPulse_) * (cal_.gripClosed - cal_.gripOpen);
-  touch_ = closing > 0 && power_.amps[6] > robot::GRIPPER_TOUCH_CURRENT ? touch_ + 1 : 0;
-  if (touch_ == TOUCH_TICKS) {
+  // Когда силу держат по пальцам, вместо остановки снижаем силу: см. holdGrip.
+  const float closing = gripMode_ == GripMode::HOLD ? 0 : (gripTarget_ - gripPulse_) * (cal_.gripClosed - cal_.gripOpen);
+  overTouch_ = closing > 0 && power_.amps[6] > robot::GRIPPER_TOUCH_CURRENT ? overTouch_ + 1 : 0;
+  if (overTouch_ == TOUCH_TICKS) {
     gripPulse_ -= copysignf(GRIP_BACK, gripTarget_ - gripPulse_);
-    gripTarget_ = gripPulse_;
+    freezeGrip();
     dirty_ = true;
-    say("DONE grip holds at %.1f mm", (gripPulse_ - cal_.gripClosed) / (cal_.gripOpen - cal_.gripClosed) * GRIP_WIDTH_MM);
+    say("DONE grip holds at %.1f mm%s", gripWidth() * 1000, fingers_ ? " by current: the object is not on both pads" : "");
   }
   for (int i = 0; i < CHANNELS; i++) {
     const float limit = i < 6 ? robot::JOINTS[i].currentLimit : robot::GRIPPER_CURRENT_LIMIT;
@@ -473,6 +705,7 @@ void Arm::watchPower(float dt) {
 
 void Arm::tick(float dt) {
   watchPower(dt);
+  watchFingers();
   if (state_ == State::ENABLING) {
     enableTimer_ += dt;
     if (enableTimer_ >= ENABLE_PAUSE) {
@@ -499,11 +732,7 @@ void Arm::tick(float dt) {
       stop();
     }
   }
-  if ((state_ == State::IDLE || state_ == State::MOVING) && gripPulse_ != gripTarget_) {
-    const float step = (measured_ ? GRIP_RATE_TOUCH : GRIP_RATE) * dt;
-    gripPulse_ += clamp(gripTarget_ - gripPulse_, -step, step);
-    dirty_ = true;
-  }
+  if (state_ == State::IDLE || state_ == State::MOVING) moveGrip(dt);
   updateOutputs();
 }
 

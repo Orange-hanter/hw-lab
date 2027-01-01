@@ -36,6 +36,18 @@ inline constexpr float GRIPPER_TOUCH_CURRENT = 0.1735f;
 inline constexpr float OVERLOAD_STOP = 1.0f;
 inline constexpr float OVERLOAD_OFF = 3.0f;
 
+// Сенсорные пальцы: x = TRAVEL·(1 − ∛(B0/B)), сила = STIFF·(x + CUBIC·x³), сдвиг = SHEAR·(Bx/B − в покое); mech/touch.py.
+inline constexpr float TOUCH_TRAVEL = 0.0034f;
+inline constexpr float TOUCH_STIFF = 2600.0f;
+inline constexpr float TOUCH_CUBIC = 3830000.0f;
+inline constexpr float TOUCH_SHEAR = 29.5f;
+inline constexpr float TOUCH_CROSS = 3.42e-08f;
+inline constexpr float TOUCH_CROSS_D = 0.0078f;
+inline constexpr float TOUCH_ON = 0.15f;
+inline constexpr float MU_PAD = 0.6f;
+inline constexpr float GRIP_FORCE = 1.5f;
+inline constexpr float GRIP_FORCE_MAX = 3.0f;
+
 // Запретные зоны: цилиндр базы, стол.
 inline constexpr float BASE_RADIUS = 0.085f;
 inline constexpr float BASE_HEIGHT = 0.11f;

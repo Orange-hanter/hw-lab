@@ -9,6 +9,8 @@ struct Bench : Hardware {
   float us[CHANNELS] = {};
   bool on[CHANNELS] = {}, rail = false;
   Power power{{}, 6.0f, false};
+  FingerField field[FINGERS] = {};
+  bool fingers = false;
   std::string log;
 
   DriverStatus driverStatus() override { return DriverStatus::OUTPUTS_OFF; }
@@ -25,6 +27,8 @@ struct Bench : Hardware {
   void print(const char* line) override { log += line; log += "\n"; }
   void setRail(bool v) override { rail = v; }
   bool readPower(Power& p) override { p = power; return true; }
+  bool readTouch(FingerField (&f)[FINGERS]) override { memcpy(f, field, sizeof(f)); return fingers; }
+  bool saveTouch(const TouchCalib&) override { return true; }
 };
 struct Rig { Bench hw; Arm arm{hw}; };
 }  // namespace
@@ -32,10 +36,12 @@ struct Rig { Bench hw; Arm arm{hw}; };
 extern "C" {
 void* rig_new() { Rig* r = new Rig; r->arm.begin(); return r; }
 void rig_send(void* r, const char* line) { static_cast<Rig*>(r)->arm.handle(line); }
-int rig_tick(void* p, float dt, const float* amps, float volts, float* us, float* q) {  // returns the state
+int rig_tick(void* p, float dt, const float* amps, float volts, const float* field, float* us, float* q) {  // field: 2 x 3 mT or null; returns the state
   Rig* r = static_cast<Rig*>(p);
   memcpy(r->hw.power.amps, amps, sizeof(r->hw.power.amps));
   r->hw.power.volts = volts;
+  r->hw.fingers = field;
+  if (field) memcpy(r->hw.field, field, sizeof(r->hw.field));
   r->arm.tick(dt);
   for (int i = 0; i < CHANNELS; i++) us[i] = r->hw.rail && r->hw.on[i] ? r->hw.us[i] : 0;
   memcpy(q, r->arm.q(), 6 * sizeof(float));

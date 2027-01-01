@@ -94,6 +94,20 @@ def current(servo: Servo, tau: float) -> float:
     return servo.i_idle + (servo.i_stall - servo.i_idle) * min(1.0, abs(tau) / servo.stall) ** 2
 
 
+# ---------------------------------------------------------------- tactile pads: field of the magnet -> force. Computed by mech/touch.py, first guess until every
+# finger is calibrated. x = TRAVEL * (1 - cbrt(B0 / B)), N = STIFF * (x + CUBIC * x^3), T = SHEAR * (Bx / B - at rest)
+TOUCH_TRAVEL = 0.0034        # m
+TOUCH_STIFF = 2600.0         # N/m
+TOUCH_CUBIC = 3.83e6         # 1/m^2, from the shape of the membrane only
+TOUCH_SHEAR = 29.5           # N
+TOUCH_MAX = 5.2              # N, the island is flush with the rim: more force does not show
+TOUCH_CROSS = 3.42e-8         # m^3: the other magnet takes B0 * CROSS / (CROSS_D + gap)^3 off the field
+TOUCH_CROSS_D = 0.0078       # m
+MU_PAD = 0.6                 # TPU on plastic or wood, assumption
+TOUCH_ON = 0.15              # N, a finger touches something
+GRIP_FORCE = 1.5             # N per finger of GRIP without a number: holds 90 g with a margin of 2
+GRIP_FORCE_MAX = 3.0         # N, below TOUCH_MAX and below the 3.8 N where the current stops the grip
+
 # ---------------------------------------------------------------- control
 CTRL_HZ = 50                 # one step per servo pulse
 SPEED_MAX, ACCEL_MAX = 1.5, 4.0        # rad/s, rad/s^2 of a joint at SPEED 1

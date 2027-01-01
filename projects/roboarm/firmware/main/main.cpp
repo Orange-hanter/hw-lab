@@ -10,6 +10,7 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
+#include "finger_touch.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -30,6 +31,7 @@ class EspHardware : public Hardware {
  public:
   Pca9685 pca;
   PowerMonitor monitor;
+  FingerTouch fingers;
   bool board = false;
 
   // Плата найдена по трём INA3221. Без них выводы не трогаем: в сборке из модулей они могут быть заняты.
@@ -50,6 +52,15 @@ class EspHardware : public Hardware {
     p.stopPressed = !gpio_get_level(STOP);  // контакт разомкнут или провод оборван
     return true;
   }
+
+  bool readTouch(FingerField (&f)[FINGERS]) override {
+    float field[FingerTouch::CHIPS][3];
+    if (!fingers.read(field)) return false;
+    for (int i = 0; i < FINGERS; i++) f[i] = {field[i][0], field[i][1], field[i][2]};
+    return true;
+  }
+  bool loadTouch(TouchCalib& c) override { return settings::load(c); }
+  bool saveTouch(const TouchCalib& c) override { return settings::save(c); }
 
   DriverStatus driverStatus() override {
     bool active;
@@ -100,6 +111,7 @@ void controlTask(void*) {
                      CONFIG_ROBOARM_PCA9685_OSC_HZ);
   hardware.beginBoard();
   hardware.print(hardware.board ? "BOARD roboarm-ctrl" : "BOARD none: no current limits, no emergency stop input");
+  hardware.fingers.begin(CONFIG_ROBOARM_TOUCH_SDA, CONFIG_ROBOARM_TOUCH_SCL);
   arm.begin();
 
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));

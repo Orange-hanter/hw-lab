@@ -103,6 +103,15 @@ f = moment(0) / (4 * HORN["pcd"] / 2 * sin(radians(45)))
 head = pi / 4 * (5.5 ** 2 - 3.4 ** 2)
 check("турель: пол под головками винтов качалки θ1", f / head, f / head * STALL[1] / moment(0), YIELD)
 
+# finger at the pocket of the touch board: bent by a force in the middle of the pad, the servo stalls on an object; printed lying, so the filament counts
+f = p.SERVOS[p.GRIPPER.servo].stall * 1000 / (G_M * G_Z / 2)
+bits = ((9.6, 5.2, 2.6), (14.4, 1.3, 0.65))                                                 # two sides and the back of the pocket: width, height, centre
+area = sum(b * h for b, h, _ in bits)
+mid = sum(b * h * z for b, h, z in bits) / area
+i = sum(b * h ** 3 / 12 + b * h * (z - mid) ** 2 for b, h, z in bits)
+w = i / max(mid, 5.2 - mid)
+check("губка: сечение у кармана датчика", p.GRIP_FORCE_MAX * 5.2 / w, f * 5.2 / w, YIELD)
+
 if __name__ == "__main__":
     print("| деталь | 200 г, МПа | допустимо | упор серво, МПа | допустимо | запас |\n|---|---|---|---|---|---|")
     for name, hold, a, stall, b, margin in rows:

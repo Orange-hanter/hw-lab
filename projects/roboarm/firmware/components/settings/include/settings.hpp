@@ -8,4 +8,6 @@ bool load(Calibration& calibration);
 bool save(const Calibration& calibration);
 bool load(SavedPose& pose);
 bool save(const SavedPose& pose);
+bool load(TouchCalib& touch);
+bool save(const TouchCalib& touch);
 }  // namespace settings

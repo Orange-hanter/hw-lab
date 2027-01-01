@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "scipy"]
 # ///
-"""Cable loops of the six joints over their whole travel.
+"""Cable loops of the six joints and of the two tactile fingers over their whole travel.
 
     uv run mech/harness.py            table per joint and angle, exit 1 if a loop is pulled tight, bent too sharply or cuts into a part
     uv run mech/harness.py --fit      shortest and longest loop that pass, 5 mm steps
@@ -89,22 +89,23 @@ def corners(shape):
 class Field:
     """Signed distance to the parts of a link, mm, outside positive, in a cube around one saddle."""
 
-    def __init__(self, parts, centre):
-        self.lo = np.round(centre) - REACH
-        n = (round(2 * REACH / STEP) + 1,) * 3
+    def __init__(self, parts, centre, step=STEP, reach=REACH):
+        self.step = step
+        self.lo = np.round(centre) - reach
+        n = (round(2 * reach / step) + 1,) * 3
         full = np.zeros(n, bool)
         for s in parts:
-            k = (np.array(list(corners(s))) - self.lo) / STEP
+            k = (np.array(list(corners(s))) - self.lo) / step
             a, b = np.clip(np.floor(k.min(0)), 0, n).astype(int), np.clip(np.ceil(k.max(0)) + 1, 0, n).astype(int)
             if (b <= a).any():
                 continue
-            cells = np.stack(np.meshgrid(*(self.lo[i] + STEP * np.arange(a[i], b[i]) for i in range(3)), indexing="ij"), -1)
+            cells = np.stack(np.meshgrid(*(self.lo[i] + step * np.arange(a[i], b[i]) for i in range(3)), indexing="ij"), -1)
             full[a[0]:b[0], a[1]:b[1], a[2]:b[2]] |= solid(s, cells.reshape(-1, 3)).reshape(cells.shape[:3])
-        self.d = (distance_transform_edt(~full) - distance_transform_edt(full) + np.where(full, 0.5, -0.5)) * STEP
-        self.g = np.stack(np.gradient(self.d, STEP), -1)
+        self.d = (distance_transform_edt(~full) - distance_transform_edt(full) + np.where(full, 0.5, -0.5)) * step
+        self.g = np.stack(np.gradient(self.d, step), -1)
 
     def __call__(self, x):
-        u = np.clip((x - self.lo) / STEP, 0, self.d.shape[0] - 1.001)
+        u = np.clip((x - self.lo) / self.step, 0, self.d.shape[0] - 1.001)
         g = self.g[tuple(np.round(u).astype(int).T)]
         return map_coordinates(self.d, u.T, order=1), g
 
@@ -114,6 +115,14 @@ def field(link, n):
     parts = B.links()[link]
     shapes = list(parts.values()) if link != "grip" else [s for gap in (0.0, 12.5, 25.0) for k, s in B.grip_at(parts, gap).items() if k != "pinion"]
     return Field(shapes, np.array(B.CLAMPS[link][n][0]))
+
+
+def finger_fields(s):
+    """Palm with everything that does not slide, and the closed finger s = 1 left, -1 right."""
+    parts, side = B.links()["grip"], "l" if s > 0 else "r"
+    jaw = [parts[f"{k}_{side}"] for k in ("jaw", "pad")]                          # the tail of the rod runs on past the solder pads of the board
+    return Field([v for k, v in parts.items() if k[-2:] not in ("_l", "_r")], np.array(B.CLAMPS["grip"][1 if s > 0 else 2][0]), 0.5, 35.0), Field(
+        jaw, np.array([B.FINGER_IN[0], s * B.FINGER_IN[1], B.FINGER_IN[2]]), 0.5, 35.0)
 
 
 def strangers(job):
@@ -223,45 +232,61 @@ def report(x, r, fields):
 
 
 def travel(job):
-    """One joint over its travel, starting from the middle both ways: every pose starts from the loop of the one before."""
+    """One joint, or the jaw of a finger for n = 6 and 7, over its travel."""
     n, length = job
-    a, b, servos = JOINTS[n]
-    r = B.bundle(servos) / 2
-    fa, fb = field(*a), field(*b)
-    h = length / round(length / SEG)
-    j, rows = p.JOINTS[n], {}
-    lo, hi = degrees(j.lo), degrees(j.hi)
-    mid = (lo + hi) / 2
-    for end in (lo, hi):
-        x = None
-        for q in np.linspace(mid, end, 7):
+    if n < 6:
+        a, b, servos = JOINTS[n]
+        r, j = B.bundle(servos) / 2, p.JOINTS[n]
+
+        def place(q):
             pose = [0.0] * 6
             pose[n] = np.radians(q)
             f = B.frames(pose)
-            inv = np.linalg.inv(np.array(f[a[0]].m))
-            m = inv @ np.array(f[b[0]].m)
-            (s0, t0), (s1, t1) = saddle(*a, r), saddle(*b, r)
+            return np.linalg.inv(np.array(f[a[0]].m)) @ np.array(f[b[0]].m)
+        out = np.array([-1.0, 0, 0.3]) if n == 0 else np.array([0, -1.0, 0])                 # a bow that stands out on the cable side of the arm
+        return n, length, bow(length, degrees(j.lo), degrees(j.hi), place, saddle(*a, r), saddle(*b, r), (field(*a), field(*b)), r, out)
+    s, r = 1 if n == 6 else -1, B.bundle(0) / 2
+    x, y, z = B.FINGER_IN
+    place = lambda q: np.array(B.Pos(0, s * q / 2, 0).m)  # noqa: E731
+    return n, length, bow(length, 0.0, B.p.GRIP_MAX * 1000, place, saddle("grip", 1 if s > 0 else 2, r), (np.array([x, s * y, z]), np.array([0, 0, -1.0])),
+                          finger_fields(s), r, np.array([0, 0, 1.0]))
+
+
+def bow(length, lo, hi, place, start, finish, flds, r, out):
+    """The loop from start to finish, a point and a direction each, over the travel lo..hi, from the middle both ways: every pose starts from the
+    loop of the one before. place: the second link in the frame of the first."""
+    fa, fb = flds
+    h = length / round(length / SEG)
+    mid, rows = (lo + hi) / 2, {}
+    for end in (lo, hi):
+        x = None
+        for q in np.linspace(mid, end, 7):
+            m = np.array(place(q))
+            (s0, t0), (s1, t1) = start, finish
             s1, t1 = m[:3, :3] @ s1 + m[:3, 3], m[:3, :3] @ t1
             ends = (s0 - TAIL * h * t0, s0 - (TAIL - 1) * h * t0, s1 + (TAIL - 1) * h * t1, s1 + TAIL * h * t1)
             fields = ((fa, np.eye(4)), (fb, m))
-            if x is None:                                # a bow that stands out on the cable side of the arm
+            if x is None:
                 s = np.linspace(0, 1, round(length / h) + 1)[:, None]
-                out = np.array([-1.0, 0, 0.3]) if n == 0 else np.array([0, -1.0, 0])
                 x = s0 + (s1 - s0) * s + out * np.sin(np.pi * s) * max(0.0, length ** 2 - ((s1 - s0) ** 2).sum()) ** 0.5 * 0.55
                 k = h * np.arange(TAIL, 0, -1)[:, None]
                 x = np.vstack([s0 - k * t0, x, s1 + k[::-1] * t1])
             try:
                 x = relax(x, ends, (s0, s1), h, r, fields)
             except RuntimeError:
-                return n, length, {}
+                return {}
             l, bend, deep = report(x, r, fields)
             g = (np.linalg.inv(m)[:3, :3] @ x.T).T + np.linalg.inv(m)[:3, 3]
             rows[round(q, 1)] = (l / length, bend, deep, -min(x[:, 1].min(), g[:, 1].min()), x, r)
-    return n, length, dict(sorted(rows.items()))
+    return dict(sorted(rows.items()))
 
 
-def passes(row):
-    return row[0] <= SLACK and row[1] >= B.BEND_MIN and row[2] <= CUTS
+def passes(row, n):
+    return row[0] <= SLACK and row[1] >= (B.BEND_MIN if n < 6 else B.JAW_BEND) and row[2] <= CUTS
+
+
+NAME = [f"θ{i + 1} {j.name}" for i, j in enumerate(p.JOINTS)] + ["left finger, gap in mm", "right finger, gap in mm"]
+LOOP = (*B.LOOPS, B.JAW_LOOP, B.JAW_LOOP)
 
 
 def jobs():
@@ -270,8 +295,8 @@ def jobs():
 
 def main():
     fit = "--fit" in sys.argv
-    only = [int(v) - 1 for v in sys.argv[1:] if v.isdigit()] or list(JOINTS)
-    todo = [(n, B.LOOPS[n] + d) for n in only for d in (0, -B.LOOP_TOL, B.LOOP_TOL)] if not fit else [(n, float(v)) for n in only for v in range(50, 131, 5)]
+    only = [int(v) - 1 for v in sys.argv[1:] if v.isdigit()] or list(range(8))
+    todo = [(n, LOOP[n] + d) for n in only for d in (0, -B.LOOP_TOL, B.LOOP_TOL)] if not fit else [(n, float(v)) for n in only for v in (range(50, 131, 5) if n < 6 else range(25, 76, 5))]
     bad, loops = 0, {}
     if not fit:
         print("| joint | leads | bundle, mm | loop, mm | tightest bend, mm | at, deg | deepest in a part, mm | stands out to, mm |\n|---|---|---|---|---|---|---|---|")
@@ -279,19 +304,20 @@ def main():
         for n, length, rows in pool.map(travel, todo):
             if not rows:
                 bad += 1
-                print(f"| θ{n + 1} {p.JOINTS[n].name} | {length:.0f} mm: FAIL, the rod did not come to rest")
+                print(f"| {NAME[n]} | {length:.0f} mm: FAIL, the rod did not come to rest")
                 continue
-            ok = all(map(passes, rows.values()))
+            ok = all(passes(v, n) for v in rows.values())
             at = min(rows, key=lambda q: rows[q][1])
-            line = (f"| θ{n + 1} {p.JOINTS[n].name} | {JOINTS[n][2]} | {2 * rows[at][5]:.1f} | {length:.0f} | {rows[at][1]:.0f} | {at:.0f} | "
+            line = (f"| {NAME[n]} | {JOINTS[n][2] if n < 6 else 0} | {2 * rows[at][5]:.1f} | {length:.0f} | {rows[at][1]:.0f} | {at:.0f} | "
                     f"{max(v[2] for v in rows.values()):.1f} | {max(v[3] for v in rows.values()):.0f} |")
             bad += not ok
-            if not fit and length != B.LOOPS[n]:
+            if not fit and length != LOOP[n]:
                 if not ok:
                     print(line, "FAIL within the tolerance of the length")
                 continue
-            loops[n] = ({q: v[4] for q, v in rows.items()}, rows[at][5])
-            print(line, "" if ok else "FAIL " + ", ".join(f"{q:.0f} deg: x{v[0]:.3f} bend {v[1]:.0f} in {v[2]:.1f}" for q, v in rows.items() if not passes(v))[:150])
+            if n < 6:
+                loops[n] = ({q: v[4] for q, v in rows.items()}, rows[at][5])
+            print(line, "" if ok else "FAIL " + ", ".join(f"{q:.0f} deg: x{v[0]:.3f} bend {v[1]:.0f} in {v[2]:.1f}" for q, v in rows.items() if not passes(v, n))[:150])
         if fit or len(loops) < 6:
             return 1 if bad and not fit else 0
         near = [(n, loops, LINKS[k]) for n in loops for k in (n - 1, n + 2) if 0 <= k < 7] + [(n, loops, None) for n in range(5)]
