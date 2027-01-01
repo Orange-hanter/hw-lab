@@ -1,5 +1,7 @@
 #include "proto.h"
 
+#include "robot_params.h"
+
 /* Symmetric ranges use an odd number of codes, so that zero is exact: a zero torque stays zero. */
 static uint32_t enc(float v, float max, unsigned bits)
 {
@@ -66,7 +68,7 @@ void reply_pack(const can_reply_t *r, uint8_t d[8])
     d[4] = (uint8_t)t;
     d[5] = !(tc > 0.0f) ? 0u : tc > 255.0f ? 255u : (uint8_t)(tc + 0.5f);
     d[6] = r->fault;
-    d[7] = r->state;
+    d[7] = (uint8_t)((r->foot << 2) | (r->state & 3u));
 }
 
 void reply_unpack(const uint8_t d[8], can_reply_t *r)
@@ -76,5 +78,11 @@ void reply_unpack(const uint8_t d[8], can_reply_t *r)
     r->tau = dec(((uint32_t)(d[3] & 15u) << 8) | d[4], T_MAX, 12);
     r->temp = (float)d[5] - 40.0f;
     r->fault = d[6];
-    r->state = d[7];
+    r->state = d[7] & 3u;
+    r->foot = d[7] >> 2;
+}
+
+float foot_travel(uint8_t foot)
+{
+    return foot == 0u ? -1.0f : (float)(foot - 1u) / 62.0f * FOOT_TRAVEL;
 }

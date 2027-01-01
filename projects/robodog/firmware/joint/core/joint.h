@@ -5,12 +5,13 @@
 #include <stdint.h>
 
 #include "foc.h"
+#include "foot.h"
 #include "proto.h"
 
 #define FAST_HZ     20000       /* current loop; PWM 40 kHz */
 #define SLOW_DIV    4           /* impedance and protection at 5 kHz */
 
-typedef enum { ST_IDLE, ST_RUN, ST_CALIB, ST_FAULT } joint_state_t;
+typedef enum { ST_IDLE, ST_RUN, ST_CALIB, ST_FAULT } joint_state_t;      /* two bits in the CAN reply */
 
 enum {                          /* latched until SVC_CLEAR */
     F_OVERCURRENT = 1, F_OVERVOLT = 2, F_UNDERVOLT = 4, F_ENCODER = 8, F_TEMP = 16, F_CALIB = 32,
@@ -25,6 +26,7 @@ typedef struct {                /* kept in flash */
     float zero;                 /* rad: encoder angle (in motor direction) at joint angle zero, modulo one turn */
     float q_boot;               /* rad, joint angle at power-up: folded against the stops, right within +-24 deg */
     float q_min, q_max;         /* rad, soft stops */
+    float foot_level;           /* light of the foot sensor at no load, 0 = no foot on this joint */
 } joint_cfg_t;
 
 typedef struct {
@@ -61,9 +63,12 @@ typedef struct {
     uint8_t oc_count;
     uint32_t cal_tick;
     float cal_start, cal_sin, cal_cos;
+    foot_t foot;                /* fed by the port with foot_sample(); a broken sensor does not stop the joint */
+    float foot_light;           /* last reading, for SVC_FOOT */
 } joint_t;
 
 void joint_init(joint_t *j, const joint_cfg_t *cfg);
+void joint_foot(joint_t *j, float lit, float dark);     /* FOOT_HZ, ADC with the LED on and off, 0..1 of the supply */
 void joint_fast(joint_t *j, const joint_meas_t *m, joint_pwm_t *out);
 /* true: d[8] holds the reply to send with id CAN_ID_REPLY + node */
 bool joint_can(joint_t *j, uint8_t node, uint32_t id, const uint8_t *data, uint8_t len, uint8_t reply[8]);

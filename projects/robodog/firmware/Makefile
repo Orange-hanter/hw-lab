@@ -3,12 +3,12 @@
 STRICT := -std=c11 -Wall -Wextra -Werror -Wdouble-promotion -Wfloat-conversion
 SAN    := -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 INC    := -Icommon -Ijoint/core -Ibrain/core
-CORE   := joint/core/joint.c joint/core/foc.c common/proto.c brain/core/gait.c
+CORE   := joint/core/joint.c joint/core/foc.c joint/core/foot.c common/proto.c brain/core/gait.c
 B      := build
 
 test: params | $(B)
 	for f in $(CORE); do $(CC) $(STRICT) $(SAN) $(INC) -c $$f -o $(B)/$$(basename $$f .c).o || exit 1; done
-	$(CC) -std=c11 -Wall -Wextra -Werror $(SAN) $(INC) joint/test/test_joint.c $(B)/joint.o $(B)/foc.o $(B)/proto.o -lm -o $(B)/test_joint
+	$(CC) -std=c11 -Wall -Wextra -Werror $(SAN) $(INC) joint/test/test_joint.c $(B)/joint.o $(B)/foc.o $(B)/foot.o $(B)/proto.o -lm -o $(B)/test_joint
 	$(CC) -std=c11 -Wall -Wextra -Werror $(SAN) $(INC) brain/test/test_gait.c $(B)/gait.o -lm -o $(B)/test_gait
 	./$(B)/test_joint
 	./$(B)/test_gait

@@ -31,6 +31,8 @@
 #define ENC_BAD_MAX 10
 #define ENC_JUMP    1200        /* counts per fast tick, 9000 rad/s: impossible, so a bad frame */
 
+#define FOOT_LIGHT_MIN 0.08f    /* of the supply: half of the weakest sensor in docs/calculations.md */
+
 #define CAL_I       6.0f        /* A */
 #define CAL_RAMP    (FAST_HZ / 4)
 #define CAL_SWEEP   FAST_HZ             /* one electrical turn forward, then back */
@@ -55,6 +57,7 @@ void joint_init(joint_t *j, const joint_cfg_t *cfg)
     memset(j, 0, sizeof *j);
     j->cfg = *cfg;
     j->cmd_age = CMD_DEAD;
+    foot_init(&j->foot, cfg->foot_level);
     cc_tune(&j->cc, MOTOR_R_PH, L_PH, CC_BW);
 }
 
@@ -191,6 +194,12 @@ static float calibrate(joint_t *j, float *i)
     return a;
 }
 
+void joint_foot(joint_t *j, float lit, float dark)
+{
+    j->foot_light = lit - dark;
+    foot_sample(&j->foot, lit, dark);
+}
+
 void joint_fast(joint_t *j, const joint_meas_t *m, joint_pwm_t *out)
 {
     if (j->cmd_age <= CMD_DEAD)
@@ -262,6 +271,12 @@ static void service(joint_t *j, uint8_t op, float arg)
             j->state = ST_CALIB;
         }
         break;
+    case SVC_FOOT:
+        if (j->state != ST_IDLE || !(j->foot_light > FOOT_LIGHT_MIN))
+            break;
+        j->cfg.foot_level = j->foot_light;
+        foot_init(&j->foot, j->foot_light);
+        break;
     default:                            /* SVC_SAVE belongs to the port */
         break;
     }
@@ -285,7 +300,7 @@ bool joint_can(joint_t *j, uint8_t node, uint32_t id, const uint8_t *data, uint8
     } else {
         return false;
     }
-    can_reply_t r = {.q = j->q, .dq = j->dq, .temp = j->t_mot, .fault = j->fault, .state = (uint8_t)j->state,
+    can_reply_t r = {.q = j->q, .dq = j->dq, .temp = j->t_mot, .fault = j->fault, .state = (uint8_t)j->state, .foot = foot_code(&j->foot),
                      .tau = j->i.q * (float)(j->cfg.joint_dir * j->cfg.dir) * MOTOR_KT * GEAR_RATIO};
     reply_pack(&r, reply);
     return true;

@@ -6,6 +6,7 @@
  */
 #pragma once
 #include <stdbool.h>
+#include <stdint.h>
 
 enum { N_LEGS = 4, N_JOINTS = 8 };
 
@@ -13,6 +14,7 @@ typedef struct {
     float roll, pitch;          /* rad, from the IMU filter */
     float wx, wy, wz;           /* rad/s, body frame */
     float q[N_JOINTS], dq[N_JOINTS];
+    float foot[N_LEGS];         /* travel of the spring cap, m; negative = not known, the leg goes by the schedule */
 } dog_state_t;
 
 typedef struct {
@@ -24,6 +26,16 @@ typedef struct {
     float q, dq, kp, kd, tau;
 } joint_cmd_t;
 
+typedef struct {
+    bool down;                  /* on the ground as far as the sensor can tell */
+    bool lifted;                /* has been in the air since the swing began */
+    bool touched;               /* met the ground during this half cycle */
+    bool odd;                   /* the sensor said something impossible during this step */
+    uint8_t bad;                /* steps in a row with impossible readings; from FOOT_BAD on the sensor is ignored */
+    uint8_t off;                /* ticks without contact */
+    float load;                 /* N asked from this leg in the last step; a leg that is asked for nothing may hang */
+} foot_state_t;
+
 typedef enum { DOG_STAND, DOG_TROT, DOG_FALLEN } dog_mode_t;
 
 typedef struct {
@@ -34,8 +46,11 @@ typedef struct {
     float slope;                /* rad, ground under the feet, + = downhill, same sign as pitch */
     float fx_int;               /* N, integral of the speed error (slope, drag) */
     float idle;                 /* s since the last non-zero command */
+    float air;                  /* s since any foot was on the ground, 0 if a sensor does not work */
     float lift_x[N_LEGS], lift_z[N_LEGS];       /* foot at lift-off, hip frame */
-    bool stance[N_LEGS];
+    bool stance[N_LEGS];        /* the leg pushes or looks for the ground, otherwise it swings */
+    bool sched[N_LEGS];         /* stance by the schedule */
+    foot_state_t feet[N_LEGS];
 } dog_t;
 
 void dog_init(dog_t *d);

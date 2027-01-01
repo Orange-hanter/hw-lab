@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "scipy"]
 # ///
-"""Cable loop from the hip actuator to the knee actuator over the whole stroke of the hip.
+"""Cable loops: hip actuator to knee actuator over the stroke of the hip, wires of the foot sensor over the stroke of the knee.
 
     uv run mech/harness.py          table: length, tightest bend, how far the loop stands out, what it touches
 
@@ -10,19 +10,23 @@ The cable is an elastic rod of fixed length: bending energy, stiff in tension, p
 Z along its axis, 0 deg at the wire side. It leaves the saddle of the hip actuator tilted outwards and ends on the tab of the knee actuator,
 which turns by the hip angle. Weight and twist are left out: about 30 g/m against a bending stiffness that is not known.
 """
+import os
 import sys
 from math import cos, degrees, pi, sin
 
-import numpy as np
-from scipy.optimize import minimize
+os.environ.setdefault("OMP_NUM_THREADS", "1")          # threads only slow these small vectors down
+import numpy as np  # noqa: E402
+from scipy.optimize import minimize  # noqa: E402
 
-from dims import ACT_TURN, BOLT_R, BOSS, CABLE_D, CABLE_L, CABLE_START, FIN_R, FIN_W, FLOOR, OD, SADDLE_TILT, STOP_GAP, TAB_R, Z_CAN, Z_TOP, hip_lugs, p
+from dims import (BOLT_R, BOSS, CABLE_D, CABLE_L, CABLE_START, CRANK, FIN_R, FIN_W, FLOOR, FOOT_TIES, FOOT_WIRE, FOOT_WIRE_L, KNEE_MID, OD, ROD_T, ROD_Z,
+                  SADDLE_TILT, STOP_GAP, TAB_R, THIGH_T, Z_CAN, Z_TOP, hip_lugs, p)  # noqa: E402
 
 N = 60
 R = CABLE_D / 2
 ACT = p.ACT_L * 1000
 LENGTH = CABLE_L
 BEND_MIN = 10.0                   # allowed radius: 4 x the thickest wire of the bundle (18 AWG silicone, 2.3 mm)
+FOOT_BEND = 4.0                   # the same for 30 AWG, 0.8 mm, and a margin
 
 
 def ends(q):
@@ -48,7 +52,7 @@ def outside(x, q):
     return np.maximum(need - r, 0), np.stack([x[:, 0] / r, x[:, 1] / r, 0 * r], 1)
 
 
-def energy(v, a, a1, b1, b, h, q):
+def energy(v, a, a1, b1, b, h, push):
     x = np.vstack([a, a1, v.reshape(-1, 3), b1, b])
     g = np.zeros_like(x)
     e = np.diff(x, axis=0)
@@ -63,7 +67,7 @@ def energy(v, a, a1, b1, b, h, q):
     g[2:] += 10 * c
     g[1:-1] -= 20 * c
     g[:-2] += 10 * c
-    dep, n = outside(x, q)
+    dep, n = push(x)
     f += 25 * (dep**2).sum()
     g -= 50 * dep[:, None] * n
     return f, g[2:-2].ravel()
@@ -76,16 +80,50 @@ def loop(q, x0=None):
         s = np.linspace(0, 1, N)
         an, r = q * s, OD / 2 + 8 + 45 * np.sin(pi * s)
         x0 = np.stack([r * np.cos(an), r * np.sin(an), a[2] + (b[2] - a[2]) * s], 1)
-    m = minimize(energy, x0[2:-2].ravel(), args=(a, a1, b1, b, h, q), jac=True, method="L-BFGS-B", options={"maxiter": 6000, "maxfun": 9000})
+    m = minimize(energy, x0[2:-2].ravel(), args=(a, a1, b1, b, h, lambda x: outside(x, q)), jac=True, method="L-BFGS-B", options={"maxiter": 6000, "maxfun": 9000})
     return np.vstack([a, a1, m.x.reshape(-1, 3), b1, b])
 
 
-def report(x, q):
+def bend(x):
+    """Lengths of the pieces, smallest radius."""
     e = np.diff(x, axis=0)
     l = np.linalg.norm(e, axis=1)
     u = e / l[:, None]
     turn = np.arccos(np.clip((u[1:] * u[:-1]).sum(1), -1, 1))
-    rad = (l[:-1] / np.maximum(turn, 1e-6)).min()
+    return l, (l[:-1] / np.maximum(turn, 1e-6)).min()
+
+
+def under(x, knee):
+    """How far the wires of the foot sensor have to rise to clear the rod, its eye with the screw and the knee screw. Left leg, knee axis at the origin."""
+    a = knee - KNEE_MID
+    ex, ey, r = CRANK * cos(a), CRANK * sin(a), FOOT_WIRE / 2
+    on_rod = (np.hypot(x[:, 0] - ex, x[:, 1] - ey) < 9.5 + r) | ((x[:, 1] > ey) & (np.abs(x[:, 0] - ex) < 5 + r))
+    top = np.where(on_rod, ROD_Z + ROD_T + 2.2, np.where(np.hypot(x[:, 0], x[:, 1]) < 11 + r, THIGH_T + 9, THIGH_T))
+    return np.maximum(top + r - x[:, 2], 0)
+
+
+def foot_loop(knee, x0):
+    """Wires of the foot sensor from the rail of the thigh over the rod to the top of the rib."""
+    h = FOOT_WIRE_L / (N - 1)
+    c, s = cos(knee), sin(knee)
+    (ax, ay, az), (bx, by, bz) = FOOT_TIES
+    a, b = np.array([ax, ay, az]), np.array([c * bx - s * by, s * bx + c * by, bz])
+    a1, b1 = a + np.array([0, -h, 0]), b + h * np.array([-s, c, 0])
+    if x0 is None:                                              # straight leg: a shallow arc on the side away from the rod
+        t = np.linspace(0, 1, N)[:, None]
+        x0 = a + (b - a) * t + np.array([-15, 0, 8]) * np.sin(pi * t)
+    up = np.array([[0, 0, 1.0]])
+    best, rnd = None, np.random.default_rng(1)
+    for k in range(5):                                          # the edge of the rod stops the search early: shake and start again
+        v = (x0[2:-2].ravel() if best is None else best.x) + rnd.normal(0, 0.4, 3 * N - 12) * (k > 0)
+        m = minimize(energy, v, args=(a, a1, b1, b, h, lambda x: (under(x, knee), up)), jac=True, method="L-BFGS-B", options={"maxiter": 3000})
+        best = m if best is None or m.fun < best.fun else best
+    v = best.x
+    return np.vstack([a, a1, v.reshape(-1, 3), b1, b])
+
+
+def report(x, q):
+    l, rad = bend(x)
     r = np.hypot(x[:, 0], x[:, 1])
     near = 1e9                                                  # to the lugs of the knee cover and to the finger
     for poly in hip_lugs(1):
@@ -107,6 +145,14 @@ def main():
         ok = rad >= BEND_MIN and l < LENGTH * 1.01 and dep < 0.6 and near > 2
         bad += not ok
         print(f"| {degrees(q):.0f} | {l:.1f} | {rad:.0f} | {far:.0f} | {near:.0f} |{'' if ok else f' FAIL (inside the housing by {dep:.1f})'}")
+    print("\n| knee, deg | length, mm | bend radius, mm | from the knee axis, mm | above the thigh, mm | dips into the rod, mm |\n|---|---|---|---|---|---|")
+    x = None
+    for q in np.linspace(p.KNEE_RANGE[1] + 2 * STOP_GAP, p.KNEE_RANGE[0] - 2 * STOP_GAP, 12):
+        x = foot_loop(q, x)
+        l, rad = bend(x)
+        ok = rad >= FOOT_BEND and l.sum() < FOOT_WIRE_L * 1.02 and under(x, q)[3:-3].max() < 0.7
+        bad += not ok
+        print(f"| {degrees(q):.0f} | {l.sum():.1f} | {rad:.0f} | {np.hypot(x[:, 0], x[:, 1]).max():.0f} | {x[:, 2].max() - THIGH_T:.0f} | {under(x, q)[3:-3].max():.1f} |{'' if ok else ' FAIL'}")
     return 1 if bad else 0
 
 
