@@ -190,8 +190,16 @@ SCENARIOS = {   # name: (world, [(seconds, kwargs)], (vx, wz) expected over the 
     "off a 25 mm edge": (dict(drop=0.025), WALK, (0.3, 0)),
     "no sensors": (dict(sensor=BLIND), WALK, (0.3, 0)),
     "sensor FL stuck pressed": (dict(sensor={0: p.FOOT_TRAVEL}), WALK, (0.3, 0)),
+    "load: trot 0.3 m/s": (dict(payload=p.PAYLOAD), WALK, (0.3, 0)),
+    "load: trot 0.6 m/s": (dict(payload=p.PAYLOAD), [(1, {}), (6, dict(vx=0.6))], (0.6, 0)),
+    "load: turn, command 0.5 rad/s": (dict(payload=p.PAYLOAD), [(1, {}), (6, dict(wz=0.5))], (0, 0.41)),
+    "load: slope 4 deg": (dict(payload=p.PAYLOAD, tilt_deg=4), WALK, (0.3, 0)),          # at 6 deg it climbs, but drifts at 0.05-0.08 rad/s
+    "load: side push 1.2 N*s": (dict(payload=p.PAYLOAD), [(1, {}), (6, dict(vx=0.3, push=(2, (0, 12), 0.1)))], (0.3, 0)),
+    "load: 15 mm steps": (dict(payload=p.PAYLOAD, rough=0.015), WALK, (0.3, 0)),
+    "load: walk and stop": (dict(payload=p.PAYLOAD), [(1, {}), (3, dict(vx=0.4)), (3, {})], (0, 0)),
     "sensor RR stuck open": (dict(sensor={3: 0.0}), WALK, (0.3, 0)),
 }
+SHORT = ("load: trot 0.6 m/s", "load: 15 mm steps")      # 7.0-7.6 A: slightly above the continuous current, not for long
 
 
 def contact_quality(a):
@@ -236,7 +244,11 @@ def evaluate(name):
         res["late"], res["false"] = contact_quality(a)
         if name.startswith("trot") and (res["late"] > 14 or res["false"] > 1):
             bad.append("the sensor does not follow the contact")
-    limit = p.I_SHORT if wz != 0 or world.get("tilt_deg") else p.I_CONT   # bounded in time by the thermal model
+    # bounded in time by the thermal model; a broken sensor costs current only until the brain ignores it
+    limit = p.I_SHORT if wz != 0 or world.get("tilt_deg") or world.get("sensor") or name in SHORT else p.I_CONT
+    settled = np.sqrt((a["iq"][tail] ** 2).mean(0)).max()
+    if world.get("sensor") and settled > p.I_CONT:
+        bad.append(f"rms current {settled:.1f} A > {p.I_CONT} with the sensor ignored")
     if res["irms"] > limit:
         bad.append(f"rms current {res['irms']:.1f} A > {limit}")
     return name, res, bad

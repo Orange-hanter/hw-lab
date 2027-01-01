@@ -389,8 +389,88 @@ def spine():
         c -= [Pos(sx * 60, y, 0) * Box(34, 20, t) for y in (-19, 19)]
     c -= [Pos(x, y, 0) * Cylinder(1.7, t) for x, y in BAY_HOLES]
     c -= [Pos(0, y, 0) * Box(60, 18, t) for y in (-18, 18)]
-    c -= [Pos(x, 0, 0) * Cylinder(1.25, t) for x in (-36, 36)]                           # M3, brain carrier
+    c -= [Pos(BRAIN_X + x, 0, 0) * Cylinder(1.25, t) for x in (-36, 36)]                 # M3, brain carrier
+    c -= [Pos(*on_power(x, y), 0) * Cylinder(1.25, t) for x, y in POWER_HOLES]           # M3, power board
     return c
+
+
+# ------------------------------------------------------------------ module deck, world frame
+def block(x0, x1, y0, y1, z0, z1):
+    return Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * Box(x1 - x0, y1 - y0, z1 - z0, align=LOW)
+
+
+def deck():
+    """Carries modules above the spine. Hangs on the three upper screws of the bay, rests on the spine and on the bay. Printed upside down."""
+    l, w, t = DECK
+    y0 = p.SPINE[1] * 500
+    c = Pos(0, 0, DECK_Z) * Box(l, w, t, align=LOW) + block(EAR[0], EAR[1], w / 2 - 1, EAR[2], DECK_Z, DECK_TOP)
+    c += block(-l / 2, l / 2, y0, y0 + FLANGE[0], FLANGE[1], DECK_Z)
+    for x in RIBS:
+        y1 = EAR[2] - 2 if EAR[0] < x < EAR[1] else w / 2 - 4
+        side = Plane.YZ.offset(x - RIB_T / 2) * flat((y0, DECK_Z + 1), (y0, FLANGE[1]), (y0 + FLANGE[0] + 2, FLANGE[1]), (y1, DECK_Z - 3), (y1, DECK_Z + 1))
+        c += extrude(side, RIB_T)
+    c += block(-BAY_REST[2], BAY_REST[2], *BAY_REST[:2], BAY[1] / 2, DECK_Z)
+    c += block(-RIDGE[3], RIDGE[3], -y0 - RIDGE[0] - RIDGE[1], -y0 - RIDGE[0], RIDGE[2], DECK_Z)
+    inserts = GRID + [(x, s * (RAIL[2] + RAIL[3]) / 2) for x in RAIL_SCREWS for s in (-1, 1)]
+    c += holes(inserts, GRID_BOSS[0], GRID_BOSS[1], DECK_TOP - GRID_BOSS[1])
+    c -= holes(inserts, 4.0, 10, DECK_TOP - 8)
+    c -= holes(RELIEF, 13, t, DECK_Z)
+    c -= block(*OPENING, 0, DECK_TOP)
+    c -= cyl(ESTOP[2], t, *ESTOP[:2], DECK_Z)
+    c -= Pos(ROCKER[0], ROCKER[1], DECK_Z) * Box(*ROCKER[2:], t, align=LOW)
+    return c - [Pos(x, y0, BAY_HOLES[1][1]) * Rot(-90, 0, 0) * cyl(3.4, FLANGE[0]) for x in (-86, 0, 86)]
+
+
+def rail(side=1):
+    """Guide of the tray with two lips and the stop at the back. Three M3 x 10."""
+    x0, x1, y0, y1 = RAIL
+    top = LIP_Z + LIP[2]
+    c = block(x0, x1, y0, y1, DECK_TOP, top)
+    for x in LIPS:
+        c += block(x - LIP[0] / 2, x + LIP[0] / 2, y0 - LIP[1], y0, LIP_Z, top)
+    c += block(x0, TRAY[0] - 0.3, y0 - LIP[1], y0, DECK_TOP, top)
+    for x in RAIL_SCREWS:
+        c -= cyl(3.4, 20, x, (y0 + y1) / 2, DECK_TOP)
+    return c if side > 0 else c.mirror(Plane.XZ)
+
+
+def tray(shift=0.0):
+    """Carrier of a module: the same grid, comes off with one thumb screw."""
+    x0, x1, w, t, r = TRAY
+    c = block(x0, x1, -w, w, TRAY_Z, TRAY_Z + t)
+    for s in (-1, 1):
+        c += block(x0, x1, *sorted((s * w, s * (w - RUNNER))), DECK_TOP, TRAY_Z)
+    c += cyl(9, r, *TRAY_LOCK, DECK_TOP)
+    c -= [block(x - TRAY_SHIFT - LIP[0] / 2 - 0.75, x - TRAY_SHIFT + LIP[0] / 2 + 0.75, *sorted((s * w, s * (w - LIP[1] - 0.6))), 0, 99) for x in LIPS for s in (-1, 1)]
+    c -= holes([q for q in GRID if q != TRAY_LOCK], 3.4, t, TRAY_Z) + [cyl(3.4, 9, *TRAY_LOCK, DECK_TOP)]
+    c -= [cyl(13, t, x, y, TRAY_Z) for x, y in RELIEF] + [block(*TRAY_WINDOW, 0, 99)]
+    return Pos(shift, 0, 0) * c
+
+
+def power_board():
+    """Outline of the board with the plug of a module in it, world frame."""
+    (x1, z1), y = POWER_AT, p.SPINE[1] * 500 + POWER_Y
+    c = block(x1 - POWER_PCB[0], x1, y, y + POWER_PCB[2], z1 - POWER_PCB[1], z1)
+    x = x1 - PLUG[0]
+    return c + block(x - PLUG[1] / 2, x + PLUG[1] / 2, y + POWER_PCB[2] - 0.1, y + POWER_PCB[2] + PLUG[2], z1 - 12, DECK_TOP)
+
+
+def deck_check(leg):
+    """Nothing touches, the tray goes in and is held, the deck carries its load."""
+    plate = Rot(90, 0, 0)
+    y = p.SPINE[1] * 500
+    fixed = {"spine": plate * leg["spine"], "bay": plate * Pos(0, 0, y) * leg["bay"], "plate": plate * Pos(BRAIN_X, 0, -y) * Rot(180, 0, 0) * leg["plate"],
+             "power board": power_board(), "deck": leg["deck"], "rail": rail(1), "rail right": rail(-1), "tray": leg["tray"]}
+    bad = clash(fixed)
+    rails = Compound(children=[rail(1), rail(-1)])
+    for i in range(5):
+        v = (rails & tray(TRAY_SHIFT * i / 4))
+        if v and sum(s.volume for s in v.solids()) > 1:
+            bad.append(f"tray meets the rails {TRAY_SHIFT * i / 4:.0f} mm from its place")
+    lift = lambda dx: sum(s.volume for s in (rails & (Pos(0, 0, 2) * tray(dx))).solids())  # noqa: E731
+    if lift(TRAY_SHIFT) > 1 or lift(0) < 50:
+        bad.append("the tray has to lift out when it is ahead and has to be held when it is in place")
+    return bad
 
 
 def gusset():
@@ -535,13 +615,15 @@ def main():
     L1 = p.L1 * 1000
     leg = {"thigh": thigh(), "crank": crank(), "shank": shank(), "sole": sole(), "cap": cap(), "clamp": clamp(), "rod": rod(), "spine": spine(),
            "bay": bay(), "plate": brain_plate(), "knee_pad": knee_pad(), "bench_gusset": gusset()}
+    leg |= {"deck": deck(), "rail": rail(), "tray": tray()}
+    bad += deck_check(leg)
     bad += leg_check(leg)
     bad += stop_check(stops, leg)
     printed = {**{k: v for k, v in act.items() if k not in ("planet1", "planet2")}, **stops, **leg}
     rho = {"sole": 1.21e-3, "hip_pad": 1.21e-3, "knee_pad": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
     print("| part | per robot | mass, g (solid) | size, mm |\n|---|---|---|---|")
     count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "sole": 4, "cap": 4, "clamp": 4, "rod": 4, "spine": 1, "bay": 1, "plate": 1,
-             "cover": 4, "cover_left": 2, "cover_right": 2, "ring": 4, "ring_hip": 4, "hip_pad": 4, "knee_pad": 4, "bench_gusset": 0}
+             "cover": 4, "cover_left": 2, "cover_right": 2, "ring": 4, "ring_hip": 4, "hip_pad": 4, "knee_pad": 4, "deck": 1, "rail": 2, "tray": 1, "bench_gusset": 0}
     total = 0.0
     for k, v in printed.items():
         if not v.is_valid:
@@ -558,7 +640,8 @@ def main():
                            ("thigh with crank and rod", leg_g[0] + leg_g[1] + leg["rod"].volume * 2.78e-3 + 18, p.M_THIGH_LINK * 1000),
                            ("shank", sum(leg_g[2:]) + 2.0, p.M_SHANK * 1000),                                     # board, spring, screws 2 g
                            ("cap with its sole", leg_g[3] + leg_g[4] + 0.5, p.M_CAP * 1000),
-                           ("spine with bay and screws", leg["spine"].volume * 2.78e-3 + leg["bay"].volume * 1.27e-3 + 20, p.M_FRAME * 1000)):
+                           ("spine with bay and screws", leg["spine"].volume * 2.78e-3 + leg["bay"].volume * 1.27e-3 + 20, p.M_FRAME * 1000),
+                           ("deck with rails, tray, 16 inserts, screws", (leg["deck"].volume + 2 * leg["rail"].volume + leg["tray"].volume) * 1.27e-3 + 16, p.M_DECK * 1000)):
         print(f"mass of {what}: {got:.0f} g, params.py has {lim:.0f} g")
         if got > lim * 1.03:
             bad.append(f"{what} is heavier than in params.py")
@@ -583,7 +666,7 @@ def main():
               **{s: Compound(children=[stops[k], act["can"], act["ring"]]) for s, k in ((1, "cover_left"), (-1, "cover_right"))}}
     core = Compound(children=[v for k, v in act.items() if k not in ("cover", "can", "ring")])
     plate = Rot(90, 0, 0)
-    groups = {"metal": [plate * leg["spine"]], "bay": [plate * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"]],
+    groups = {"metal": [plate * leg["spine"]], "bay": [plate * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"]], "deck": [leg["deck"], rail(1), rail(-1), leg["tray"]],
               "shell": [], "gear": [], "motor": [], "link": [], "foot": []}
     a = p.ACT_L * 1000
     for x, y in p.LEG_XY:

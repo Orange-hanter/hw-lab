@@ -8,8 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import params as p  # noqa: E402
 
 
-def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0, drop=0.0):
-    """rough: height of random ground slabs, m; tilt_deg: uphill slope along x; drop: the robot starts on a platform of this height and walks off it."""
+def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0, drop=0.0, payload=None):
+    """rough: height of random ground slabs, m; tilt_deg: uphill slope along x; drop: the robot starts on a platform of this height and walks off it;
+    payload: (kg, height of its centre above the hip axes, m) on the module deck."""
     rnd = random.Random(seed)
     can = f'type="cylinder" size="{p.ACT_R} {p.ACT_L / 2}" zaxis="0 1 0"'
     legs, acts = [], []
@@ -39,6 +40,11 @@ def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0, drop=0.0
     if drop:
         slabs += f'<geom class="ground" type="box" size="1.0 2 {drop / 2}" pos="-0.45 0 {drop / 2}" rgba=".6 .55 .5 1"/>'
     sl, sw, sh = p.SPINE
+    load = ""
+    if payload:
+        kg, h = payload
+        half = h - p.DECK_TOP
+        load = f'\n      <geom type="box" size="0.05 0.04 {half}" pos="0 0 {h}" mass="{kg}" rgba=".3 .6 .4 1"/>'
     return f"""<mujoco model="robodog">
   <compiler angle="radian"/>
   <option timestep="0.0005" integrator="implicitfast" cone="elliptic"/>
@@ -66,7 +72,8 @@ def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0, drop=0.0
       <freejoint/>
       <camera name="side" pos="0.2 -0.85 0.22" xyaxes="1 .2 0 -.04 .2 1" mode="trackcom"/>
       <geom type="box" size="{sl / 2} {sw / 2} {sh / 2}" mass="{p.M_FRAME * mass_scale}" rgba=".25 .3 .35 1"/>
-      <geom type="box" size="0.045 0.03 0.03" mass="{(p.M_BATTERY + p.M_ELEC) * mass_scale}" rgba=".2 .45 .7 1"/>
+      <geom type="box" size="0.045 0.03 0.03" mass="{(p.M_BATTERY + p.M_ELEC + p.M_POWER) * mass_scale}" rgba=".2 .45 .7 1"/>
+      <geom type="box" size="0.09 0.052 0.005" pos="0 0 {p.DECK_H}" mass="{p.M_DECK * mass_scale}" rgba=".9 .45 .15 1"/>{load}
       <site name="imu"/>{"".join(legs)}
     </body>
   </worldbody>
