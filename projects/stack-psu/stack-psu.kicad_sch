@@ -5,10 +5,10 @@
 	(uuid "b1d0e4c6-9716-56d2-94ef-c8510d4edbe0")
 	(paper "A4")
 	(title_block
-		(title "Stack supply: 24 V, 5 V, 3.3 V")
+		(title "Isolated stack supply: 5 V, 3.3 V")
 		(company "LianTech")
 		(comment 1 "Bottom board of a stack of DIN rail modules")
-		(comment 2 "Bus rev A: docs/bus.md. Logic supply is not isolated from the input")
+		(comment 2 "Bus rev B: docs/bus.md. The stack is isolated from the 24 V input")
 	)
 	(lib_symbols
 		(symbol
@@ -1788,16 +1788,6 @@
 	)
 	(wire
 		(pts
-			(xy 83.82 127) (xy 91.44 127)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bb75b864-2ed5-5dcd-a30c-1917968daf86")
-	)
-	(wire
-		(pts
 			(xy 152.4 97.79) (xy 152.4 95.25)
 		)
 		(stroke
@@ -1856,6 +1846,10 @@
 		)
 		(uuid "fd9fb331-c616-5b23-af5b-7da8e9c344b8")
 	)
+	(no_connect
+		(at 83.82 127)
+		(uuid "ec9b7478-9856-5d2c-b6ec-7d2202f416b5")
+	)
 	(label "can_mid"
 		(at 152.4 107.95 270)
 		(fields_autoplaced yes)
@@ -1889,51 +1883,9 @@
 		)
 		(uuid "d1b2156c-3339-5404-a5eb-0cfcc3fb8a2c")
 	)
-	(global_label "V24"
-		(shape bidirectional)
-		(at 63.5 104.14 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "3f1559dc-e75f-5333-ab40-dc8d6f18f7bd")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 63.5 104.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "V24"
-		(shape bidirectional)
-		(at 91.44 104.14 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "51ed3672-f4bd-5edb-a519-be580bb617fa")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 91.44 104.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "CANH"
 		(shape bidirectional)
-		(at 63.5 119.38 180)
+		(at 63.5 116.84 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1941,9 +1893,9 @@
 			)
 			(justify right)
 		)
-		(uuid "b0f05abf-5450-52ac-8997-99095e562751")
+		(uuid "e8985b46-fc75-566c-b00e-1f076bb2ddc1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 63.5 119.38 0)
+			(at 63.5 116.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1954,7 +1906,7 @@
 	)
 	(global_label "CANL"
 		(shape bidirectional)
-		(at 91.44 119.38 0)
+		(at 91.44 116.84 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1962,9 +1914,9 @@
 			)
 			(justify left)
 		)
-		(uuid "55daa1d7-bcee-5ca3-9c46-4d927c8d593b")
+		(uuid "e23be0c3-537b-5141-95b7-6c044655fd2a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 91.44 119.38 0)
+			(at 91.44 116.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1975,7 +1927,7 @@
 	)
 	(global_label "SDA"
 		(shape bidirectional)
-		(at 63.5 124.46 180)
+		(at 63.5 121.92 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -1983,9 +1935,9 @@
 			)
 			(justify right)
 		)
-		(uuid "4d1ad619-f1b3-57fb-a44d-abee3d315e60")
+		(uuid "96a70cc8-e106-58ed-8bc5-366229863100")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 63.5 124.46 0)
+			(at 63.5 121.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1996,7 +1948,7 @@
 	)
 	(global_label "SCL"
 		(shape bidirectional)
-		(at 91.44 124.46 0)
+		(at 91.44 121.92 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2004,9 +1956,9 @@
 			)
 			(justify left)
 		)
-		(uuid "58336fdb-295e-5b30-8cc4-2d5c0499b09b")
+		(uuid "dc838449-e5a3-5e71-b7aa-97b4749ec571")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 91.44 124.46 0)
+			(at 91.44 121.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2017,7 +1969,7 @@
 	)
 	(global_label "ALERT"
 		(shape bidirectional)
-		(at 63.5 127 180)
+		(at 63.5 124.46 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2025,9 +1977,9 @@
 			)
 			(justify right)
 		)
-		(uuid "30c5dddd-751a-5d49-a2f8-5befca6864ea")
+		(uuid "87fd2090-29e9-5c80-9af2-a9cca5905520")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 63.5 127 0)
+			(at 63.5 124.46 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2038,7 +1990,7 @@
 	)
 	(global_label "PG"
 		(shape bidirectional)
-		(at 91.44 127 0)
+		(at 91.44 124.46 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2046,9 +1998,30 @@
 			)
 			(justify left)
 		)
-		(uuid "67a4aea1-6ddd-53cb-8df5-563ba48e3c24")
+		(uuid "dc17327d-2b0a-51aa-88b6-8dd6fd3d8cab")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 91.44 127 0)
+			(at 91.44 124.46 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "PFAIL"
+		(shape bidirectional)
+		(at 63.5 127 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b362d36b-16cc-5797-869a-2df95d1430da")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 63.5 127 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2142,7 +2115,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "DS1023-2*10SF11"
+		(property "MPN" "ESQ-110-12-G-D"
 			(at 76.2 114.3 0)
 			(effects
 				(font
@@ -2151,16 +2124,7 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "CONNFLY"
-			(at 76.2 114.3 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "LCSC" "C92266"
+		(property "Manufacturer" "Samtec"
 			(at 76.2 114.3 0)
 			(effects
 				(font
@@ -2240,7 +2204,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 63.5 106.68 90)
+		(at 63.5 104.14 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2248,7 +2212,7 @@
 		(dnp no)
 		(uuid "37dfc62d-33af-58f6-ac35-e9340a36151e")
 		(property "Reference" "#PWR0701"
-			(at 69.85 106.68 90)
+			(at 69.85 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2257,7 +2221,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 67.31 106.68 90)
+			(at 67.31 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2265,7 +2229,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 63.5 106.68 90)
+			(at 63.5 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2274,7 +2238,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 63.5 106.68 90)
+			(at 63.5 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2296,7 +2260,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 91.44 106.68 270)
+		(at 91.44 104.14 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2304,7 +2268,7 @@
 		(dnp no)
 		(uuid "2ff7c44a-80c2-50f1-8f4a-f5095c184683")
 		(property "Reference" "#PWR0702"
-			(at 85.09 106.68 90)
+			(at 85.09 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2313,7 +2277,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 87.63 106.68 90)
+			(at 87.63 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2321,7 +2285,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 91.44 106.68 90)
+			(at 91.44 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2330,7 +2294,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 91.44 106.68 90)
+			(at 91.44 104.14 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2352,7 +2316,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 63.5 109.22 270)
+		(at 63.5 106.68 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2360,7 +2324,7 @@
 		(dnp no)
 		(uuid "4963bc2f-12c8-50ed-9eff-620f926f5891")
 		(property "Reference" "#PWR0703"
-			(at 59.69 109.22 90)
+			(at 59.69 106.68 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2369,7 +2333,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 67.056 109.22 90)
+			(at 67.056 106.68 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2377,7 +2341,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 63.5 109.22 90)
+			(at 63.5 106.68 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2386,7 +2350,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 63.5 109.22 90)
+			(at 63.5 106.68 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2408,7 +2372,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 91.44 109.22 90)
+		(at 91.44 106.68 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2416,7 +2380,7 @@
 		(dnp no)
 		(uuid "e0daa605-a310-51de-9900-e5b710cf9964")
 		(property "Reference" "#PWR0704"
-			(at 95.25 109.22 90)
+			(at 95.25 106.68 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2425,7 +2389,119 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 87.884 109.22 90)
+			(at 87.884 106.68 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 91.44 106.68 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 91.44 106.68 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "6d6ab0a0-0809-5408-b68b-dd9522b97e6d")
+		)
+		(instances
+			(project "stack-psu"
+				(path "/b1d0e4c6-9716-56d2-94ef-c8510d4edbe0"
+					(reference "#PWR0704")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 63.5 109.22 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "c507aaff-f654-5616-a745-3da3b9063a70")
+		(property "Reference" "#PWR0705"
+			(at 69.85 109.22 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 67.31 109.22 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 63.5 109.22 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 63.5 109.22 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c63b4b36-dc79-5034-9118-673dad7ba306")
+		)
+		(instances
+			(project "stack-psu"
+				(path "/b1d0e4c6-9716-56d2-94ef-c8510d4edbe0"
+					(reference "#PWR0705")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 91.44 109.22 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "d52db240-df47-5f9e-a40e-e401b6bca795")
+		(property "Reference" "#PWR0706"
+			(at 85.09 109.22 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 87.63 109.22 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2451,27 +2527,27 @@
 			)
 		)
 		(pin "1"
-			(uuid "6d6ab0a0-0809-5408-b68b-dd9522b97e6d")
+			(uuid "d5bf20e1-d5ce-550a-8d5e-69e22e743028")
 		)
 		(instances
 			(project "stack-psu"
 				(path "/b1d0e4c6-9716-56d2-94ef-c8510d4edbe0"
-					(reference "#PWR0704")
+					(reference "#PWR0706")
 					(unit 1)
 				)
 			)
 		)
 	)
 	(symbol
-		(lib_id "power:+5V")
+		(lib_id "power:+3V3")
 		(at 63.5 111.76 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "7933828b-77da-5c3e-8ae1-5ebda93798ec")
-		(property "Reference" "#PWR0705"
+		(uuid "3290e609-3e99-50dc-a828-1078393f7d29")
+		(property "Reference" "#PWR0707"
 			(at 59.69 111.76 90)
 			(effects
 				(font
@@ -2480,7 +2556,7 @@
 				(hide yes)
 			)
 		)
-		(property "Value" "+5V"
+		(property "Value" "+3V3"
 			(at 67.056 111.76 90)
 			(effects
 				(font
@@ -2507,118 +2583,6 @@
 			)
 		)
 		(pin "1"
-			(uuid "c63b4b36-dc79-5034-9118-673dad7ba306")
-		)
-		(instances
-			(project "stack-psu"
-				(path "/b1d0e4c6-9716-56d2-94ef-c8510d4edbe0"
-					(reference "#PWR0705")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 91.44 111.76 270)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "d52db240-df47-5f9e-a40e-e401b6bca795")
-		(property "Reference" "#PWR0706"
-			(at 85.09 111.76 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 87.63 111.76 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 91.44 111.76 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 91.44 111.76 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "d5bf20e1-d5ce-550a-8d5e-69e22e743028")
-		)
-		(instances
-			(project "stack-psu"
-				(path "/b1d0e4c6-9716-56d2-94ef-c8510d4edbe0"
-					(reference "#PWR0706")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+3V3")
-		(at 63.5 114.3 270)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "3290e609-3e99-50dc-a828-1078393f7d29")
-		(property "Reference" "#PWR0707"
-			(at 59.69 114.3 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "+3V3"
-			(at 67.056 114.3 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 63.5 114.3 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 63.5 114.3 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
 			(uuid "2c091633-a5bf-586f-87de-940f70ca2526")
 		)
 		(instances
@@ -2632,7 +2596,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 91.44 114.3 90)
+		(at 91.44 111.76 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2640,7 +2604,7 @@
 		(dnp no)
 		(uuid "ee654024-5992-56d9-ad53-98517a284e71")
 		(property "Reference" "#PWR0708"
-			(at 95.25 114.3 90)
+			(at 95.25 111.76 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2649,7 +2613,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 87.884 114.3 90)
+			(at 87.884 111.76 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2657,7 +2621,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 91.44 114.3 90)
+			(at 91.44 111.76 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2666,7 +2630,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 91.44 114.3 90)
+			(at 91.44 111.76 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2688,7 +2652,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 63.5 116.84 90)
+		(at 63.5 114.3 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2696,7 +2660,7 @@
 		(dnp no)
 		(uuid "bc11d37c-fc28-5cd3-9c7a-143b5107ca3b")
 		(property "Reference" "#PWR0709"
-			(at 69.85 116.84 90)
+			(at 69.85 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2705,7 +2669,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 67.31 116.84 90)
+			(at 67.31 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2713,7 +2677,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 63.5 116.84 90)
+			(at 63.5 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2722,7 +2686,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 63.5 116.84 90)
+			(at 63.5 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2744,7 +2708,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 91.44 116.84 270)
+		(at 91.44 114.3 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2752,7 +2716,7 @@
 		(dnp no)
 		(uuid "91cbba9a-538b-51b6-ae7f-4e50448df36d")
 		(property "Reference" "#PWR0710"
-			(at 85.09 116.84 90)
+			(at 85.09 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2761,7 +2725,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 87.63 116.84 90)
+			(at 87.63 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2769,7 +2733,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 91.44 116.84 90)
+			(at 91.44 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2778,7 +2742,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 91.44 116.84 90)
+			(at 91.44 114.3 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2800,7 +2764,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 63.5 121.92 90)
+		(at 63.5 119.38 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2808,7 +2772,7 @@
 		(dnp no)
 		(uuid "298025b8-8d54-55fc-a987-a4dbb04b7cb7")
 		(property "Reference" "#PWR0711"
-			(at 69.85 121.92 90)
+			(at 69.85 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2817,7 +2781,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 67.31 121.92 90)
+			(at 67.31 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2825,7 +2789,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 63.5 121.92 90)
+			(at 63.5 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2834,7 +2798,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 63.5 121.92 90)
+			(at 63.5 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2856,7 +2820,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 91.44 121.92 270)
+		(at 91.44 119.38 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -2864,7 +2828,7 @@
 		(dnp no)
 		(uuid "695cc230-cac4-5037-94fd-b076ff018cf0")
 		(property "Reference" "#PWR0712"
-			(at 85.09 121.92 90)
+			(at 85.09 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2873,7 +2837,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 87.63 121.92 90)
+			(at 87.63 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2881,7 +2845,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 91.44 121.92 90)
+			(at 91.44 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2890,7 +2854,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 91.44 121.92 90)
+			(at 91.44 119.38 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3147,7 +3111,7 @@
 		)
 	)
 	(sheet
-		(at 39.37 30.48)
+		(at 30.48 30.48)
 		(size 35.56 20.32)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3162,7 +3126,7 @@
 		)
 		(uuid "7c9c99e2-2a6b-594d-a73a-6a9b143fa722")
 		(property "Sheetname" "INPUT"
-			(at 39.37 29.7684 0)
+			(at 30.48 29.7684 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3171,7 +3135,7 @@
 			)
 		)
 		(property "Sheetfile" "input.kicad_sch"
-			(at 39.37 52.2231 0)
+			(at 30.48 52.2231 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3188,7 +3152,7 @@
 		)
 	)
 	(sheet
-		(at 100.33 30.48)
+		(at 82.55 30.48)
 		(size 35.56 20.32)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3201,9 +3165,9 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "4fbd2cad-4b49-5705-97d9-02864ef9c2ef")
-		(property "Sheetname" "RAILS"
-			(at 100.33 29.7684 0)
+		(uuid "88ea5f8b-12aa-5f98-b681-caee0230e888")
+		(property "Sheetname" "ISOLATION"
+			(at 82.55 29.7684 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3211,8 +3175,8 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "rails.kicad_sch"
-			(at 100.33 52.2231 0)
+		(property "Sheetfile" "isolation.kicad_sch"
+			(at 82.55 52.2231 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3229,7 +3193,48 @@
 		)
 	)
 	(sheet
-		(at 160.02 30.48)
+		(at 134.62 30.48)
+		(size 35.56 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "4fbd2cad-4b49-5705-97d9-02864ef9c2ef")
+		(property "Sheetname" "RAILS"
+			(at 134.62 29.7684 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "rails.kicad_sch"
+			(at 134.62 52.2231 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "stack-psu"
+				(path "/b1d0e4c6-9716-56d2-94ef-c8510d4edbe0"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 185.42 30.48)
 		(size 35.56 20.32)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3244,7 +3249,7 @@
 		)
 		(uuid "4542a918-2b28-55d9-a970-65e46668caac")
 		(property "Sheetname" "MONITOR"
-			(at 160.02 29.7684 0)
+			(at 185.42 29.7684 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3253,7 +3258,7 @@
 			)
 		)
 		(property "Sheetfile" "monitor.kicad_sch"
-			(at 160.02 52.2231 0)
+			(at 185.42 52.2231 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3264,7 +3269,7 @@
 		(instances
 			(project "stack-psu"
 				(path "/b1d0e4c6-9716-56d2-94ef-c8510d4edbe0"
-					(page "4")
+					(page "5")
 				)
 			)
 		)
