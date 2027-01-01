@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mech"))
 import dims as d  # noqa: E402
 from dims import p  # noqa: E402
 from actuator import COLOR, boss_edges, bosses, insert, nth, paint, pol, xy  # noqa: E402
+import foot_parts as foot  # noqa: E402
 from sc import Script, circle, poly, rect, slot, turned  # noqa: E402
 
 COLOR.update(link="#e06c22", bay="#2f5d8c", foot="#26282b", cell="#3f6fb0")
@@ -74,6 +75,7 @@ def leg_frames(leg):
     return {"side": side, "hip": mul(base, wires_up), "knee": mul(turn, pos(0, 0, ACT), wires_up), "thigh": thigh,
             "crank": mul(thigh, rot("z", A if side > 0 else pi - A)),
             "shank": mul(thigh, pos(0, -L1, TOP), rot("z", side * KNEE)),
+            "foot": mul(thigh, pos(0, -L1, TOP), rot("z", side * KNEE), pos(0, -L2, 0), rot("z", side * d.TILT)),
             "rod": mul(thigh, pos(*pin, d.ROD_Z)), "pin": pin}
 
 
@@ -319,7 +321,7 @@ def shank(s, side):
     asm, name = f"Голень {n} в сборе", f"Голень {n}"
     a = -d.KNEE_MID
     x, y = side * d.CRANK * cos(a), d.CRANK * sin(a)
-    group(s, asm, num, f"Голень {n} в сборе со стопой")
+    group(s, asm, num, f"Голень {n} в сборе")
     s.part(name, f"{num}.01", f"Голень {n}, PETG", parent=asm)
     s.sketch(f"{name}: колено", circle(0, 0, "22 mm"))
     s.extrude(f"{name}: колено", f"{name}: проушина колена", "5 mm", "new", body_name=name)
@@ -327,11 +329,23 @@ def shank(s, side):
     q = [(-8 * -uy, -8 * ux), (x + 6.5 * uy, y - 6.5 * ux), (x - 6.5 * uy, y + 6.5 * ux), (8 * -uy, 8 * ux)]
     s.sketch(f"{name}: рычаг", circle(x, y, "16 mm"), poly(*q))
     s.extrude(f"{name}: рычаг", f"{name}: рычаг", "5 mm")
-    s.sketch(f"{name}: балка", circle(0, "-L2", "16 mm"), poly((-9.5, 0), (9.5, 0), ("7 mm", "-L2"), ("-7 mm", "-L2")))
+    lean, L = atan2(d.ANKLE[0], -d.ANKLE[1]), hypot(*d.ANKLE)   # the beam runs to the ankle, not to the middle of the ball
+    c_, s_ = cos(lean), sin(lean)
+
+    def along(u, v):
+        return [round(side * (c_ * u - s_ * v), 6), round(s_ * u + c_ * v, 6)]
+
+    s.sketch(f"{name}: балка", circle(*along(0, -L), "16 mm"), poly(*[along(*q) for q in ((-9.5, 0), (9.5, 0), (7, -L), (-7, -L))]))
     s.extrude(f"{name}: балка", f"{name}: балка", "5 mm")
-    s.sketch(f"{name}: ребро", poly(("0 mm", "-14 mm"), ("12 mm", "-28 mm"), ("12 mm", "-L2 + 26 mm"), ("6 mm", "-L2 + 8 mm"), ("0 mm", "-L2 + 4 mm")),
-             plane={"origin": [0, 0, 0], "x_dir": [0, 0, 1], "y_dir": [0, 1, 0]})
+    s.sketch(f"{name}: ребро", poly((0, -14), (12, -28), (12, 26 - L), (6, 2 - L), (0, 2 - L)),
+             plane={"origin": [0, 0, 0], "x_dir": [0, 0, 1], "y_dir": [*along(0, 1), 0]})
     s.extrude(f"{name}: ребро", f"{name}: ребро жёсткости", "5 mm", direction="symmetric")
+
+    def xy(u, v):
+        q = d.from_foot(u, v)
+        return [round(side * q[0], 6), round(q[1], 6)]
+
+    foot.blade(s, name, side, xy)
     s.sketch(f"{name}: опора", circle(0, 0, "8 mm"))
     s.extrude(f"{name}: опора", f"{name}: опора на 625", "1 mm", direction="negative")
     s.sketch(f"{name}: платик", circle(x, y, "6 mm"), offset="5 mm")
@@ -340,20 +354,7 @@ def shank(s, side):
     s.hole(f"{name}: палец", [x, y, 5.5], "4.1 mm")
     s.sketch(f"{name}: гайка", hexagon(x, y, 7.2))
     s.extrude(f"{name}: гайка", f"{name}: гнездо гайки M4", "2.4 mm", "cut")
-    s.hole(f"{name}: стопа", [0, "-L2", 5], "8 mm")
     paint(s, [name], "link", "PETG")
-    foot = f"Стопа {tag}"
-    s.part(foot, "RD-06.02", "Стопа, TPU 95A", parent=asm)
-    r = p.FOOT_R * 1000
-    s("solid.sphere", diameter="2*FOOT_R", center=[0, "-L2", 2.5], operation="new", body_name=foot, name=f"{foot}: шар")
-    s.body = foot
-    s.sketch(f"{foot}: паз", rect(-8.1, -L2, 8.1, -L2 + r + 1), circle(0, "-L2", "16.2 mm"), offset="-0.05 mm")
-    s.extrude(f"{foot}: паз", f"{foot}: паз под голень", "5.1 mm", "cut")
-    s.sketch(f"{foot}: ребро", rect(-2.6, -L2 + 3.8, 2.6, -L2 + r + 1), offset="5 mm")
-    s.extrude(f"{foot}: ребро", f"{foot}: паз под ребро", "12 mm", "cut")
-    s.sketch(f"{foot}: пробка", circle(0, "-L2", "7.8 mm"), offset="-0.5 mm")
-    s.extrude(f"{foot}: пробка", f"{foot}: замок в отверстии", "6 mm")
-    paint(s, [foot], "foot", "TPU")
     zn = -TOP + d.THIGH_T - d.KNEE_T                          # inner side of the knee, shank frame
     k = "" if side > 0 else " (П)"                           # component names are unique; the parts list goes by number
     std(s, asm, "BHCS M5x25", f"Винт M5×25{k}", "ISO 7380-1 M5×25", [(0, 0, 5)], [0, 0, 1], family="button_head_cap_screw", size="M5", length=25)
@@ -397,22 +398,47 @@ def drives():
     return out
 
 
-def build(actuator):
+def start():
     s = Script()
     s.params(PARAMS)
-    for name, rho in (("PETG", 1.27), ("TPU", 1.21), ("Д16Т", 2.78), ("FR4", 1.85), ("Латунь", 8.5), ("Подшипник (экв.)", 5.60)):
+    for name, rho in (("PETG", 1.27), ("TPU", 1.21), ("Сталь", 7.85), ("Д16Т", 2.78), ("FR4", 1.85), ("Латунь", 8.5), ("Подшипник (экв.)", 5.60)):
         s("material.create", name=name, density_g_cm3=rho)
+    return s
+
+
+def foot_pair():
+    """Two feet for a picture, V upwards: in the air and pressed to the stop. Cut by x = 0."""
+    s = start()
+    shank(s, 1)
+    foot.build(s, group, std, with_spring=False)
+    for i in (0, 1):
+        foot.spring(s, f"Пружина {i}", "root", d.TRAVEL * i)
+    s("component.activate", component="root")
+    s("occurrence.ground", occurrence="Голень левая в сборе:1", grounded=False)
+    for i in (0, 1):
+        m = mul(pos(0, -40 * i, 0), rot("x", pi / 2))
+        up = mul(m, pos(0, d.TRAVEL * i, 0))
+        for name, to in (("Голень левая в сборе", mul(m, rot("z", -d.TILT), pos(0, L2, 0))), (foot.CAP, up), (foot.EYE, m), (f"Пружина {i}", up)):
+            if i and name[-1] != "1":
+                s("occurrence.copy", component=name, parent="root")
+            s("occurrence.move", occurrence=f"{name}:{1 if name[-1] in '01' else i + 1}", to_matrix=flat(to))
+    return s
+
+
+def build(actuator):
+    s = start()
     frame(s)
     thigh(s)
     crank(s)
     for side in (1, -1):
         shank(s, side)
     rod(s)
+    foot.build(s, group, std)
     s("component.activate", component="root")
     s("occurrence.move", occurrence="Рама:1", to_matrix=flat(PLATE), move_grounded=True)
     seen = {}
     f = {leg: leg_frames(leg) for leg in p.LEGS}
-    for part, key in (("Бедро в сборе", "thigh"), ("Кривошип в сборе", "crank"), ("Тяга в сборе", "rod")):
+    for part, key in (("Бедро в сборе", "thigh"), ("Кривошип в сборе", "crank"), ("Тяга в сборе", "rod"), (foot.CAP, "foot"), (foot.EYE, "foot")):
         for i, leg in enumerate(p.LEGS):
             if i:
                 s("occurrence.copy", component=part, parent="root")
@@ -486,11 +512,15 @@ def joints(components):
         join("revolute", f"{leg} колено", [th], [sh], f["shank"])
         join("revolute", f"{leg} палец кривошипа", [cr], [ro], f["rod"])
         join("revolute", f"{leg} палец голени", [ro], [sh], mul(f["rod"], pos(0, -L1, 0)))
+        cap, eye = (occ[f"{q}:{i + 1}"] for q in (foot.CAP, foot.EYE))
+        up_v = mul(f["foot"], rot("x", -pi / 2))              # z along the guide, upwards
+        join("rigid", f"{leg} датчик стопы", [sh], [eye], up_v)
+        join("slider", f"{leg} стопа", [sh], [cap], up_v, limits=[[0, d.TRAVEL]])
         cable(s, leg, f, inside(hip, "Корпус мотора"), inside(knee, "Крышка"))
     studies(s)
     s("explode.create", name="Разнесённая нога", moves=[
         {"occurrence": occ[f"{n}:1"], "translate": at(leg_frames("FL")["thigh"], 0, 0, dz, 0)}
-        for n, dz in (("Бедро в сборе", 60), ("Кривошип в сборе", 110), ("Голень левая в сборе", 150), ("Тяга в сборе", 190))])
+        for n, dz in (("Бедро в сборе", 60), ("Кривошип в сборе", 110), ("Голень левая в сборе", 150), (foot.EYE, 150), (foot.CAP, 150), ("Тяга в сборе", 190))])
     return s
 
 
@@ -507,7 +537,7 @@ def rotors(leg):
 
 
 STRIDE, LIFT, STEPS = 0.5 * 0.11 * 1000, 40.0, 44             # 0.5 m/s, T_CYCLE and SWING_H of gait.c
-STUDIES = ("Рысь 0,5 м/с", "Ход колена", "Ход бедра")
+STUDIES = ("Рысь 0,5 м/с", "Ход колена", "Ход бедра", "Ход стопы")
 
 
 def cable(s, leg, f, saddle, tab):
@@ -539,6 +569,7 @@ def studies(s):
     for name, a, b in ((STUDIES[1], (HIP, p.KNEE_RANGE[1]), (HIP, p.KNEE_RANGE[0])), (STUDIES[2], (p.HIP_RANGE[0], KNEE), (p.HIP_RANGE[1], KNEE))):
         ends = [drive_angles("FL", *a), drive_angles("FL", *b)]
         s("motion.study", name=name, steps=24, keys=[{"joint": j, "points": [[0, ends[0][n]], [24, ends[1][n]]]} for n, j in enumerate(rotors("FL"))])
+    s("motion.study", name=STUDIES[3], steps=24, keys=[{"joint": "FL стопа", "points": [[0, 0], [12, d.TRAVEL], [24, 0]]}])
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mech"))
 import dims as d  # noqa: E402
 from dims import p  # noqa: E402
 from draw_actuator import AXES  # noqa: E402
+import foot_parts as foot  # noqa: E402
 from robot import A, HIP, HX, KNEE, L1, L2, SX, TOP  # noqa: E402
 from sheets import Drawing, Ink, num  # noqa: E402
 
@@ -32,6 +33,8 @@ def general(g):
     g.balloon(f, g.part("Голень правая"), (6, -80, 5), (110, -50), bom)
     g.balloon(f, g.part("Кривошип", inside="Кривошип в сборе:2"), (d.CRANK, 6, TOP + 5), (110, 34), bom)
     g.balloon(f, g.part("Тяга", inside="Тяга в сборе:2"), (5, -60, 5), (110, 6), bom)
+    g.balloon(f, g.part("Подошва", inside=f"{foot.CAP}:2"), (0, 2, 2.5 + p.FOOT_R * 1000), (110, -78), bom)
+    g.balloon(f, g.part("Прижим", inside=f"{foot.EYE}:2"), (0, d.CLAMP_V[1], 9), (110, -64), bom)
     g.balloon(lv, g.part("Голень левая"), (-6, -80, 5), (92, -30), bom)
     g.balloon(t, g.part("Крышка", inside="Привод бедра:2"), (d.OD / 2, 0, 9), (110, 4), bom)
     g.balloon(t, g.part("Крышка", 2, inside="Привод колена левый:1"), (d.OD / 2, 0, 9), (110, 46), bom)
@@ -140,7 +143,7 @@ def scheme(g):
 def leg(g):
     g.sheet("RD-04 СБ Нога", "a3", kind="Сборочный чертёж", scale="1:1.5", title="Нога левая", number="RD-04 СБ", tolerances="Размеры для справок")
     th = g.part("Бедро в сборе")
-    group = [g.part(n).path for n in ("Бедро в сборе", "Кривошип в сборе", "Тяга в сборе", "Голень левая в сборе")]
+    group = [g.part(n).path for n in ("Бедро в сборе", "Кривошип в сборе", "Тяга в сборе", "Голень левая в сборе", foot.CAP, foot.EYE)]
     v = g.view(FLAT, 125, 212, part=th, source={"occurrences": group})
     s = g.section(v, [(-35, 0), (150, 0)], 125, 122, arrows="left")
     g.view("iso_left", 335, 190, scale="1:1.5", source={"occurrences": group})
@@ -154,7 +157,7 @@ def leg(g):
            "2. Гайку M5 затянуть до выборки люфта, контргайки нет — фиксатор средней прочности; голень проворачивается под собственным весом.\n"
            "3. Подшипники 624ZZ запрессовать в тягу. Пальцы — винты M4×10 с низкой гайкой в шестигранном гнезде.\n"
            "4. Плоскость тяги параллельна плоскости ноги; осевой зазор до головок винтов бедра не менее 1 мм.\n"
-           "5. Нога правая — зеркальная, с голенью RD-07.", 24, 68, 2.8, wrap_mm=200)
+           "5. Нога правая — зеркальная, с голенью RD-07. Стопа RD-10 и датчик RD-11 одинаковые, по RD-10 СБ.", 24, 68, 2.8, wrap_mm=200)
 
 
 def spine(g):
@@ -231,6 +234,65 @@ def thigh(g):
            "от середины хода.", 24, 82, 2.8, wrap_mm=205)
 
 
+
+def paw(g):
+    g.sheet("RD-10 СБ Стопа", "a3", kind="Сборочный чертёж", scale="4:1", title="Стопа с датчиком", number="RD-10 СБ, RD-11 СБ", tolerances="Размеры для справок")
+    q = g.part("Колпачок")
+    v = g.view("top", 86, 205, part=q, source={"occurrences": [g.part(n).path for n in ("Голень левая в сборе", foot.CAP, foot.EYE)]}, scale="1:1")
+    s = g.section(v, [(0, -14), (0, 24)], 262, 187, arrows="left")
+    g.q("drawing.view.edit", view=s, set={"scale": "4:1"})
+    f = d.FOOT_PCB
+    for name, at, hint, text in (
+            ("Прижим", (-92, 34), (0, 16.6, 8), "RD-11.01 Прижим"),
+            ("Винт M2×6 прижима", (-92, 22), (0, 1.9, 2), "Винт M2×6"),
+            ("Плата датчика", (-92, 8), (0, 9, d.BLADE_T + f[2]), "Плата robodog-foot"),
+            ("Оптодатчик", (-92, -6), (1.5, d.SENSOR_V, 9.5), "Датчик TCPT1300X01"),
+            ("Колпачок", (-92, -19), (0, 5.5, d.LIGHT_Z + 0.4), "шторка"),
+            ("Винт M2×6 ограничителя", (52, 2), (0, 1.9, 2), "Винт M2×6, ограничитель"),
+            ("Колпачок", (52, 30), (0, d.CAP_TOP, -7), "RD-10.01 Колпачок"),
+            ("Подошва", (52, -22), (0, 1, 2.5 - p.FOOT_R * 1000), "RD-10.02 Подошва"),
+            ("Пружина стопы", (52, -38), (0, -6, 0), "RD-10.03 Пружина")):
+        g.call(s, hint, at, text, part=g.part(name))
+    g.note("RD-06.01 Голень, лопатка", 276, 250, 3)
+    g.note("M 1:1", 48, 122, 3)
+    wire, out, free, turns = d.SPRING
+    g.note(f"1. Ход колпачка {num(d.TRAVEL)} мм до жёсткого упора лопатки в дно паза. Показано без нагрузки: шторка открывает щель датчика на {num(100 * p.light(0), 0)} %.\n"
+           f"2. Пружина RD-10.03: проволока {num(wire)}, наружный Ø{num(out)}, длина {num(free)}, {num(turns, 0)} рабочих витка + 2 поджатых, торцы шлифовать; {num(p.FOOT_K / 1000)} Н/мм; "
+           f"в стопе {num(p.FOOT_PRELOAD, 1)} Н без нагрузки и {num(p.FOOT_PRELOAD + p.FOOT_K * p.FOOT_TRAVEL, 1)} Н на упоре.\n"
+           "3. Порядок: втулку M2 вплавить в лопатку; припаять провода, положить плату и прижим, винт не затягивать; вложить пружину, надеть колпачок, ввернуть ограничитель; "
+           "сдвигом платы ±1 мм выставить сигнал без нагрузки на 96 % полного, затянуть прижим; натянуть подошву до щелчка валика.\n"
+           "4. Колпачок ходит по лопатке под собственным весом, без заеданий. Смазка — сухой фторопласт, не масло: пыль и плёнка на датчике.\n"
+           "5. Провода 3 × 30 AWG скрутить, вести по ребру голени к колену, петля по RD-00 Э4. Кол. 4 шт.", 24, 92, 2.8, wrap_mm=205)
+
+
+def cap(g):
+    q = g.part("Колпачок")
+    g.sheet("RD-10.01 Колпачок", "a3", q, scale="3:1")
+    t = g.view(((0, -1, 0), (0, 0, 1)), 85, 225)
+    g.marks(t)
+    s = g.section(t, [(0, -12), (0, 12)], 205, 205, arrows="left")
+    w = g.section(t, [(-14, 2.5), (14, 2.5)], 85, 114)
+    g.view("iso", 340, 215, scale="3:1")
+    b, room, top = d.BLADE_W / 2 + d.GUIDE, d.ROOM, d.CAP_TOP
+    z0, z1 = -d.GUIDE, d.BLADE_T + d.GUIDE
+    g.faces(s, (3, 8, z0), (5.8, 8, z1), 12, "vertical", tol=0.05)
+    g.faces(s, (0, top, -5), (4, -d.TRAVEL, 1), 10, "horizontal")
+    g.faces(s, (0, top, -5), (0, d.SPRING_V, 2.5), 18, "horizontal", tol=0.1)
+    g.faces(w, (-b, 8, 3), (b, 8, 3), 12, "horizontal", tol=0.05)
+    g.faces(t, (-room[0] / 2, 10, 6), (room[0] / 2, 10, 6), 20, "horizontal")
+    g.faces(t, (-room[2] / 2, 10, 9), (room[2] / 2, 10, 9), 27, "horizontal")
+    g.cyl(w, (0, 12, d.BALL_Z + d.COLLAR_R), -70)
+    g.cyl(w, (0, 9, d.BALL_Z + d.CAP_R), -56)
+    g.cyl(w, (0, 6.5, d.BALL_Z + d.BEAD_R), -64)
+    g.faces(w, (0, top, -5), (0, d.SOLE_TOP + 0.2, -8), 14, "vertical")
+    g.cyl(s, (d.SPRING_HOLE / 2, -5, d.BALL_Z), -14)
+    g.cyl(s, (0.85, d.KEEPER_V, -2), -12)
+    g.cyl(s, (2.1, d.KEEPER_V, -6), -20)
+    g.note(f"1. Чёрный PETG, проверить непрозрачность на 950 нм: датчик за пластиной 1,2 мм не должен видеть свой светодиод.\n2. Печать открытой стороной вверх, 100 %, слой 0,12; поддержка только под шторкой.\n"
+           f"3. Шторка толщиной {num(d.SHUTTER_T)}: на высоте {num(d.SHUTTER_V)} от центра шара её кромка в {num(d.LIGHT_Z - z0)} от дальней стенки паза, наклон {num(d.SHUTTER_SLOPE)} мм/мм.\n"
+           f"4. Паз {num(2 * b)} × {num(z1 - z0)} — направляющая, подогнать по лопатке: зазор {num(d.GUIDE)} на сторону.\n5. Ø1,7 — под самонарезание винта M2. Кол. 4 шт.", 190, 130, 2.8, wrap_mm=200)
+
+
 def crank(g):
     q = g.part("Кривошип")
     g.sheet("RD-05.01 Кривошип", "a4", q, scale="2:1")
@@ -263,14 +325,21 @@ def shank(g):
     g.view("iso", 345, 190, scale="1:1")
     g.dia(t, (2.55, 0, 5), (-104, -28), note=" ось колена")
     g.dia(t, (x + 2.05, y, 5.5), (-80, 52), note=" палец тяги")
-    g.between(t, (2.55, 0, 5), (4, -L2, 5), -30, tol=0.2)
     g.between(t, (2.55, 0, 5), (x + 2.05, y, 5.5), 24, "aligned", tol=0.05)
-    g.dia(t, (4, -L2, 5), (100, 34), note=" замок стопы")
     g.rad(t, (11, 0, 5), (-58, 36))
-    g.rad(t, (0, -L2 - 8, 5), (118, -22))
+    w = d.BLADE_W / 2
+    on = lambda u, v, z=5.0: (*d.from_foot(u, v), z)  # noqa: E731
+    g.faces(t, on(-w, 8, 2), on(w, 8, 2), 14, "aligned", tol=0.05)
+    hole = on(1.6, d.CLAMP_SCREW_V)
+    g.dia(t, hole, (112, 40), note=" ↧4 под втулку M2")
+    g.between(t, (2.55, 0, 5), hole, -34, tol=0.1)
+    g.between(t, (2.55, 0, 5), hole, -14, "vertical", tol=0.1)
+    line = [(-y_, x_) for x_, y_ in (d.from_foot(0, -4), d.from_foot(0, 24))]
+    g.section(t, line, 330, 120, arrows="left")
     g.faces(s, (0, 8, 0), (0, 8, 5), 10, "vertical")
     g.note(f"1. Печать плоскостью z = 0 на стол, 5 периметров, заполнение 50 %.\n2. Угол между осью голени и рычагом {num(180 - degrees(-d.KNEE_MID) + 0, 1)}° задан серединой хода колена.\n"
-           "3. Гнездо гайки M4 — шестигранник 7,2 × 2,4 со стороны бедра.\n4. Ребро 5 × 7 по оси, скосы 45°. Кол. 2 шт.; голень правая RD-07.01 — зеркально, 2 шт.", 24, 92, 2.8, wrap_mm=205)
+           f"3. Гнездо гайки M4 — шестигранник 7,2 × 2,4 со стороны бедра.\n4. Лопатка стопы {num(d.BLADE_W)} × {num(d.BLADE_T)} наклонена к оси на {num(degrees(d.TILT), 1)}°: в стойке она вертикальна. Её грани — направляющая колпачка: без слоновьей ноги и наплывов.\n"
+           f"5. Отверстие Ø3,2 ↧4 под вплавляемую втулку M2; паз {num(d.KEEPER_SLOT[0])} × {num(d.KEEPER_SLOT[1])} со стороны стола — под винт ограничителя.\n6. Ребро 5 × 7 по оси, скосы 45°. Кол. 2 шт.; голень правая RD-07.01 — зеркально, 2 шт.", 24, 92, 2.8, wrap_mm=205)
 
 
 def pads(g):
@@ -327,6 +396,10 @@ def harness(g):
             box(hx - 14, y, 28, 20, f"M{n} {leg_}", "бедро")
             term = "R20 = 120" if j == 0 else "без R20"
             box(kx - 14, y, 28, 20, f"M{n + 1} {leg_}", "колено", term)
+            fy = y + 26 if j == 0 else y - 19
+            box(kx - 14, fy, 28, 13, "датчик стопы", "robodog-foot")
+            k.line((kx, y + 20), (kx, fy), kind="thin") if j == 0 else k.line((kx, y), (kx, fy + 13), kind="thin")
+            k.text(kx + 2, y + 21.6 if j == 0 else y - 4.4, "W6", 2.8)
             a, b = y + 14, y + 6
             for y0, y1, xx, kind in ((91, a, x + sx * 10, "visible"), (55, b, x + sx * 16, "thin")):
                 k.line((x + sx * 3, y0), (xx, y0), (xx, y1), (hx - sx * 14, y1), kind=kind)
@@ -344,8 +417,9 @@ def harness(g):
             ("W2", "трансивер — S1c, S2c", "3 × 26 AWG, CANH/CANL свить", "170", "2", "пайка"),
             ("W3", "S1, S2 — привод бедра", "2 × 18 AWG + 3 × 26 AWG", "80", "4", "VBAT, GND — пайка на TP1, TP2; CAN — GH 3 pin в J1"),
             ("W4", "бедро — колено, питание", "2 × 18 AWG силикон", "175", "4", "пайка на TP1, TP2 обеих плат"),
-            ("W5", "бедро — колено, CAN", "3 × 26 AWG, CANH/CANL свить", "175", "4", "GH 3 pin: J2 бедра — J1 колена"))
-    cols = (0, 14, 66, 126, 142, 154, 256)
+            ("W5", "бедро — колено, CAN", "3 × 26 AWG, CANH/CANL свить", "175", "4", "GH 3 pin: J2 бедра — J1 колена"),
+            ("W6", "датчик стопы — колено", "3 × 30 AWG силикон, скрутить", "300", "4", "пайка на W1–W3 платы robodog-foot; GH 4 pin в J3: 1 +3V3, 2 LED, 3 OUT"))
+    cols = (0, 14, 66, 126, 142, 154, 292)
     for i, row in enumerate(rows):
         for x, cell in zip(cols, row):
             tb.text(x + 1.5, -6.5 * i - 4.6, cell, 2.6)
@@ -359,7 +433,8 @@ def harness(g):
            "2. CAN — одна линия от M2 через M1, S1c, трансивер, S2c и M5 до M6; терминаторы 120 Ом (R20) только на M2 и M6. "
            "Ветви FR и RR — ответвления не длиннее 0,3 м.\n"
            f"3. W4 и W5 связать в жгут Ø{num(d.CABLE_D, 0)}; свободная петля между стяжками {num(d.CABLE_L, 0)} мм, радиус изгиба не менее 10 мм.\n"
-           "4. Длины W1–W3 — по модели без учёта узла питания, уточнить по месту. W1, W2 вести по верхней кромке хребтины, стяжки — через окна облегчения.", 24, 60, 2.8, wrap_mm=205)
+           f"4. W6 вести по ребру голени; свободная петля у колена {num(d.FOOT_WIRE_L, 0)} мм между стяжками на ребре и на полке бедра, радиус изгиба не менее 4 мм.\n"
+           "5. Длины W1–W3 и W6 — по модели без учёта узла питания, уточнить по месту. W1, W2 вести по верхней кромке хребтины, стяжки — через окна облегчения.", 24, 57, 2.8, wrap_mm=205)
 
 
 def bay(g):
@@ -397,7 +472,7 @@ def spacer(g):
     return ln
 
 
-SHEETS = (general, scheme, harness, leg, spine, bay, thigh, spacer, crank, shank, rod, pads)
+SHEETS = (general, scheme, harness, leg, paw, spine, bay, thigh, spacer, crank, shank, cap, rod, pads)
 
 
 def main(path, pdf, skip=False, only=None):
