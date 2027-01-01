@@ -3,7 +3,7 @@
 Read by sim/ (MJCF, loads), mech/ (CAD) and gen_params.py (C header for the firmware).
 Units: m, kg, s, N, rad, ohm, unless the name says otherwise. Where a number comes from: docs/calculations.md.
 """
-from math import pi, sqrt
+from math import acos, pi, sqrt
 
 G = 9.81
 
@@ -19,6 +19,29 @@ STAND_H = 0.204          # hip axis above ground when standing
 # joint limits: hip 0 = thigh straight down, + = knee backwards; knee 0 = straight leg
 HIP_RANGE = (-0.6, 1.7)
 KNEE_RANGE = (-2.55, -0.45)
+
+# ---------------------------------------------------------------- foot: a cap on a spring, an optical sensor sees its travel
+FOOT_TILT = acos((STAND_H - FOOT_R) / (L1 + L2))       # cap slides along this line, vertical when the robot stands; to the shank
+FOOT_TRAVEL = 0.002      # then a hard stop takes the load
+FOOT_K = 3900.0          # N/m, mech/foot.py
+FOOT_PRELOAD = 2.0       # N
+# TCPT1300X01 datasheet, figure 13: share of the light against the depth of the shutter below the optical axis, mm
+OPTO_CURVE = ((-0.50, 1.0), (-0.40, 0.997), (-0.35, 0.994), (-0.30, 0.981), (-0.25, 0.961), (-0.20, 0.931), (-0.15, 0.875),
+              (-0.10, 0.770), (-0.05, 0.631), (0.00, 0.490), (0.05, 0.349), (0.10, 0.244), (0.15, 0.158), (0.20, 0.110),
+              (0.25, 0.081), (0.30, 0.060), (0.35, 0.045), (0.40, 0.032), (0.50, 0.016), (0.60, 0.006), (1.00, 0.004))
+SHUTTER_SLOPE = 0.25     # mm of depth per mm of travel: the edge of the shutter is slanted
+
+
+def light(travel_mm, offset_mm=0.0):
+    """Share of the full light; the board is set so that half the light passes at half the travel."""
+    s = SHUTTER_SLOPE * (travel_mm - FOOT_TRAVEL * 500) + offset_mm
+    for (a, u), (b, v) in zip(OPTO_CURVE, OPTO_CURVE[1:]):
+        if s <= b:
+            return u + (v - u) * max(0.0, s - a) / (b - a)
+    return OPTO_CURVE[-1][1]
+
+
+FOOT_ON, FOOT_OFF = 0.5, 0.3                           # mm of travel: contact begins, ends
 
 # ---------------------------------------------------------------- motor: generic 5010 360KV 12N14P
 KV = 360.0               # rpm/V
@@ -51,7 +74,8 @@ TAU_CONT = I_CONT * KT * RATIO * GEAR_EFF
 # checked against the CAD volumes by mech/build.py
 M_ACT = 0.275                      # motor, gearbox, bearings, screws, joint board
 M_THIGH_LINK = 0.088               # thigh, crank, rod
-M_SHANK = 0.032                    # shank, foot
+M_SHANK = 0.030                    # shank, foot, sensor board
+M_CAP = 0.011                      # part of it: slides on the spring
 M_BATTERY = 0.190
 M_FRAME = 0.257                    # spine, battery bay, screws, bumpers of the hips
 M_ELEC = 0.120                     # brain, wiring, switch, connectors

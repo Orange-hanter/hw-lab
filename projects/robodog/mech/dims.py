@@ -53,6 +53,47 @@ BAY_HOLES = [(x, y) for x in (-86, 0, 86) for y in (-37, 37)]
 KNEE_BRG, KNEE_T = (5.0, 16.0, 5.0), 14.0        # 625ZZ, two per knee; depth of the knee boss
 KNEE_MID = sum(p.KNEE_RANGE) / 2
 
+# ---- foot, in its own frame: origin in the middle of the ball, V up along the guide, U across in the plane of the leg, z as in the shank
+TILT = p.FOOT_TILT                               # V to the axis of the shank
+TRAVEL = p.FOOT_TRAVEL * 1000
+BALL_Z = 2.5                                     # middle of the 5 mm shank plate
+BLADE_W, BLADE_T, ROOT = 12.0, 5.0, 17.5         # end of the shank: a flat blade from V = 0 up to V = ROOT
+GUIDE = 0.15                                     # clearance of the blade in the cap on every side
+CAP_R, CAP_TOP = 9.5, 14.0                       # printed cap under the TPU sole
+SOLE_TOP = 9.8                                   # sole from the ground to here, the collar of the cap begins at 10
+COLLAR_R, BEAD_R, BEAD_V = 11.0, 10.2, (5.5, 7.5)        # bead that holds the sole
+SPRING = (0.6, 5.0, 8.0, 4.0)                    # wire, outside, free length, active coils. TODO verify: no stock part found
+SPRING_V, SPRING_HOLE = -7.5, 5.7                # seat, hole
+SENSOR = (5.5, 4.0, 4.0, 3.0, 2.8)               # TCPT1300X01: across the gap, along it, height, gap, depth of the gap
+AXIS_H = 3.0                                     # its optical axis above the board
+FOOT_PCB = (10.0, 15.0, 0.8)                     # U, V, thickness
+PCB_V0 = 1.0                                     # lower edge of the board
+SENSOR_V = 5.0                                   # slit of the sensor
+ADJUST = 1.0                                     # the board moves +-ADJUST along V to set the light at no load
+LIGHT_Z = BLADE_T + FOOT_PCB[2] + AXIS_H
+SHUTTER_T, SHUTTER_SLOPE, SHUTTER_L = 1.2, p.SHUTTER_SLOPE, 6.0     # shutter in the gap: thickness, slant of its edge, length
+SHUTTER_V = SENSOR_V - TRAVEL / 2                # here the edge is on the optical axis: half the light at half travel
+ROOM = (10.4, 7.0, 6.6, 10.3)                    # sensor room in the cap: width of the board part and its top, of the sensor part and its top
+CLAMP_WIRES = (-3.9, -2.1, 2.1, 3.9)            # grooves for the wires, U; three are used
+CLAMP_V = (11.6, 16.6)                           # clamp of the board: holds the wires and closes the room
+CLAMP_SCREW_V, KEEPER_V = 13.5, 4.0              # M2 into an insert in the blade; M2 in the cap, runs in a slot of the blade
+PCB_SLOT = (2.3, CLAMP_SCREW_V - ADJUST - 1.15)  # open slot of the board for that screw: width, lower end
+KEEPER_SLOT = (2.2, 3.0)                         # width, depth from the side without the sensor
+KEEPER_Z = -3.6                                  # seat of its head; screw M2x6
+
+
+FOOT_WIRE, FOOT_WIRE_L = 1.8, 76.0               # 3 x 30 AWG silicone, twisted; free length between the ties at the knee
+FOOT_TIES = ((-10.8, 35.0, THIGH_T + 1.1), (0.0, -30.0, THIGH_T + 1 + 12 + 1.1))   # knee axis at the origin: rail of the thigh; top of the rib, straight leg
+
+
+def from_foot(u, v):
+    """Foot frame -> shank frame of a left leg."""
+    c, s = cos(TILT), sin(TILT)
+    return c * u - s * v, -p.L2 * 1000 + s * u + c * v
+
+
+ANKLE = from_foot(0.0, 20.0)                     # the beam of the shank ends here
+
 # ---- mechanical stops: a TPU bumper takes the load STOP_GAP after the soft limit
 STOP_GAP = radians(2.0)
 PAD_BASE, PAD_GAP, PAD_SKIN = 1.0, 2.0, 1.0      # hollow bumper: its skin bends into the gap, then the stop is solid
