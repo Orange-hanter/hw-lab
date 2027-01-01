@@ -138,6 +138,22 @@ def pin(t):
     return c - [cy(3.4, y - PIN["t"], y, x, z) for x, z in pin_holes()]
 
 
+def clamp(q, normal, turn):
+    """Placement of a tie saddle: local X along the cable, local Z away from the face. turn 0: along +X on a -Y face, along -Y on a -X face; 90: up."""
+    return Pos(*q) * (Rot(0, -turn, 0) * Rot(90, 0, 0) if normal == "-y" else Rot(0, -90, 0) * Rot(0, 0, turn - 90))
+
+
+def saddles(link):
+    """Blocks with a tunnel under the cable: a tie goes through the tunnel and round the bundle."""
+    l, w, h = SADDLE
+    out = []
+    for q, normal, turn in CLAMPS[link]:
+        at = clamp(q, normal, turn)
+        out.append(at * box(-l / 2, l / 2, -w / 2, w / 2, TIE[1], h))
+        out += [at * box(*sorted((s * l / 2, s * TIE[0] / 2)), -w / 2, w / 2, -0.5, TIE[1] + 0.1) for s in (-1, 1)]
+    return out
+
+
 # ------------------------------------------------------------------ printed parts, link frames
 def base():
     """World frame. Open from below: the servo goes in from there and hangs on two posts, the electronics tray is behind."""
@@ -157,7 +173,7 @@ def base():
     c -= box(-s / 2, -s / 2 + w, -12, 12, 8, 20)                             # wires to the board
     c -= [cx(3.4, -s / 2, -s / 2 + w, y, z) for y in (-30, 30) for z in (12, 30)]
     c -= box(s / 2 - w, s / 2, -30, 30, 14, 30)                              # the base servo needs air
-    return c
+    return c + saddles("base")
 
 
 def tray():
@@ -188,7 +204,7 @@ def turret():
     c -= cz(HORN["d"] + 1, Z_BRG1[0] + dz, Z_HORN1 + dz)
     c -= [cz(3.4, Z_HORN1 + dz, z1 + dz, x, y) for x, y in ring4(HORN["pcd"] / 2)]
     c -= [cz(6.2, z1 - 3.5 + dz, z1 + dz, x, y) for x, y in ring4(HORN["pcd"] / 2)]
-    return c - cz(6, Z_HORN1 + dz, z1 + dz)
+    return c - cz(6, Z_HORN1 + dz, z1 + dz) + saddles("turret")
 
 
 def upper_arm():
@@ -199,8 +215,8 @@ def upper_arm():
     c -= box(L2 + STD["off"] - STD["case"][0] / 2 - STD["ear_l"] / 2 - 0.3, WEB2[1], Y_EARS, y, -10.3, 10.3)      # the rear ear goes in through the cheek
     c -= Pos(L2, 0, 0) * idler_seat()
     c -= [Pos(L2, 0, 0) * h for h in ear_holes()]
-    c -= box(24, WEB2[0] - 8, -y, y, -6, 6)                                  # lighter, cable ties
-    return c - box(*WEB2, -14, 1, -8, 8)                                     # cables
+    c -= box(32, 50, -y, y, -6, 6)                                           # lighter; leads of the elbow servo
+    return c - box(*WEB2, -14, 1, -8, 8) + saddles("upper")                  # lead of the elbow servo
 
 
 def forearm():
@@ -212,11 +228,12 @@ def forearm():
     top = X_HORN4 + STD["top"]
     c = cheeks(x1, CHEEK) + box(x0, x1, -y, y, -R_CHEEK, R_CHEEK) + box(x0, x1, -13, 13, -19, 40)
     c += box(x0, top + 2.6, -w / 2 - 3, w / 2 + 3, a - 3, b + 3)
+    c += box(x1 - 0.1, WING4, 12, y, -R_CHEEK, R_CHEEK)                        # stiffens the plate against the twist of the driven cheek
     c += cx(HOUSE4, top - 1, X_BRG4[1])
     c -= box(x0, top + 0.5, -w / 2 - GAP, w / 2 + GAP, a - GAP, b + GAP)
     c -= cx(HORN["d"] + 1.5, x0, X_BRG4[0]) + cx(B6804[1] + 2 * FIT, *X_BRG4)
     c -= [cx(INS3[0], x0, x0 + PLATE4 - 0.5, py, -pz) for pz, py in ears(STD)]
-    return c - box(18, x0 - 7, -y, y, -5, 5)
+    return c - box(32, 45, -y, y, -5, 5) + saddles("forearm")
 
 
 def carrier():
@@ -227,7 +244,7 @@ def carrier():
     c -= Pos(L3, 0, 0) * idler_seat()
     c -= [Pos(L3, 0, 0) * h for h in ear_holes()]
     c -= [cx(3.4, X_HORN4, X_BACK[1], y, z) + cx(6.2, X_BACK[1] - 4, X_BACK[1], y, z) for y, z in ring4(HORN["pcd"] / 2)]
-    return c - cx(6, X_HORN4, X_BACK[1])
+    return c - cx(6, X_HORN4, X_BACK[1]) + saddles("carrier")
 
 
 def tool():
@@ -240,7 +257,7 @@ def tool():
     c -= box(x0, x1, -w / 2 - GAP, w / 2 + GAP, a - GAP, b + GAP)
     c -= cx(B6804[1] + 2 * FIT, *X_BRG6) + cx(21, x0 + 2, x1)
     c -= [cx(1.6, x0, x1 - 0.8, 0, -pz) for pz, _ in ears(MICRO)]
-    return c - box(16, x0 - 6, -y, y, -5, 5)
+    return c - box(16, x0 - 6, 0, y, -5, 5) + saddles("tool")                # lighter; the other cheek carries the tie
 
 
 def involute(z, m):
@@ -284,7 +301,7 @@ def palm():
         c += box(G_X - 6, G_X + 6, y - 2.4, y + 3.2 if y > 0 else y + 2.0, top + 1, ear) if y > 0 else box(G_X - 6, G_X + 6, y - 3.2, y + 2.4, top + 1, ear)
     c -= cz(MICRO["tower"][0] + 0.8, top, ear, G_X, 0)
     c -= [cz(1.6, ear - 7, ear, G_X, y) for y, _ in ears(MICRO)]
-    return c - box(G_X - 6.4, G_X + 6.4, -MICRO["case"][0] + MICRO["off"] - GAP, MICRO["off"] + GAP, AT_G.position.Z - MICRO["top"] - 0.4, ear)
+    return c - box(G_X - 6.4, G_X + 6.4, -MICRO["case"][0] + MICRO["off"] - GAP, MICRO["off"] + GAP, AT_G.position.Z - MICRO["top"] - 0.4, ear) + saddles("grip")
 
 
 def jaw(s):

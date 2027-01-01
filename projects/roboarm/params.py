@@ -65,10 +65,10 @@ GRIPPER = Joint("схват", "MG90S", 6, 0.0, GRIP_MAX)
 # ---------------------------------------------------------------- moving links: mass, centre of mass from the link's own axis along X
 # checked against the CAD volumes by mech/build.py
 M_TURRET = 0.143
-UPPER = (0.133, 0.080)       # upper arm with the elbow servo
-FOREARM = (0.125, 0.050)     # forearm with the roll servo, from the elbow axis
+UPPER = (0.134, 0.080)       # upper arm with the elbow servo
+FOREARM = (0.128, 0.048)     # forearm with the roll servo, from the elbow axis
 CARRIER = (0.099, 0.103)     # wrist carrier with the pitch servo, from the elbow axis
-TOOL = (0.059, 0.039)        # tool housing with the MG90S that rolls the gripper, from the pitch axis
+TOOL = (0.060, 0.038)        # tool housing with the MG90S that rolls the gripper, from the pitch axis
 GRIP = (0.053, 0.078)        # gripper with its MG90S, from the pitch axis
 PAYLOAD_MAX = 0.200          # for minutes up to 215 mm, for seconds at full reach: docs/calculations.md
 

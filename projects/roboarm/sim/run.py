@@ -6,14 +6,17 @@
 
     uv run sim/run.py                 all scenarios, load table, exit 1 if one fails
     uv run sim/run.py --only pick     scenarios with this word in the name
+    uv run sim/run.py --worst         the same with weaker, softer and loose servos, one at a time and together; exit 0
     uv run sim/run.py --shot out.png  contact sheet of the pick and place (needs a GL backend)
 
 Modelled: text commands, 50 Hz pulses, servo as a DC motor with a proportional controller (full duty at params.FULL_ERR,
 torque falls with speed), gear friction of 2 %, supply current per servo fed back to the overload protection.
-Not modelled: gear play, link flex, heating, supply droop.
+Gear play only with --worst: the link swings freely between the gear teeth and the servo does not see it, which is the bad case.
+Not modelled: link flex, heating, supply droop.
 """
 import argparse
 import ctypes as C
+import itertools
 import math
 import os
 import subprocess
@@ -40,6 +43,15 @@ US_PER_RAD = 2000 / math.pi
 PINION = 0.010                                   # m, mech/dims.py: G_M * G_Z / 2
 GRIP_US = (1200, 1200 + p.GRIP_MAX / 2 / PINION * US_PER_RAD)          # what the builder finds with PULSE 7
 DT = 1 / p.CTRL_HZ
+MESH = math.radians(0.2)                         # gear teeth give this much at the stall torque, assumption; only with play
+CASES = {                                        # share of the stall torque at the same current, error for full torque, play
+    "as assumed": (1.0, p.FULL_ERR, 0.0),
+    "torque -30 %": (0.7, p.FULL_ERR, 0.0),
+    "error 6 deg": (1.0, math.radians(6), 0.0),
+    "play 1 deg": (1.0, p.FULL_ERR, math.radians(1)),
+    "all three": (0.7, math.radians(6), math.radians(1)),
+}
+CASE = "as assumed"                              # of this process
 
 
 def build(out):
@@ -72,6 +84,26 @@ class Robot:
         self.jv = [self.m.joint(n).dofadr[0] for n in ("q1", "q2", "q3", "q4", "q5", "q6", "jawL")]
         self.log = {k: [] for k in ("t", "tau", "amps", "tcp", "want", "err", "speed")}
         self.frames = [] if frames else None
+        share, self.full_err, self.play = CASES[CASE]
+        self.stall = STALL * share
+        if self.play:                                                    # the gears become bodies of their own in front of the links
+            dof = self.jv[:6]
+            self.rotor, self.friction = self.m.dof_armature[dof].copy(), self.m.dof_frictionloss[dof].copy()
+            self.m.dof_armature[dof], self.m.dof_frictionloss[dof] = 0.1 * self.rotor, 0
+            self.gear, self.spin = self.d.qpos[self.jq].copy(), np.zeros(6)
+            self.mesh = self.stall[:6] / MESH
+            self.damp = 0.6 * np.sqrt(self.mesh * 0.1 * self.rotor)
+
+    def teeth(self, tau):
+        """Torque that reaches the links through the play, and one step of the gears under the motor torque tau."""
+        gap = self.gear - self.d.qpos[self.jq]
+        deep = np.sign(gap) * np.maximum(np.abs(gap) - self.play / 2, 0)
+        push = np.where(deep != 0, self.mesh * deep + self.damp * (self.spin - self.d.qvel[self.jv[:6]]), 0.0)
+        dt = self.m.opt.timestep
+        w = self.spin + dt / self.rotor * (tau - push)
+        self.spin = np.sign(w) * np.maximum(np.abs(w) - dt / self.rotor * self.friction, 0)
+        self.gear = self.gear + dt * self.spin
+        return push
 
     def adr(self, joint):
         return self.m.joint(joint).qposadr[0]
@@ -86,10 +118,12 @@ class Robot:
         for _ in range(sub):
             x = np.append(self.d.qpos[self.jq], self.d.qpos[self.adr("jawL")] / PINION)
             w = self.d.qvel[self.jv] * np.append(np.ones(6), 1 / PINION)
-            u = np.where(us > 0, np.clip((want - x) / p.FULL_ERR, -1, 1), 0.0)
+            if self.play:
+                x[:6], w[:6] = self.gear, self.spin
+            u = np.where(us > 0, np.clip((want - x) / self.full_err, -1, 1), 0.0)
             i = np.where(us > 0, np.clip(u - w / SPEED, -1, 1), 0.0)     # share of the stall current in the motor
-            tau = STALL * i
-            self.d.ctrl[:6], self.d.ctrl[6] = tau[:6], tau[6] / PINION
+            tau = self.stall * i
+            self.d.ctrl[:6], self.d.ctrl[6] = self.teeth(tau[:6]) if self.play else tau[:6], tau[6] / PINION
             mujoco.mj_step(self.m, self.d)
             amps += np.where(us > 0, I_IDLE + (I_STALL - I_IDLE) * np.maximum(0, i * u), 0.0) / sub
             taus = np.maximum(taus, np.abs(tau))
@@ -158,7 +192,7 @@ def hold(lib, payload, pose="0 0 0 0 0 0"):
     t0 = r.d.time + 1
     r.run(6)
     r.need("IDLE")
-    tau = r.array("tau", t0).mean(0) / STALL
+    tau = r.array("tau", t0).mean(0) / r.stall
     if tau.max() > p.HOLD_SHORT:
         raise Failed(f"holds {tau.max():.0%} of the stall torque")
     want = r.array("want")[-1]
@@ -226,8 +260,12 @@ def stop(lib):
     r = Robot(lib, payload=p.PAYLOAD_MAX)
     r.ready()
     r.send("Q 85 40 -40 0 0 0", wait=False)
-    while np.abs(r.array("want")[-1][0]) < math.radians(45):
+    start = r.d.time
+    while np.abs(r.log["want"][-1][0]) < math.radians(45):
         r.tick()
+        if r.d.time > start + 5:
+            r.need("MOVING")
+            raise Failed("45 deg not reached in 5 s")
     r.send("STOP", wait=False)
     t0, a = r.d.time, r.array("want")[-1]
     r.run(2)
@@ -267,13 +305,14 @@ SCENARIOS = {
 }
 
 
-def evaluate(name, path):
-    start = time.time()
+def evaluate(name, path, case="as assumed"):
+    global CASE
+    CASE, start = case, time.time()
     try:
         r, t0, note = SCENARIOS[name](library(path))
     except Failed as e:
         return name, None, str(e), time.time() - start
-    share = r.array("tau", t0) / STALL
+    share = r.array("tau", t0) / r.stall
     a = r.array("amps", t0)
     return name, dict(peak=share[:, :6].max(0), rms=np.sqrt((share ** 2).mean(0))[:6], amps=a.sum(1).max(), one=a.max()), note, time.time() - start
 
@@ -290,6 +329,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shot")
     ap.add_argument("--only", default="")
+    ap.add_argument("--worst", action="store_true")
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         so = Path(tmp) / "arm.so"
@@ -301,6 +341,16 @@ def main():
         res = {}
         jobs = int(os.environ.get("PYTEST_XDIST_AUTO_NUM_WORKERS", 4))       # test-remote's share of the box
         with ProcessPoolExecutor(jobs) as pool:
+            if a.worst:
+                todo = list(itertools.product(CASES, names))
+                notes = list(pool.map(evaluate, [n for _, n in todo], [so] * len(todo), [c for c, _ in todo]))
+                print("| scenario | case | peak torque of joints 1-6, % of stall | all servos, A | result |\n|---|---|---|---|---|")
+                for n in names:
+                    for (c, m), (_, r, note, spent) in zip(todo, notes):
+                        if m == n:
+                            print(f"| {n} | {c} | " + (" ".join(f"{x * 100:.0f}" for x in r["peak"]) + f" | {r['amps']:.1f} | {note} |" if r else f"| | FAILED: {note} |"))
+                            print(f"{n}, {c}: {spent:.0f} s", file=sys.stderr)
+                return 0
             for f in as_completed([pool.submit(evaluate, n, so) for n in names]):
                 res[f.result()[0]] = f.result()
     print("| scenario | peak torque of joints 1-6, % of stall | rms, % of stall | all servos, A | one servo, A | result |\n|---|---|---|---|---|---|")
