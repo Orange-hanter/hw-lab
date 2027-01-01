@@ -7167,7 +7167,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Button_Switch_SMD:SW_SPST_EVQP7A"
+		(property "Footprint" "Button_Switch_SMD:SW_SPST_EVQP7C"
 			(at 81.28 58.42 0)
 			(effects
 				(font
@@ -7185,7 +7185,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "EVQP7A01P"
+		(property "MPN" "EVQP7C01P"
 			(at 81.28 63.5 0)
 			(effects
 				(font
@@ -7203,7 +7203,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C79167"
+		(property "LCSC" "C388883"
 			(at 81.28 63.5 0)
 			(effects
 				(font
