@@ -43,7 +43,7 @@ def reach(start: str, parts: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def supply(on, same) -> None:
+def supply(on, same, alone) -> None:
     """24 V input. LMR36510 2 VIN, 3 EN, 5 FB, 6 VCC, 7 BOOT, 8 SW; diodes 1 = K, 2 = A"""
     same("24 V terminal", "J2.1", "F1.1")
     same("fuse to the anode of the reverse-polarity diode", "F1.2", "D1.2")
@@ -56,7 +56,7 @@ def supply(on, same) -> None:
 
 
 def check(sch: Path, gen, supply) -> int:
-    """gen: the schematic generator of the board; supply(on, same): checks of its supply sheet."""
+    """gen: the schematic generator of the board; supply(on, same, alone): checks of its supply sheet."""
     nets = shared.netlist(sch)
     of = {f"{ref}.{pin}": name for name, nodes in nets.items() for ref, pin in nodes}
     fails: list[str] = []
@@ -65,6 +65,12 @@ def check(sch: Path, gen, supply) -> int:
         names = {of.get(n) for n in nodes}
         if len(names) != 1 or None in names:
             fails.append(f"{why}: " + ", ".join(f"{n} on {of.get(n)}" for n in nodes))
+
+    def alone(why: str, *nodes: str) -> None:
+        """These nodes and nothing else are one net."""
+        net = {f"{ref}.{pin}" for ref, pin in nets.get(of.get(nodes[0]), ())}
+        if net != set(nodes):
+            fails.append(f"{why}: {sorted(net)}, expected {sorted(nodes)}")
 
     def on(net: str, *nodes: str) -> None:
         for n in nodes:
@@ -107,7 +113,7 @@ def check(sch: Path, gen, supply) -> int:
     on("GND_F", "J1.9", "J1.10")
 
     # 3. Supply
-    supply(on, same)
+    supply(on, same, alone)
     same("defaults button", "SW1.1", "R5.2", "U2.1")
     on("GND", "U2.7", "U6.2", "SW1.2")
     on("+3V3", "R5.1", "U2.4", "U2.5", "U2.6", "U6.4", "U3.28", "FB1.1", "U4.6", "U4.7")

@@ -20,11 +20,18 @@ din = load("din_verify", HERE.parent / "di-8ch-din" / "verify.py")
 gen = load("stack_gen", HERE / "gen_schematic.py")
 
 
-def supply(on, same) -> None:
+def supply(on, same, alone) -> None:
     """Contacts as ../stack-psu/docs/bus.md lists them, written here by hand."""
     on("GND", *(f"J2.{n}" for n in (1, 2, 5, 6, 9, 10, 13, 14)))
-    on("+5V", "J2.3", "J2.4", "U1.3", "C1.1", "C2.1")
-    on("+3V3", "J2.7", "J2.8", "U1.5", "C3.1", "C5.1", "C6.1")
+    # AP22653A: 1 IN, 2 GND, 3 EN, 4 FAULT, 5 ILIM, 6 OUT. Nothing else hangs on the contacts
+    alone("3.3 V of the bus", "J2.7", "J2.8", "U7.1", "U7.3", "C4.1")
+    alone("5 V of the bus", "J2.3", "J2.4", "U8.1", "U8.3", "C7.1")
+    on("+3V3", "U7.6", "U1.5", "C3.1", "C5.1", "C6.1")
+    on("+5V", "U8.6", "U1.3", "C1.1", "C2.1")
+    on("GND", "U7.2", "U8.2", "R1.2", "R2.2", "C4.2", "C7.2")
+    same("3.3 V limit", "U7.5", "R1.1")
+    same("5 V limit", "U8.5", "R2.1")
+    same("module off lowers ALERT", "J2.17", "U7.4", "U8.4")
     # TJA1051T/3: 1 TXD, 2 GND, 3 VCC, 4 RXD, 5 VIO, 6 CANL, 7 CANH, 8 S
     on("GND", "U1.2", "U1.8")
     same("CANH", "J2.11", "U1.7")

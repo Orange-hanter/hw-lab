@@ -49,35 +49,47 @@ MODULE_NET = {"SDA": "BUS_SDA", "SCL": "BUS_SCL"}   # SDA and SCL belong to the 
 LOCAL_RAILS = ("GND", "+5V", "+3V3")
 
 
+FROM_BUS = {"+5V": "5V_BUS", "+3V3": "3V3_BUS"}     # contacts to the input of the current limiters
+
+
 def bus_net(net: str | None) -> str | None:
     """Net of the module on a contact of the bus; rails are power symbols, signals are global."""
     return net if net is None or net in LOCAL_RAILS else f"*{MODULE_NET.get(net, net)}"
 
 
 def build_stack() -> Sheet:
-    s = Sheet("stack", PROJECT, f"{PROJECT}/stack", pwr_base=100, paper="A4",
-              title="Stack bus: supply, CAN FD", company=din.COMPANY,
+    s = Sheet("stack", PROJECT, f"{PROJECT}/stack", pwr_base=100, paper="A3",
+              title="Stack bus: current limits, CAN FD", company=din.COMPANY,
               comments=("Contacts: ../stack-psu/docs/bus.md",
                         "No terminator here: the supply board has the only one"))
     b = Block(s)
-    b.ic("J2", bus.THROUGH, (50, 60), {str(n): bus_net(net) for n, net in bus.PINS.items()},
+    b.ic("J2", bus.THROUGH, (50, 60), {str(n): FROM_BUS.get(net) or bus_net(net) for n, net in bus.PINS.items()},
          value="STACK BUS", length=7.62)
     # TJA1051T/3: 1 TXD, 2 GND, 3 VCC, 4 RXD, 5 VIO, 6 CANL, 7 CANH, 8 S. S low: normal mode
     b.ic("U1", "TJA1051T/3/1J", (130, 56),
          {"1": "*CAN_TX", "4": "*CAN_RX", "8": "GND", "3": "+5V", "5": "+3V3", "2": "GND", "7": "*CANH",
           "6": "*CANL"}, value="TJA1051T/3")
+    # A short here must not stop the stack: off after 6 ms, back when the stack is powered again.
+    # ALERT goes low with it, the pull-up is on the supply board.
+    for ref, rlim, r, y, rail in (("U7", "R1", "33k 1%", 150, "+3V3"), ("U8", "R2", "100k 1%", 176, "+5V")):
+        raw, ilim = FROM_BUS[rail], f"ilim_{rail[1:].lower()}"
+        b.ic(ref, "AP22653AW6-7", (70, y), {"1": raw, "3": raw, "2": "GND", "6": rail, "5": ilim, "4": "*ALERT"},
+             value="AP22653A")
+        b.two(rlim, r, (120, y), ilim, "GND")
+        b.two({"U7": "C4", "U8": "C7"}[ref], "1u", (34, y), raw, "GND")
+        b.flag(raw, (150, y))
     for ref, val, x, net, mpn in (("C1", "10u 25V", 104, "+5V", "CL21A106KAYNNNE"), ("C2", "100n", 118, "+5V", ""),
                                   ("C3", "100n", 132, "+3V3", ""), ("C5", "22u 25V", 150, "+3V3", "CL31A226KAHNNNE"),
                                   ("C6", "22u 25V", 164, "+3V3", "CL31A226KAHNNNE")):
         b.two(ref, val, (x, 104), net, "GND", mpn=mpn)
-    for net, x in (("+5V", 190), ("+3V3", 204), ("GND", 218)):
-        b.flag(net, (x, 104))
+    b.flag("GND", (190, 104))
     return s
 
 
 # the shared builders read these
 din.HERE, din.PROJECT, din.base.PROJECT = HERE, PROJECT, PROJECT
 din.SIGNALS, din.UNUSED = SIGNALS, UNUSED
+din.BUTTON = "EVQP7C01P"                        # pads of EVQP7A01P plus two holes: takes both
 din.GLOBAL = (*din.GLOBAL, "CAN_", "BUS_", "ALERT", "PFAIL", "PG")
 din.TITLE = "DI-8CH module for the stack"
 din.COMMENTS = ("di-8ch-din on the stack bus: 5 V, 3.3 V and CAN FD from ../stack-psu",
