@@ -76,6 +76,13 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
       <sub>ISO1212 · STM32G0B1 · Modbus TCP и RTU, три домена развязки · схема, PCB, корпус</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <a href="projects/stack-psu/"><img src="projects/stack-psu/docs/card.jpg" alt="stack-psu"></a><br>
+      <b><a href="projects/stack-psu/">stack-psu</a></b> — питание стека модулей и шина между платами<br>
+      <sub>9–30 В → 5 и 3,3 В · TPS26600, INA226 · CAN FD, I²C · схема, PCB</sub>
+    </td>
+  </tr>
 </table>
 
 Только схемы: [`power-dist`](projects/power-dist/) — распределение питания с выходами 3,3–24 В,
