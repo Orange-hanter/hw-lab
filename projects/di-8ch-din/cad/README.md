@@ -35,4 +35,11 @@
 У RJ45 и предохранителя F1 нет моделей в библиотеке KiCad: RJ45 заменён параллелепипедом 15.9 × 21.4 × 13.5 мм, F1 (высота до 2 мм)
 не проверяется. Усилие пружин, прочность и посадки на печатных деталях не проверены.
 
-`.sc`, STL и STEP в git не входят: `build.py` собирает их за минуту.
+`.sc`, STL и STEP в git не входят: `build.py` собирает их за минуту. Готовые лежат в релизе
+[`di-8ch-din-cad-revA`](https://github.com/Orange-hanter/hw-lab/releases/tag/di-8ch-din-cad-revA):
+
+```sh
+# из корня репозитория
+gh release download di-8ch-din-cad-revA -R Orange-hanter/hw-lab -p '*.sc' -D projects/di-8ch-din/cad
+gh release download di-8ch-din-cad-revA -R Orange-hanter/hw-lab -p '*.st*' -D projects/di-8ch-din/cad/print
+```

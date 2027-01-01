@@ -7,7 +7,7 @@
 | [`example-led`](example-led/) | пример | генерация схемы кодом через `tools/kisch` |
 | [`di-8ch-din`](di-8ch-din/) | rev A, схема + PCB + корпус | модуль 8 дискретных входов 24 В (IEC 61131-2, типы 1 и 3) на DIN-рейку, 23.6×90×70 мм: 4 × ISO1212, STM32G0B1, Modbus TCP (W5500) и RTU (изолированный RS-485) |
 | [`di-8ch-stm32`](di-8ch-stm32/) | rev A, схема + PCB | 8 дискретных входов 24 В (IEC 61131-2, тип 1) с развязкой, 92×88 мм: STM32F103, Modbus TCP (W5500) и RTU (RS-485) |
-| [`di-8ch-nano`](di-8ch-nano/) | rev A, схема + PCB + прошивка | те же 8 входов на Arduino Nano, 92×68 мм, 2 слоя, Modbus RTU через USB |
+| [`di-8ch-nano`](di-8ch-nano/) | rev A, заменена на `di-8ch-din` | схема, PCB и прошивка; те же 8 входов на Arduino Nano, 92×68 мм, 2 слоя, Modbus RTU через USB |
 | [`power-dist`](power-dist/) | rev A, схема | распределение питания: VIN 9–30 В + АКБ 4S LFP, 2 выхода 3.3–24 В (buck-boost) + 2 на eFuse, мониторинг и управление по CAN FD |
 | [`power-dist-lv`](power-dist-lv/) | rev A, схема + PCB | вариант power-dist для слаботочных нагрузок: 4 выхода 3.3/5 В до 1 А (buck + eFuse), общие вход/АКБ/логика |
 | [`pt100-4-20`](pt100-4-20/) | rev A, схема + PCB | Pt100 (3 провода, −50…+150 °C) → 4–20 мА от петли 24 В на XTR105, 54×34 мм, 2 слоя |

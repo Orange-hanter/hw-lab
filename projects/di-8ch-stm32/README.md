@@ -15,7 +15,7 @@
 | Плата | 92 × 88 мм, 4 слоя, 7 мм между полем и логикой |
 | МК | STM32F103C8T6, SWD |
 | Прошивка | не написана |
-| Вариант | [`../di-8ch-nano/`](../di-8ch-nano/) — те же входы на Arduino Nano, Modbus RTU через USB |
+| Вариант | [`../di-8ch-nano/`](../di-8ch-nano/) — те же входы на Arduino Nano, Modbus RTU через USB; заменена на [`../di-8ch-din/`](../di-8ch-din/) |
 
 ```mermaid
 flowchart LR
