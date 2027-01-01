@@ -113,8 +113,8 @@ rc("C11", "22uF", (128, 92), "+3V3", "GND", C22U)
 
 # ---------------------------------------------------------------- ESP32
 part("U2", "ESP32-WROOM-32E-N4", "ESP32-WROOM-32E", (70, 140), {
-    **dict.fromkeys((4, 5, 6, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 37)),
-    2: "+3V3", "[1,15,38,39]": "GND", 3: "EN", 25: "IO0", 7: "STOP_OK", 10: "RAIL_EN", 33: "SDA", 36: "SCL", 34: "RXD", 35: "TXD"})
+    **dict.fromkeys((4, 5, 6, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 37)),
+    2: "+3V3", "[1,15,38,39]": "GND", 3: "EN", 25: "IO0", 7: "STOP_OK", 10: "RAIL_EN", 33: "SDA", 36: "SCL", 8: "T_SDA", 9: "T_SCL", 34: "RXD", 35: "TXD"})
 rc("C12", "10uF", (22, 112), "+3V3", "GND", C10U)
 rc("C13", "100nF", (34, 112), "+3V3", "GND", C100N)
 rc("R11", "10k", (22, 132), "+3V3", "EN", R10K)
@@ -122,6 +122,14 @@ rc("C14", "1uF", (34, 132), "EN", "GND")
 rc("R12", "10k", (22, 152), "+3V3", "IO0", R10K)
 rc("R13", "4.7k", (106, 112), "+3V3", "SDA")
 rc("R14", "4.7k", (118, 112), "+3V3", "SCL")
+
+# ---------------------------------------------------------------- tactile fingers: a bus of their own, a broken cable must not stop the pulses
+part("R40", "1206W4F470JT5E", "47R", (108, 148), {1: "+3V3", 2: "T_3V3"}, axis="v")        # a short in the cable: 70 mA, 0.23 W, the ESP32 lives
+rc("R41", "2.2k", (120, 148), "T_3V3", "T_SDA", "0603WAF2201T5E")
+rc("R42", "2.2k", (132, 148), "T_3V3", "T_SCL", "0603WAF2201T5E")
+rc("C21", "100nF", (144, 164), "T_3V3", "GND", C100N)
+part("U9", "USBLC6-2SC6", "USBLC6-2SC6", (122, 166), {1: "T_SDA", 6: "T_SDA", 3: "T_SCL", 4: "T_SCL", 2: "GND", 5: "T_3V3"})
+part("J6", "B4B-XH-A(LF)(SN)", "FINGERS", (166, 160), {1: "T_3V3", 2: "GND", 3: "T_SDA", 4: "T_SCL"})
 
 # ---------------------------------------------------------------- USB
 gnd = {k: "GND" for k in ("A1", "SH")}
@@ -175,7 +183,7 @@ for x, y, t in (
         (14, 22, "INPUT 12 V 5 A. Reversed input: D1 conducts, F1 blows"), (102, 22, "EXTERNAL 12 -> 6 V MODULE, 10 A OR MORE"),
         (150, 22, "SERVO SWITCH: on = RAIL_EN and closed STOP contact; no power, open contact or broken wire = off"),
         (14, 60, "3.3 V, from 12 V or USB"), (14, 102, "ESP32"), (14, 172, "USB, download without buttons"),
-        (136, 102, "PULSES 50 Hz, I2C 0x40"), (188, 80, "SERVOS: 1 = signal, 2 = +6 V, 3 = GND"),
+        (136, 102, "PULSES 50 Hz, I2C 0x40"), (88, 135, "FINGERS, own I2C, 100 kHz: 0x35, 0x22"), (188, 80, "SERVOS: 1 = signal, 2 = +6 V, 3 = GND"),
         (188, 148, "CURRENT, I2C 0x41-0x43; the last chip also measures the 12 V input")):
     s.text((x * G, y * G), t, 1.5)
 
