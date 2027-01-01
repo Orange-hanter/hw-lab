@@ -36,8 +36,8 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
   <tr>
     <td colspan="2" align="center">
       <a href="projects/roboarm/"><img src="projects/roboarm/docs/card.jpg" alt="roboarm" width="62%"></a><br>
-      <b><a href="projects/roboarm/">roboarm</a></b> — роборука 6 степеней свободы со схватом на хобби-серво, вылет 325 мм, смета ≈$157<br>
-      <sub>CAD с чертежами · симуляция в MuJoCo · прошивка ESP32 · учебный курс</sub>
+      <b><a href="projects/roboarm/">roboarm</a></b> — роборука 6 степеней свободы со схватом на хобби-серво, вылет 325 мм, смета ≈$166<br>
+      <sub>CAD с чертежами · сенсорные пальцы · симуляция в MuJoCo · прошивка ESP32 · учебный курс</sub>
     </td>
   </tr>
   <tr>
@@ -89,6 +89,8 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
     </td>
   </tr>
 </table>
+
+Плата 14 × 10 мм [`roboarm-touch`](projects/roboarm-touch/) — датчик в палец роборуки, схема и PCB.
 
 Только схемы: [`power-dist`](projects/power-dist/) — распределение питания с выходами 3,3–24 В,
 [`robodog-joint`](projects/robodog-joint/) — FOC-драйвер привода робота,

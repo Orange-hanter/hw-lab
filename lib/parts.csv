@@ -143,3 +143,8 @@ SMBJ5.0A,GOODWORK,protection,TVS 5V unidirectional SMB,Diode_SMD:D_SMB,Device:D_
 SRN6045TA-6R8M,Bourns,inductor,6.8uH 3.6A 34mR 6x6,Inductor_SMD:L_Bourns_SRN6045TA,Device:L,C2041457,active,https://www.bourns.com/docs/Product-Datasheets/SRN6045TA.pdf,Isat 5.7 A
 25121WJ0470T4E,UNI-ROYAL,resistor,47R 5% 1W 2512,Resistor_SMD:R_2512_6332Metric,Device:R,C15261,active,https://www.lcsc.com/product-detail/C15261.html,
 TJA1051T/3/1J,NXP,interface,CAN FD transceiver 5V with VIO 5Mbps SOIC-8,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Interface_CAN_LIN:TJA1051T-3,C38695,active,https://www.nxp.com/docs/en/data-sheet/TJA1051.pdf,"VCC 4.5-5.5 V, VIO 2.8-5.5 V; S low = normal mode"
+TMAG5273A1QDBVR,Texas Instruments,sensor,3-axis Hall I2C 0x35 +-40/80mT,Package_TO_SOT_SMD:SOT-23-6,Sensor_Magnetic:TMAG5273x1QDBV,C3716049,active,https://www.ti.com/lit/ds/symlink/tmag5273.pdf,"VCC 1.7-3.6V; 2.3 mA typ; noise 22 uT XY, 11 uT Z at 32 averages; Hall element 0.73 mm under the top"
+TMAG5273B1QDBVR,Texas Instruments,sensor,3-axis Hall I2C 0x22 +-40/80mT,Package_TO_SOT_SMD:SOT-23-6,Sensor_Magnetic:TMAG5273x1QDBV,C7500517,active,https://www.ti.com/lit/ds/symlink/tmag5273.pdf,"same as A1, other factory address"
+B4B-XH-A(LF)(SN),JST,connector,XH 4-pin 2.5mm vertical header,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Connector_Generic:Conn_01x04,C144395,active,https://www.jst-mfg.com/product/pdf/eng/eXH.pdf,"3 A AC/DC (AWG22), 250 V; mating XHP-4 + SXH-001T-P0.6"
+1206W4F470JT5E,UNI-ROYAL,resistor,47R 1206 1% 250mW,Resistor_SMD:R_1206_3216Metric,Device:R,C17969,unverified,,LCSC listing; datasheet not read
+0603WAF2201T5E,UNI-ROYAL,resistor,2.2k 0603 1%,Resistor_SMD:R_0603_1608Metric,Device:R,C4190,unverified,,LCSC listing; datasheet not read
