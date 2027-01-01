@@ -114,12 +114,11 @@ def foot_loop(knee, x0):
         x0 = a + (b - a) * t + np.array([-15, 0, 8]) * np.sin(pi * t)
     up = np.array([[0, 0, 1.0]])
     best, rnd = None, np.random.default_rng(1)
-    for k in range(5):                                          # the edge of the rod stops the search early: shake and start again
-        v = (x0[2:-2].ravel() if best is None else best.x) + rnd.normal(0, 0.4, 3 * N - 12) * (k > 0)
+    for k in range(6):                                          # the edge of the rod stops the search early: shake and start again
+        v = (x0[2:-2].ravel() if best is None else best.x) + rnd.normal(0, (0.4, 0.15, 1.0)[k % 3], 3 * N - 12) * (k > 0)
         m = minimize(energy, v, args=(a, a1, b1, b, h, lambda x: (under(x, knee), up)), jac=True, method="L-BFGS-B", options={"maxiter": 3000})
         best = m if best is None or m.fun < best.fun else best
-    v = best.x
-    return np.vstack([a, a1, v.reshape(-1, 3), b1, b])
+    return best.fun, np.vstack([a, a1, best.x.reshape(-1, 3), b1, b])
 
 
 def report(x, q):
@@ -146,9 +145,12 @@ def main():
         bad += not ok
         print(f"| {degrees(q):.0f} | {l:.1f} | {rad:.0f} | {far:.0f} | {near:.0f} |{'' if ok else f' FAIL (inside the housing by {dep:.1f})'}")
     print("\n| knee, deg | length, mm | bend radius, mm | from the knee axis, mm | above the thigh, mm | dips into the rod, mm |\n|---|---|---|---|---|---|")
-    x = None
-    for q in np.linspace(p.KNEE_RANGE[1] + 2 * STOP_GAP, p.KNEE_RANGE[0] - 2 * STOP_GAP, 12):
-        x = foot_loop(q, x)
+    knees, found, x = np.linspace(p.KNEE_RANGE[1] + 2 * STOP_GAP, p.KNEE_RANGE[0] - 2 * STOP_GAP, 12), {}, None
+    for q in [*knees, *knees[-2::-1]]:                          # there and back: each angle starts from both neighbours, the lower energy stays
+        found[q] = min([foot_loop(q, x), *([found[q]] if q in found else [])], key=lambda r: r[0])
+        x = found[q][1]
+    for q in knees:
+        x = found[q][1]
         l, rad = bend(x)
         ok = rad >= FOOT_BEND and l.sum() < FOOT_WIRE_L * 1.02 and under(x, q)[3:-3].max() < 0.7
         bad += not ok

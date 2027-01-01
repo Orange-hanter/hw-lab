@@ -330,23 +330,22 @@ def cap():
 
 
 def clamp():
-    """Presses the board and the four wires on the blade, closes the room of the sensor."""
+    """Presses the board and its wires on the blade, closes the room of the sensor."""
     top = BLADE_T + FOOT_PCB[2]
     c = box(ROOM[0] - 0.8, *CLAMP_V, top, ROOM[1] - 0.3) + box(ROOM[2] - 0.6, *CLAMP_V, top, ROOM[3] - 0.4)
-    c -= [Pos(x, 14, top) * Box(0.9, 8, 0.7, align=LOW) for x in (-3.3, -2.4, 2.4, 3.3)]                      # wires 30 AWG
+    c -= [Pos(x, 14, top) * Box(0.9, 8, 0.7, align=LOW) for x in CLAMP_WIRES]                      # 30 AWG
     return c - cyl(2.3, 9, 0, CLAMP_SCREW_V, top) - cyl(4.2, 9, 0, CLAMP_SCREW_V, ROOM[3] - 2.4)
 
 
 def foot_bought():
     """Board, sensor, spring, screws: envelopes."""
     w, l, h = FOOT_PCB
-    pcb = box(w, PCB_V0, PCB_V0 + l, BLADE_T, BLADE_T + h) - box(2.2, CLAMP_SCREW_V - ADJUST, CLAMP_SCREW_V + ADJUST, 0, 9)
-    pcb -= [cyl(2.2, 9, 0, CLAMP_SCREW_V + s * ADJUST, 0) for s in (-1, 1)]
+    pcb = box(w, PCB_V0, PCB_V0 + l, BLADE_T, BLADE_T + h) - box(PCB_SLOT[0], PCB_SLOT[1], 30, 0, 9)
     a, b, hs, gap, deep = SENSOR
     eye = box(a + 0.4, SENSOR_V - b / 2, SENSOR_V + b / 2, BLADE_T + h, BLADE_T + h + hs) - box(gap, 0, 9, BLADE_T + h + hs - deep, 20)
     spring = ring_v(SPRING[1] / 2, SPRING_V, 0) - ring_v(SPRING[1] / 2 - SPRING[0], SPRING_V, 0)
     keeper = cyl(2, 6, 0, KEEPER_V, KEEPER_Z) + cyl(3.8, 2, 0, KEEPER_V, KEEPER_Z - 2)
-    screw = cyl(2, 8, 0, CLAMP_SCREW_V, ROOM[3] - 2.4 - 8) + cyl(3.8, 2, 0, CLAMP_SCREW_V, ROOM[3] - 2.4)
+    screw = cyl(2, 6, 0, CLAMP_SCREW_V, ROOM[3] - 2.4 - 6) + cyl(3.8, 2, 0, CLAMP_SCREW_V, ROOM[3] - 2.4)
     return {"board": pcb, "sensor": eye, "spring": spring, "keeper": keeper, "clamp screw": screw}
 
 

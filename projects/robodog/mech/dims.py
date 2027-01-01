@@ -74,13 +74,15 @@ LIGHT_Z = BLADE_T + FOOT_PCB[2] + AXIS_H
 SHUTTER_T, SHUTTER_SLOPE, SHUTTER_L = 1.2, p.SHUTTER_SLOPE, 6.0     # shutter in the gap: thickness, slant of its edge, length
 SHUTTER_V = SENSOR_V - TRAVEL / 2                # here the edge is on the optical axis: half the light at half travel
 ROOM = (10.4, 7.0, 6.6, 10.3)                    # sensor room in the cap: width of the board part and its top, of the sensor part and its top
+CLAMP_WIRES = (-3.9, -2.1, 2.1, 3.9)            # grooves for the wires, U; three are used
 CLAMP_V = (11.6, 16.6)                           # clamp of the board: holds the wires and closes the room
 CLAMP_SCREW_V, KEEPER_V = 13.5, 4.0              # M2 into an insert in the blade; M2 in the cap, runs in a slot of the blade
+PCB_SLOT = (2.3, CLAMP_SCREW_V - ADJUST - 1.15)  # open slot of the board for that screw: width, lower end
 KEEPER_SLOT = (2.2, 3.0)                         # width, depth from the side without the sensor
 KEEPER_Z = -3.6                                  # seat of its head; screw M2x6
 
 
-FOOT_WIRE, FOOT_WIRE_L = 2.2, 76.0               # 4 x 30 AWG silicone, twisted; free length between the ties at the knee
+FOOT_WIRE, FOOT_WIRE_L = 1.8, 76.0               # 3 x 30 AWG silicone, twisted; free length between the ties at the knee
 FOOT_TIES = ((-10.8, 35.0, THIGH_T + 1.1), (0.0, -30.0, THIGH_T + 1 + 12 + 1.1))   # knee axis at the origin: rail of the thigh; top of the rib, straight leg
 
 
