@@ -58,6 +58,38 @@ struct Fake : Hardware {
   bool board = false, rail = false;
   void setRail(bool on) override { rail = on; }
   bool readPower(Power& p) override { if (board) p = power; return board; }
+  // Пальцы: предмет ширины object со сдвигом off от середины, мм; stiff — его жёсткость, Н/мм; side — сдвиг, Н.
+  bool fingers = false;
+  float object = 0, off = 0, stiff = 1e6f, side = 0, rest = 18;
+  TouchCalib touchCal{};
+  bool hasTouch = false;
+  static float force(float x) { return x <= 0 ? 0 : robot::TOUCH_STIFF * (x + robot::TOUCH_CUBIC * x * x * x); }  // Н от м
+  float gap() const { return (us[6] - 1200) / 600 * robot::GRIP_WIDTH * 1000; }                                   // мм
+  float press(int finger) const {                                                                                  // ход накладки, м
+    const float deep = object / 2 + (finger == 0 ? off : -off) - gap() / 2;  // мм, накладка и предмет вместе
+    if (object <= 0 || deep <= 0) return 0;
+    float lo = 0, hi = deep;
+    for (int i = 0; i < 40; i++) {
+      const float x = (lo + hi) / 2;
+      (force(x / 1000) < stiff * (deep - x) ? lo : hi) = x;
+    }
+    return fminf(lo, 0.7f) / 1000;
+  }
+  bool readTouch(FingerField (&f)[FINGERS]) override {
+    if (!fingers) return false;
+    const float d = robot::TOUCH_CROSS_D + gap() / 1000, cross = robot::TOUCH_CROSS / (d * d * d);
+    for (int i = 0; i < FINGERS; i++) {
+      const float k = 1 - press(i) / robot::TOUCH_TRAVEL, z = rest / (k * k * k);
+      f[i] = {z * (0.05f + side / robot::TOUCH_SHEAR), z * -0.03f, z - cross * rest};
+    }
+    return true;
+  }
+  bool loadTouch(TouchCalib& c) override { if (hasTouch) c = touchCal; return hasTouch; }
+  bool saveTouch(const TouchCalib& c) override { touchCal = c; return hasTouch = true; }
+  bool said(const char* part) const {
+    for (const std::string& s : out) if (s.find(part) != std::string::npos) return true;
+    return false;
+  }
   int active() const { int n = 0; for (bool b : on) n += b; return n; }
 };
 

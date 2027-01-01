@@ -1,4 +1,4 @@
-// Подмена драйвера I²C из ESP-IDF: на шине PCA9685 и, если подключены, три INA3221, смоделированные по регистрам.
+// Подмена драйвера I²C из ESP-IDF: на первой шине PCA9685 и, если подключены, три INA3221, на второй два TMAG5273; чипы смоделированы по регистрам.
 #pragma once
 #include <cmath>
 #include <cstddef>
@@ -8,7 +8,7 @@
 using esp_err_t = int;
 inline constexpr int ESP_OK = 0, ESP_FAIL = -1;
 enum gpio_num_t : int {};
-enum { I2C_NUM_0 = 0, I2C_CLK_SRC_DEFAULT = 0, I2C_ADDR_BIT_LEN_7 = 0 };
+enum { I2C_NUM_0 = 0, I2C_NUM_1 = 1, I2C_CLK_SRC_DEFAULT = 0, I2C_ADDR_BIT_LEN_7 = 0 };
 struct i2c_master_bus_config_t {
   int i2c_port; gpio_num_t sda_io_num, scl_io_num; int clk_source; uint8_t glitch_ignore_cnt;
   struct { uint32_t enable_internal_pullup : 1; } flags;
@@ -60,6 +60,49 @@ struct Monitor {
 inline Monitor monitors[3];
 inline bool monitorsConnected = false;
 
+struct Hall {  // TMAG5273
+  uint8_t reg[32] = {};
+  int16_t xyz[3] = {};
+  int reads = 0;
+  explicit Hall(uint8_t version) : version_(version) { powerOn(); }
+  void powerOn() {
+    for (uint8_t& r : reg) r = 0;
+    reg[0x0D] = version_;
+    reg[0x0E] = 0x49;
+    reg[0x0F] = 0x54;
+    reg[0x18] = 0x10;
+  }
+  void put(uint8_t address, uint8_t value) {
+    if (address == 0x18) reg[0x18] &= uint8_t(~(value & 0x10));
+    else if (address < 0x0D) reg[address] = value;
+  }
+
+ private:
+  uint8_t version_;
+};
+inline Hall halls[2] = {Hall(1), Hall(2)};
+inline constexpr uint8_t HALL_ADDRESS[2] = {0x35, 0x22};
+inline bool hallsConnected = false;
+inline int hallNoise = 0;       // столько следующих кадров испорчены помехой
+inline Hall* lastHall = nullptr;
+
+inline int hallOf(void* handle) {
+  for (int i = 0; i < 2; i++) if (handle == &halls[i]) return i;
+  return -1;
+}
+// Таблица из datasheet, раздел 6.5.1.3.6: каждый бит отдельно, чтобы не повторять цикл драйвера.
+inline uint8_t hallCrc(uint8_t c, uint8_t v) {
+  auto d = [&](int i) { return v >> i & 1; };
+  auto p = [&](int i) { return c >> i & 1; };
+  const int n[8] = {d(7) ^ d(6) ^ d(0) ^ p(0) ^ p(6) ^ p(7), d(6) ^ d(1) ^ d(0) ^ p(0) ^ p(1) ^ p(6),
+                    d(6) ^ d(2) ^ d(1) ^ d(0) ^ p(0) ^ p(1) ^ p(2) ^ p(6), d(7) ^ d(3) ^ d(2) ^ d(1) ^ p(1) ^ p(2) ^ p(3) ^ p(7),
+                    d(4) ^ d(3) ^ d(2) ^ p(2) ^ p(3) ^ p(4), d(5) ^ d(4) ^ d(3) ^ p(3) ^ p(4) ^ p(5),
+                    d(6) ^ d(5) ^ d(4) ^ p(4) ^ p(5) ^ p(6), d(7) ^ d(6) ^ d(5) ^ p(5) ^ p(6) ^ p(7)};
+  uint8_t out = 0;
+  for (int i = 0; i < 8; i++) out |= uint8_t(n[i] << i);
+  return out;
+}
+
 inline Monitor* monitorOf(void* handle) {
   for (Monitor& m : monitors) if (handle == &m) return &m;
   return nullptr;
@@ -67,6 +110,8 @@ inline Monitor* monitorOf(void* handle) {
 inline esp_err_t i2c_new_master_bus(const i2c_master_bus_config_t*, i2c_master_bus_handle_t* bus) { *bus = &chip; return ESP_OK; }
 inline esp_err_t i2c_master_bus_add_device(i2c_master_bus_handle_t, const i2c_device_config_t* c, i2c_master_dev_handle_t* d) {
   if (c->device_address == 0x40) *d = &chip;
+  else if (c->device_address == HALL_ADDRESS[0]) *d = &halls[0];
+  else if (c->device_address == HALL_ADDRESS[1]) *d = &halls[1];
   else *d = &monitors[c->device_address - 0x41];
   return ESP_OK;
 }
@@ -75,7 +120,32 @@ inline esp_err_t i2c_master_probe(i2c_master_bus_handle_t, uint16_t address, int
   if (address >= 0x41 && address <= 0x43) return monitorsConnected ? ESP_OK : ESP_FAIL;
   return chip.connected && address == 0x40 ? ESP_OK : ESP_FAIL;
 }
+inline esp_err_t i2c_master_receive(i2c_master_dev_handle_t device, uint8_t* r, size_t size, int) {
+  const int i = hallOf(device);
+  if (i < 0 || !hallsConnected) return ESP_FAIL;
+  Hall& h = halls[i];
+  h.reads++;
+  uint8_t frame[8] = {};
+  const bool fast = (h.reg[0] & 3) == 1 && (h.reg[1] & 3) == 2 && h.reg[2] == 0x70;
+  for (int a = 0; a < 3 && fast; a++) {
+    frame[2 * a] = uint8_t(h.xyz[a] >> 8);
+    frame[2 * a + 1] = uint8_t(h.xyz[a] & 0xFF);
+  }
+  frame[6] = h.reg[0x18] | 1;
+  uint8_t crc = hallCrc(0xFF, uint8_t(HALL_ADDRESS[i] << 1 | 1));
+  for (int k = 0; k < 7; k++) crc = hallCrc(crc, frame[k]);
+  frame[7] = lastHall == &h ? crc : uint8_t(crc ^ 0x5A);  // после другого чипа первая CRC неверна
+  lastHall = &h;
+  if (hallNoise > 0) hallNoise--, frame[2] ^= 0x10;
+  for (size_t k = 0; k < size && k < 8; k++) r[k] = frame[k];
+  return ESP_OK;
+}
 inline esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device, const uint8_t* data, size_t size, int) {
+  if (const int i = hallOf(device); i >= 0) {
+    if (!hallsConnected) return ESP_FAIL;
+    for (size_t k = 1; k < size; k++) halls[i].put(uint8_t(data[0] + k - 1), data[k]);
+    return ESP_OK;
+  }
   if (Monitor* m = monitorOf(device)) {
     if (!monitorsConnected || size != 3) return ESP_FAIL;
     m->reg[data[0]] = uint16_t(data[1] << 8 | data[2]);
@@ -91,6 +161,12 @@ inline esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device, const uint8
   return ESP_OK;
 }
 inline esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t device, const uint8_t* w, size_t, uint8_t* r, size_t size, int) {
+  if (const int i = hallOf(device); i >= 0) {
+    if (!hallsConnected) return ESP_FAIL;
+    const bool standard = (halls[i].reg[0] & 3) == 0;  // в быстром чтении адрес регистра не действует
+    for (size_t k = 0; k < size; k++) r[k] = standard ? halls[i].reg[(w[0] + k) & 31] : 0xEE;
+    return ESP_OK;
+  }
   if (Monitor* m = monitorOf(device)) {
     if (!monitorsConnected || size != 2) return ESP_FAIL;
     r[0] = uint8_t(m->reg[w[0]] >> 8);

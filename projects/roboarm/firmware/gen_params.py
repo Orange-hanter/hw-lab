@@ -43,6 +43,9 @@ def render(source, links, levers, payload, joints, grip, zones, points):
     out += ["// Секунды тока выше предела: до остановки и до снятия момента, обе от начала перегрузки."]
     const("OVERLOAD_STOP", p.OVERLOAD_STOP)
     const("OVERLOAD_OFF", p.OVERLOAD_OFF)
+    out += ["", "// Сенсорные пальцы: x = TRAVEL·(1 − ∛(B0/B)), сила = STIFF·(x + CUBIC·x³), сдвиг = SHEAR·(Bx/B − в покое); mech/touch.py."]
+    for k in ("TOUCH_TRAVEL", "TOUCH_STIFF", "TOUCH_CUBIC", "TOUCH_SHEAR", "TOUCH_CROSS", "TOUCH_CROSS_D", "TOUCH_ON", "MU_PAD", "GRIP_FORCE", "GRIP_FORCE_MAX"):
+        const(k, getattr(p, k))
     out += ["", "// Запретные зоны: цилиндр базы, стол."]
     for k, v in zip(("BASE_RADIUS", "BASE_HEIGHT", "WRIST_LOW"), zones):
         const(k, v)

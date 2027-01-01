@@ -20,9 +20,10 @@ target_include_directories(course_test PRIVATE ../components/arm_core/include ${
 add_executable(arm_test arm_test.cpp ${core})
 target_include_directories(arm_test PRIVATE ../components/arm_core/include ../components/arm_core/model)
 
-# Драйверы PCA9685 и INA3221 против моделей чипов из stubs/.
-add_executable(driver_test driver_test.cpp ../components/servo_driver/pca9685.cpp ../components/power_board/power_monitor.cpp)
-target_include_directories(driver_test PRIVATE stubs ../components/servo_driver/include ../components/power_board/include)
+# Драйверы PCA9685, INA3221 и TMAG5273 против моделей чипов из stubs/.
+add_executable(driver_test driver_test.cpp ../components/servo_driver/pca9685.cpp ../components/power_board/power_monitor.cpp
+  ../components/finger_touch/finger_touch.cpp)
+target_include_directories(driver_test PRIVATE stubs ../components/servo_driver/include ../components/power_board/include ../components/finger_touch/include)
 
 foreach(target course_test arm_test driver_test)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Werror -Wno-missing-field-initializers -g -fsanitize=address,undefined -fno-sanitize-recover=all)

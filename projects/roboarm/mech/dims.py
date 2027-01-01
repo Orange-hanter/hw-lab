@@ -75,10 +75,18 @@ G_X = 74.5                       # pinion axis
 RACK_BACK = 3.0                  # rack body behind the root line
 G_Y0 = -4.0                      # lower face of racks and pinion; the servo is above
 FLOOR_G = 3.0
-JAW_T, JAW_W, PAD_T = 4.0, 14.0, 1.5
+JAW_T, JAW_W, PAD_T = 4.0, 14.0, 2.8
 RAIL = (89.2, 92.2)              # front guide of the front rack
 FINGER = (93.0, 117.0)
 PAD_C = L4                       # middle of the pads
+
+# ---- tactile pads: a round island on a thin membrane, a magnet under it, a Hall sensor on a board behind: mech/touch.py
+TOUCH = dict(island=6.0, cavity=14.0, skin=0.4, proud=0.7, moat=0.5,      # diameters; membrane; the island stands out of the rim by its
+             # whole travel; depth of the membrane under the face of the rim, in the middle of the pad: more tilt under shear
+             magnet=(2.0, 1.0), board=(14.0, 10.0, 0.8), fit=0.2)           # axial NdFeB disc; board along X, along Z, thickness
+CHIP = (1.45, 1.20, 0.73)        # TMAG5273, SOT-23-6: tallest, usual height over the board, Hall element under its top
+BOARD_Y = 5.9                    # front face of the board
+TOUCH_Z0 = BOARD_Y - CHIP[1] + CHIP[2] - PAD_T                  # magnet to the Hall element, pad at rest
 
 # ---- wiring: one bundle outside the idler side (-Y), every servo keeps its own three wires
 WIRE_D = 1.3                     # wire of a servo lead, 22 AWG, assumption: measure
@@ -86,9 +94,12 @@ SADDLE = (6.0, 10.0, 3.5)        # tie saddle: along the cable, across it, heigh
 TIE = (3.2, 1.8)                 # tunnel for the tie
 
 
+TOUCH_WIRE = (4, 0.8)            # of the tactile fingers: number, diameter; 30 AWG in silicone, assumption: measure
+
+
 def bundle(servos):
-    """Diameter of the round bundle of so many servo leads."""
-    return 1.15 * WIRE_D * (3 * servos) ** 0.5
+    """Diameter of the round bundle of so many servo leads and the cable of the tactile fingers; 0: this cable alone."""
+    return 1.15 * (3 * servos * WIRE_D ** 2 + TOUCH_WIRE[0] * TOUCH_WIRE[1] ** 2) ** 0.5
 
 
 # saddles: link -> [(point on the face, normal, direction of the cable towards the gripper)], link frames
@@ -100,10 +111,12 @@ CLAMPS = {
     "forearm": [((27.0, -Y_HORN - CHEEK, 0), "-y", 0.0), ((50.0, -Y_HORN - CHEEK, 0), "-y", 0.0)],
     "carrier": [((91.0, Y_BRG[0], 0), "-y", 0.0)],
     "tool": [((27.0, -Y_HORN - T_CHEEK, 0), "-y", 0.0)],
-    "grip": [((57.5, -22.0, 10.5), "-y", 90.0)],
+    "grip": [((57.5, -22.0, 10.5), "-y", 90.0), ((86.5, 16.0, G_Y0 + G_FACE + 0.3 + FLOOR_G), "+z", 0.0), ((86.5, -16.0, G_Y0 + G_FACE + 0.3 + FLOOR_G), "+z", 0.0)],
 }
 BEND_MIN = 8.0                   # bend of a loop that moves: 6 x the wire
 LOOPS = (110.0, 70.0, 85.0, 80.0, 70.0, 85.0)        # between the ties of every joint, along the cable: mech/harness.py
+JAW_LOOP, JAW_BEND = 45.0, 5.0   # cable of a finger: from its tie on the palm to the top of the finger; 6 x its wire
+FINGER_IN = (PAD_C, 4.4, 9.0)    # where it goes in, left finger, closed
 LOOP_TOL = 5.0                   # by hand, with a ruler
 LEAD_ENDS = (120.0, 80.0)        # of every lead: board to the tie on the base, last tie to the servo with its plug; assumption
 
@@ -114,3 +127,7 @@ def lead(k):
                for a, b in zip(CLAMPS[link][0][0], CLAMPS[link][1][0]))
     way = sum(LOOPS[:k]) + runs
     return way, 10 * -int(-(way + sum(LEAD_ENDS)) // 10)
+
+
+TOUCH_LEAD = 10 * -int(-(lead(6)[0] + LEAD_ENDS[0]) // 10)                          # cable of the fingers: board to the last tie of the arm,
+JAW_LEADS = tuple(10 * -int(-(way + JAW_LOOP + 15) // 10) for way in (75, 110))     # from there over the palm into the left and the right finger

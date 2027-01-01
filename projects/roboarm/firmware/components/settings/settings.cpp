@@ -4,7 +4,7 @@
 #include "nvs_flash.h"
 
 namespace {
-constexpr uint32_t VERSION = 1;  // увеличить при изменении Calibration или SavedPose
+constexpr uint32_t VERSION = 1;  // увеличить при изменении Calibration, SavedPose или TouchCalib
 nvs_handle_t handle = 0;
 
 template <typename T>
@@ -44,3 +44,5 @@ bool settings::load(Calibration& calibration) { return loadRecord("calibration",
 bool settings::save(const Calibration& calibration) { return saveRecord("calibration", calibration); }
 bool settings::load(SavedPose& pose) { return loadRecord("pose", pose); }
 bool settings::save(const SavedPose& pose) { return saveRecord("pose", pose); }
+bool settings::load(TouchCalib& touch) { return loadRecord("touch", touch); }
+bool settings::save(const TouchCalib& touch) { return saveRecord("touch", touch); }

@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "finger_touch.hpp"
 #include "pca9685.hpp"
 #include "power_monitor.hpp"
 
@@ -61,6 +62,30 @@ int main() {
   CHECK(fabsf(amps[7] - 3) < 0.01f && fabsf(volts - 6) < 0.005f && fabsf(input - 12) < 0.005f);
   monitorsConnected = false;
   CHECK(!monitor.read(amps, volts, input));
+
+  // Пальцы: оба чипа настроены, кадры проверены CRC, обрыв и просадка питания лечатся сами.
+  FingerTouch fingers;
+  float field[2][3];
+  CHECK(!fingers.begin(32, 33) && !fingers.read(field));
+  hallsConnected = true;
+  halls[0].reg[0] = 0xB5;  // перезагрузился только ESP32: чип остался в быстром чтении
+  halls[0].xyz[0] = 410, halls[0].xyz[1] = -820, halls[0].xyz[2] = 18 * 410;
+  halls[1].xyz[2] = -125 * 7;
+  const auto wake = [&] { int n = 1; while (!fingers.read(field) && n < 200) n++; return n; };
+  CHECK(wake() <= 51);
+  CHECK(fabsf(field[0][0] - 1) < 1e-3f && fabsf(field[0][1] + 2) < 1e-3f && fabsf(field[0][2] - 18) < 1e-3f && fabsf(field[1][2] + 7) < 1e-3f);
+  CHECK(halls[1].reg[0] == 0xB5 && halls[1].reg[1] == 0x12 && halls[1].reg[3] == 0x03 && halls[1].reg[8] == 0x01);
+  hallNoise = 2;
+  CHECK(!fingers.read(field) && fingers.ready() && fingers.read(field));
+  halls[1].powerOn();
+  CHECK(!fingers.read(field) && wake() <= 10);
+  hallsConnected = false;
+  for (int i = 0; i < 20; i++) CHECK(!fingers.read(field));
+  CHECK(!fingers.ready());
+  hallsConnected = true;
+  CHECK(wake() <= 51);
+  halls[0].reg[0x0E] = 0;  // по адресу ответил чужой чип
+  CHECK(!FingerTouch().begin(32, 33));
 
   chip.connected = false;
   CHECK(!rebooted.present() && !rebooted.writePulse(3, 1500) && !rebooted.reset() && !rebooted.outputsActive(active));
