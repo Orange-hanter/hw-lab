@@ -612,6 +612,10 @@
       },
       {
         "netclass": "Supply",
+        "pattern": "/STACK/?V*_BUS"
+      },
+      {
+        "netclass": "Supply",
         "pattern": "/ETHERNET/3V3A"
       },
       {

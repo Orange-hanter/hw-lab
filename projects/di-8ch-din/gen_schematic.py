@@ -47,6 +47,7 @@ R1206, C0805, C1210 = base.R1206, base.C0805, base.C1210
 # --------------------------------------------------------------------------
 MCU = base.PARTS["STM32G0B1CBT6"]["symbol"]
 CHANNELS = range(1, 9)
+BUTTON = "EVQP7A01P"
 
 DI_PINS = {  # channel -> (port name, package pin)
     1: ("PA2", "13"), 2: ("PA3", "14"), 3: ("PA4", "15"), 4: ("PA5", "16"),
@@ -142,8 +143,8 @@ def build_mcu() -> Sheet:
     b.two("C19", "100n", (34, 50), "NRST", "GND")          # internal pull-up
     # Settings back to defaults: hold while powering up. Reached by a pin through the front.
     b.two("R5", "10k", (48, 50), "+3V3", "BTN")
-    sw = s.place(base.PARTS["EVQP7A01P"]["symbol"], "SW1", "DEFAULTS", at=(g(64), g(50)),
-                 **part("EVQP7A01P"))
+    sw = s.place(base.PARTS[BUTTON]["symbol"], "SW1", "DEFAULTS", at=(g(64), g(50)),
+                 **part(BUTTON))
     b.net(sw, "1", "BTN")
     b.net(sw, "2", "GND")
     b.ic("J3", "PZ254V-11-05P", (192, 56),
