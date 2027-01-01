@@ -3741,8 +3741,9 @@
 			(embedded_fonts no)
 		)
 		(symbol
-			"Transistor_FET:AON6411"
+			"Transistor_FET:Q_NMOS_SSSGD_AvalancheRated"
 			(pin_names
+				(offset 0)
 				(hide yes)
 			)
 			(exclude_from_sim no)
@@ -3765,7 +3766,7 @@
 			)
 			(property
 				"Value"
-				"AON6411"
+				"Q_NMOS_SSSGD_AvalancheRated"
 				(at 5.08 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3778,8 +3779,8 @@
 			)
 			(property
 				"Footprint"
-				"Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm"
-				(at 5.08 -1.905 0)
+				""
+				(at 5.08 2.54 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -3787,13 +3788,12 @@
 					(font
 						(size 1.27 1.27)
 					)
-					(justify left)
 				)
 			)
 			(property
 				"Datasheet"
-				"http://www.aosmd.com/res/data_sheets/AON6411.pdf"
-				(at 5.08 -3.81 0)
+				""
+				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -3801,12 +3801,11 @@
 					(font
 						(size 1.27 1.27)
 					)
-					(justify left)
 				)
 			)
 			(property
 				"Description"
-				"-85A Id, -20V Vds, P-Channel MOSFET, DFN-8"
+				"N-MOSFET transistor, source (pins 1-3)/gate/drain (pin 5), SO-8/SO-8F/SO-8FL/SON-8/PowerPAK-8/TDSON-8/VSON-8"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3819,20 +3818,7 @@
 			)
 			(property
 				"ki_keywords"
-				"P-Channel MOSFET"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property
-				"ki_fp_filters"
-				"AO*DFN*8*1EP*5.55x5.2mm*P1.27mm*EP4.12x4.6mm*"
+				"transistor NMOS N-MOS N-MOSFET"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3844,7 +3830,7 @@
 				)
 			)
 			(symbol
-				"AON6411_0_1"
+				"Q_NMOS_SSSGD_AvalancheRated_0_1"
 				(polyline
 					(pts
 						(xy 0.254 1.905)
@@ -3886,21 +3872,6 @@
 				)
 				(polyline
 					(pts
-						(xy 0.762 1.778)
-						(xy 3.302 1.778)
-						(xy 3.302 -1.778)
-						(xy 0.762 -1.778)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
 						(xy 0.762 0.508)
 						(xy 0.762 -0.508)
 					)
@@ -3925,6 +3896,36 @@
 						(type none)
 					)
 				)
+				(polyline
+					(pts
+						(xy 0.762 -1.778)
+						(xy 3.302 -1.778)
+						(xy 3.302 1.778)
+						(xy 0.762 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 0)
+						(xy 2.032 0.381)
+						(xy 2.032 -0.381)
+						(xy 1.016 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
 				(circle
 					(center 1.651 0)
 					(radius 2.794)
@@ -3934,21 +3935,6 @@
 					)
 					(fill
 						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.286 0)
-						(xy 1.27 0.381)
-						(xy 1.27 -0.381)
-						(xy 2.286 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
 					)
 				)
 				(polyline
@@ -4002,10 +3988,10 @@
 				)
 				(polyline
 					(pts
-						(xy 2.794 -0.508)
-						(xy 2.921 -0.381)
-						(xy 3.683 -0.381)
-						(xy 3.81 -0.254)
+						(xy 2.794 0.508)
+						(xy 2.921 0.381)
+						(xy 3.683 0.381)
+						(xy 3.81 0.254)
 					)
 					(stroke
 						(width 0)
@@ -4017,10 +4003,10 @@
 				)
 				(polyline
 					(pts
-						(xy 3.302 -0.381)
-						(xy 2.921 0.254)
-						(xy 3.683 0.254)
-						(xy 3.302 -0.381)
+						(xy 3.302 0.381)
+						(xy 2.921 -0.254)
+						(xy 3.683 -0.254)
+						(xy 3.302 0.381)
 					)
 					(stroke
 						(width 0)
@@ -4032,7 +4018,7 @@
 				)
 			)
 			(symbol
-				"AON6411_1_1"
+				"Q_NMOS_SSSGD_AvalancheRated_1_1"
 				(pin
 					passive
 					line
@@ -4105,7 +4091,7 @@
 					input
 					line
 					(at -5.08 0 0)
-					(length 2.54)
+					(length 5.08)
 					(name
 						"G"
 						(effects
@@ -14378,14 +14364,14 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:AON6411")
+		(lib_id "Transistor_FET:Q_NMOS_SSSGD_AvalancheRated")
 		(at 254 106.68 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "9113764b-c2d3-5f3a-89ec-b4a1f74059df")
+		(uuid "b92d79d0-78b8-5132-8ab1-d6ac94104791")
 		(property "Reference" "Q1"
 			(at 259.08 104.775 0)
 			(effects
@@ -14405,22 +14391,20 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm"
-			(at 259.08 108.585 0)
+			(at 259.08 104.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.aosmd.com/res/data_sheets/AON6411.pdf"
-			(at 259.08 110.49 0)
+		(property "Datasheet" ""
+			(at 254 106.68 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -14476,14 +14460,14 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:AON6411")
+		(lib_id "Transistor_FET:Q_NMOS_SSSGD_AvalancheRated")
 		(at 254 147.32 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "d28ec133-c773-5494-bdf9-4454e0f10ac2")
+		(uuid "1e61a915-5fdf-507a-a6e7-4f4fc99bcfca")
 		(property "Reference" "Q2"
 			(at 259.08 145.415 0)
 			(effects
@@ -14503,22 +14487,20 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm"
-			(at 259.08 149.225 0)
+			(at 259.08 144.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.aosmd.com/res/data_sheets/AON6411.pdf"
-			(at 259.08 151.13 0)
+		(property "Datasheet" ""
+			(at 254 147.32 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -15157,14 +15139,14 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:AON6411")
+		(lib_id "Transistor_FET:Q_NMOS_SSSGD_AvalancheRated")
 		(at 320.04 106.68 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0ffa89f6-f6c5-5545-b356-b71ec95442eb")
+		(uuid "f054f9c8-4ede-5e73-b0df-1ebb8a8311f1")
 		(property "Reference" "Q3"
 			(at 325.12 104.775 0)
 			(effects
@@ -15184,22 +15166,20 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm"
-			(at 325.12 108.585 0)
+			(at 325.12 104.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.aosmd.com/res/data_sheets/AON6411.pdf"
-			(at 325.12 110.49 0)
+		(property "Datasheet" ""
+			(at 320.04 106.68 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -15255,14 +15235,14 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:AON6411")
+		(lib_id "Transistor_FET:Q_NMOS_SSSGD_AvalancheRated")
 		(at 320.04 147.32 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "3b69d4b3-0f10-5ecb-9539-6f726db01223")
+		(uuid "2b77c651-b9a2-5b1e-b040-77dc01577a1c")
 		(property "Reference" "Q4"
 			(at 325.12 145.415 0)
 			(effects
@@ -15282,22 +15262,20 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm"
-			(at 325.12 149.225 0)
+			(at 325.12 144.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.aosmd.com/res/data_sheets/AON6411.pdf"
-			(at 325.12 151.13 0)
+		(property "Datasheet" ""
+			(at 320.04 147.32 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -15936,14 +15914,14 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:AON6411")
+		(lib_id "Transistor_FET:Q_NMOS_SSSGD_AvalancheRated")
 		(at 386.08 106.68 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "9e59e8ca-210f-5e51-84a5-de2472e77359")
+		(uuid "39f2abb4-2825-5973-8779-0aee6e02edf6")
 		(property "Reference" "Q5"
 			(at 391.16 104.775 0)
 			(effects
@@ -15963,22 +15941,20 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm"
-			(at 391.16 108.585 0)
+			(at 391.16 104.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.aosmd.com/res/data_sheets/AON6411.pdf"
-			(at 391.16 110.49 0)
+		(property "Datasheet" ""
+			(at 386.08 106.68 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -16034,14 +16010,14 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:AON6411")
+		(lib_id "Transistor_FET:Q_NMOS_SSSGD_AvalancheRated")
 		(at 386.08 147.32 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "48fff493-22e6-53e6-a46f-f41cca0bc4b1")
+		(uuid "a35cacb2-5aeb-59af-ba57-a4614e065100")
 		(property "Reference" "Q6"
 			(at 391.16 145.415 0)
 			(effects
@@ -16061,22 +16037,20 @@
 			)
 		)
 		(property "Footprint" "Package_DFN_QFN:AO_DFN-8-1EP_5.55x5.2mm_P1.27mm_EP4.12x4.6mm"
-			(at 391.16 149.225 0)
+			(at 391.16 144.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.aosmd.com/res/data_sheets/AON6411.pdf"
-			(at 391.16 151.13 0)
+		(property "Datasheet" ""
+			(at 386.08 147.32 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 				(hide yes)
 			)
 		)
