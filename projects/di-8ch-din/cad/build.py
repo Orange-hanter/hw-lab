@@ -43,7 +43,7 @@ CONNECTORS = {"J4": (0.85, 16.25, 7.6, "top"), "J2": (21.18, 33.34, 8.7, "top"),
 SCREWS = [(3.4, 80.0), (8.6, 3.6)]  # M2.5 x 10 into the tray; the third goes through the board
 HOLE = (BX + m.HOLE[0], BY - m.HOLE[1])
 SNAPS = [(12.0, 22.0), (62.0, 72.0)]
-LED_Y = [BY - m.LED_Y0 - m.LED_PITCH * i for i in range(len(m.LEDS))]
+LEDS = {n: BY - m.LED_Y0 - m.LED_PITCH * i for i, n in enumerate(m.LEDS)}     # name -> height
 
 
 class Part(Script):
@@ -77,18 +77,44 @@ def rail_slot(s, z):
     s.box("Рейка: полка", RAIL_X, (lo, hi), z, "cut")
 
 
+def clip_channel(s, span):
+    """T section, a V pocket on each side for the springs of the clip."""
+    z0, z1 = span
+    s.box("Канал: ход", (2.2, 4.6), (0, YC - 18.0), (z0, z1), "cut")
+    s.box("Канал: щель", (0, 2.2), (0, YC - 18.0), (z0 + 1.7, z1 - 1.7), "cut")
+    for i, (z, k) in enumerate(((z0, -1), (z1, 1))):
+        s.prism(f"Канал: карман {i + 1}", (2.2, 4.6), (8.0, z), (11.0, z + 1.3 * k), (14.0, z), op="cut")
+
+
+def windows(s, leds, z):
+    """Niche of the light guide and a window per LED; leds: name -> height."""
+    ys = list(leds.values())
+    s.box("Световод: ниша", (D - 0.8, D), (min(ys) - 2.2, max(ys) + 2.2), (z - 2.0, z + 2.0), "cut")
+    for n, y in leds.items():
+        s.box(f"Окно {n}", (D - FRONT, D), (y - 1.2, y + 1.2), (z - 1.2, z + 1.2), "cut")
+
+
+def button(s, top):
+    s("solid.cylinder", base=[D - FRONT - 0.1, BY - m.SW_Y, top + 0.7], axis=[1, 0, 0], height=FRONT + 0.2,
+      diameter=1.8, operation="cut", targets=[s.body], name="Отверстие кнопки")
+
+
+def lettering(s, words):
+    """Engraved on the front; words: (text, y, z, height, align), module upright: right is -Z."""
+    s("sketch.create", plane="YZ", name="Надписи", offset=D)
+    for word, y, z, h, align in words:
+        s("sketch.text", text=word, at=[y, z], height=h, angle=-90, bold=True, align=align)
+    s("sketch.finish")
+    s.extrude("Надписи", "Надписи: гравировка", 0.4, "cut", direction="negative")
+
+
 def tray(s):
     s.part("Корпус", "DI8-01", "Корпус, PETG или PA12")
     s.box("Корпус: блок", (0, D), (0, H), (0, SPLIT), "new", "Корпус")
     s("solid.fillet", edges=[[D, y, SPLIT / 2] for y in (0, H)], radius=1.5, body="Корпус", name="Корпус: углы R1,5")
     s.box("Корпус: полость", (BACK, D - FRONT), (WALL, H - WALL), (SIDE, SPLIT), "cut")
     rail_slot(s, (0, SPLIT))
-    # channel of the clip: T section, a V pocket on each side for its springs
-    z0, z1 = CLIP_Z
-    s.box("Канал: ход", (2.2, 4.6), (0, YC - 18.0), (z0, z1), "cut")
-    s.box("Канал: щель", (0, 2.2), (0, YC - 18.0), (z0 + 1.7, z1 - 1.7), "cut")
-    for i, (z, k) in enumerate(((z0, -1), (z1, 1))):
-        s.prism(f"Канал: карман {i + 1}", (2.2, 4.6), (8.0, z), (11.0, z + 1.3 * k), (14.0, z), op="cut")
+    clip_channel(s, CLIP_Z)
     # seats of the board
     s.rod("Стойка", HOLE, (SIDE, BZ), 6.0)
     for i, (y0, y1) in enumerate(((8.0, 26.0), (40.0, 84.0))):
@@ -103,20 +129,12 @@ def tray(s):
         x, y, _ = notch(ref, GAP)
         s.box(f"Проём {ref}", x, y, (TOP - GAP, SPLIT), "cut")
     # front: insert with the light pipes, button, snaps, lettering
-    s.box("Световод: ниша", (D - 0.8, D), (LED_Y[-1] - 2.2, LED_Y[0] + 2.2), (LED_Z - 2.0, LED_Z + 2.0), "cut")
-    for i, y in enumerate(LED_Y):
-        s.box(f"Окно {m.LEDS[i]}", (D - FRONT, D), (y - 1.2, y + 1.2), (LED_Z - 1.2, LED_Z + 1.2), "cut")
-    s("solid.cylinder", base=[D - FRONT - 0.1, BY - m.SW_Y, TOP + 0.7], axis=[1, 0, 0], height=FRONT + 0.2,
-      diameter=1.8, operation="cut", targets=["Корпус"], name="Отверстие кнопки")
+    windows(s, LEDS, LED_Z)
+    button(s, TOP)
     for i, y in enumerate(SNAPS):
         s.box(f"Паз защёлки {i + 1}", (D - FRONT, D - FRONT + 0.7), y, (17.8, 19.4), "cut")
-    text = [(n, LED_Y[i] - 1.0, LED_Z + 2.8, 2.0, "right") for i, n in enumerate(m.LEDS)]
-    text += [("DI-8CH", 19.5, SPLIT - 1.8, 3.0, "left"), ("24V DC", 14.5, SPLIT - 1.8, 2.0, "left")]
-    s("sketch.create", plane="YZ", name="Надписи", offset=D)
-    for word, y, z, h, align in text:           # read from the front, module upright: right is -Z
-        s("sketch.text", text=word, at=[y, z], height=h, angle=-90, bold=True, align=align)
-    s("sketch.finish")
-    s.extrude("Надписи", "Надписи: гравировка", 0.4, "cut", direction="negative")
+    lettering(s, [(n, y - 1.0, LED_Z + 2.8, 2.0, "right") for n, y in LEDS.items()] +
+              [("DI-8CH", 19.5, SPLIT - 1.8, 3.0, "left"), ("24V DC", 14.5, SPLIT - 1.8, 2.0, "left")])
 
 
 def cover(s):
@@ -136,19 +154,20 @@ def cover(s):
         s.rod(f"Винт {i + 1}: головка", xy, (T - (0.9 if xy != HOLE else 1.6), T), 4.9, "cut")
 
 
-def guide(s):
-    s.part("Световод", "DI8-03", "Световод, прозрачный PETG или смола")
-    s.box("Световод: планка", (D - 0.8, D - 0.1), (LED_Y[-1] - 2.1, LED_Y[0] + 2.1), (LED_Z - 1.9, LED_Z + 1.9), "new",
-          "Световод")
-    for i, y in enumerate(LED_Y):
-        s.box(f"Штырь {m.LEDS[i]}", (D - FRONT, D - 0.8), (y - 1.1, y + 1.1), (LED_Z - 1.1, LED_Z + 1.1))
+def guide(s, leds=None, z=LED_Z, name="Световод", number="DI8-03"):
+    leds = leds or LEDS
+    ys = list(leds.values())
+    s.part(name, number, "Световод, прозрачный PETG или смола")
+    s.box("Световод: планка", (D - 0.8, D - 0.1), (min(ys) - 2.1, max(ys) + 2.1), (z - 1.9, z + 1.9), "new", name)
+    for n, y in leds.items():
+        s.box(f"Штырь {n}", (D - FRONT, D - 0.8), (y - 1.1, y + 1.1), (z - 1.1, z + 1.1))
 
 
-def clip(s):
+def clip(s, span=CLIP_Z, name="Защёлка", number="DI8-04"):
     """Rests with its bumps in the V pockets; pulled down 2.5 mm it bends the arms, which bring it back."""
-    z0, z1 = CLIP_Z[0] + 0.2, CLIP_Z[1] - 0.2
-    s.part("Защёлка", "DI8-04", "Защёлка DIN-рейки, PETG или PA12")
-    s.box("Защёлка: ползун", (2.4, 4.4), (-5.0, 25.0), (z0, z1), "new", "Защёлка")
+    z0, z1 = span[0] + 0.2, span[1] - 0.2
+    s.part(name, number, "Защёлка DIN-рейки, PETG или PA12")
+    s.box("Защёлка: ползун", (2.4, 4.4), (-5.0, 25.0), (z0, z1), "new", name)
     s.box("Защёлка: язык", (0.2, 2.4), (-5.0, YC - 17.5 + 1.8), (z0 + 1.7, z1 - 1.7))
     s.box("Защёлка: под отвёртку", (0.2, 4.4), (-3.4, -1.4), (z0 + 2.4, z1 - 2.4), "cut")
     for i, (z, k) in enumerate(((z0, 1), (z1, -1))):
@@ -157,7 +176,7 @@ def clip(s):
         c, d = sorted((z, z + 1.4 * k))
         s.box(f"Защёлка: разрез {i + 1}", (2.4, 4.4), (0.5, 2.0), (c, d), "cut")
         s.prism(f"Защёлка: выступ {i + 1}", (2.4, 4.4), (8.6, z), (11.0, z - 1.1 * k), (13.4, z))
-    s("solid.chamfer", edges=[[0.2, YC - 15.7, (z0 + z1) / 2]], distance=1.4, body="Защёлка", name="Защёлка: заход")
+    s("solid.chamfer", edges=[[0.2, YC - 15.7, (z0 + z1) / 2]], distance=1.4, body=name, name="Защёлка: заход")
 
 
 def paint(s):
@@ -172,19 +191,24 @@ def board_step(out):
                     str(out), str(HERE.parent / "di-8ch-din.kicad_pcb")], check=True, capture_output=True, timeout=180)
 
 
+def rail(s, t):
+    """35 x 7.5 rail, 20 mm past a housing of width t on both sides."""
+    lo, hi = YC - 17.5, YC + 17.5
+    s.box("Рейка", (2.7, 3.7), (lo, hi), (-20, t + 20), "new", "Рейка 35x7,5")
+    s.box("Рейка: вырез", (2.7, 3.7), (YC - 12.5, YC + 12.5), (-20, t + 20), "cut")
+    for k in (-1, 1):
+        a, b = sorted((YC + 12.5 * k, YC + 13.5 * k))
+        s.box("Рейка: стенка", (-3.8, 3.7), (a, b), (-20, t + 20))
+    s.box("Рейка: дно", (-4.8, -3.8), (YC - 13.5, YC + 13.5), (-20, t + 20))
+
+
 def with_board(src, step, out):
     """Copy of the design with the board, the jack and a rail in place."""
     s = Part()
     s("file.insert_step", path=str(step), translate=[BX - 50, BY + 50, BZ])
     x0, x1, h, _ = CONNECTORS["J5"]
     s.box("RJ45", (BX + x0, BX + x1), (H - 21.4, H), (TOP, TOP + h), "new", "RJ45")
-    lo, hi = YC - 17.5, YC + 17.5
-    s.box("Рейка", (2.7, 3.7), (lo, hi), (-20, T + 20), "new", "Рейка 35x7,5")
-    s.box("Рейка: вырез", (2.7, 3.7), (YC - 12.5, YC + 12.5), (-20, T + 20), "cut")
-    for k in (-1, 1):
-        a, b = sorted((YC + 12.5 * k, YC + 13.5 * k))
-        s.box("Рейка: стенка", (-3.8, 3.7), (a, b), (-20, T + 20))
-    s.box("Рейка: дно", (-4.8, -3.8), (YC - 13.5, YC + 13.5), (-20, T + 20))
+    rail(s, T)
     s("appearance.assign", bodies=["RJ45"], color="#b9bdc1", opacity=1)
     return run(s, src=src, save=out)
 
