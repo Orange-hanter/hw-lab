@@ -64,6 +64,8 @@ GEAR_EFF = 0.85          # assumption for printed spur gears, measure on the ben
 # ---------------------------------------------------------------- drive limits
 VBAT_NOM, VBAT_MIN, VBAT_MAX = 11.1, 9.9, 12.6         # 3S: the gate driver runs straight from the battery
 BAT_WH = 11.1 * 2.2
+R_BATTERY = 0.030                                      # pack with wires and connector, assumption until the bench
+R_SHUNT = 0.005                                        # R2 of robodog-power
 I_PEAK = 18.0            # A, q-axis, firmware limit
 I_CONT = 7.0             # A, q-axis, assumption until the thermal test
 I_SHORT = 12.0           # A, q-axis rms below a minute: turning on the spot, climbing
@@ -78,8 +80,12 @@ M_SHANK = 0.030                    # shank, foot, sensor board
 M_CAP = 0.011                      # part of it: slides on the spring
 M_BATTERY = 0.190
 M_FRAME = 0.257                    # spine, battery bay, screws, bumpers of the hips
-M_ELEC = 0.120                     # brain, wiring, switch, connectors
-M_BODY = 4 * M_ACT + M_BATTERY + M_FRAME + M_ELEC
+M_ELEC = 0.120                     # brain, wiring, connectors
+M_POWER = 0.065                    # power board 32 g, standoffs and screws 8 g, emergency stop and main switch 25 g
+M_DECK = 0.190                     # module deck with rails, tray, inserts
+DECK_H, DECK_TOP = 0.046, 0.054    # above the hip axes: centre of mass of the deck, seat of a module
+PAYLOAD = (0.5, 0.090)             # the heaviest module, kg, and the height of its centre above the hip axes: checked in sim/
+M_BODY = 4 * M_ACT + M_BATTERY + M_FRAME + M_ELEC + M_POWER + M_DECK
 M_TOTAL = M_BODY + 4 * (M_ACT + M_THIGH_LINK + M_SHANK)
 
 # ---------------------------------------------------------------- control
