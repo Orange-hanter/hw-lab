@@ -43,8 +43,21 @@ def reach(start: str, parts: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def main() -> int:
-    nets = shared.netlist(HERE / "di-8ch-din.kicad_sch")
+def supply(on, same) -> None:
+    """24 V input. LMR36510 2 VIN, 3 EN, 5 FB, 6 VCC, 7 BOOT, 8 SW; diodes 1 = K, 2 = A"""
+    same("24 V terminal", "J2.1", "F1.1")
+    same("fuse to the anode of the reverse-polarity diode", "F1.2", "D1.2")
+    same("VIN", "D1.1", "D2.1", "C1.1", "C2.1", "U1.2", "U1.3", "R3.1")
+    same("switch node", "U1.8", "L1.1", "C4.2")
+    same("feedback", "U1.5", "R1.2", "R2.1")
+    same("supply monitor", "R3.2", "R4.1", "C8.1", "U2.11")
+    on("GND", "J2.2", "D2.2", "C1.2", "C2.2", "U1.1", "U1.9", "R2.2", "R4.2")
+    on("+3V3", "L1.2", "R1.1")
+
+
+def check(sch: Path, gen, supply) -> int:
+    """gen: the schematic generator of the board; supply(on, same): checks of its supply sheet."""
+    nets = shared.netlist(sch)
     of = {f"{ref}.{pin}": name for name, nodes in nets.items() for ref, pin in nodes}
     fails: list[str] = []
 
@@ -93,16 +106,11 @@ def main() -> int:
         on("+3V3", f"U{n}01.2", f"U{n}01.3", f"C{n}03.1")
     on("GND_F", "J1.9", "J1.10")
 
-    # 3. Power: LMR36510 2 VIN, 3 EN, 5 FB, 6 VCC, 7 BOOT, 8 SW; diodes 1 = K, 2 = A
-    same("24 V terminal", "J2.1", "F1.1")
-    same("fuse to the anode of the reverse-polarity diode", "F1.2", "D1.2")
-    same("VIN", "D1.1", "D2.1", "C1.1", "C2.1", "U1.2", "U1.3", "R3.1")
-    same("switch node", "U1.8", "L1.1", "C4.2")
-    same("feedback", "U1.5", "R1.2", "R2.1")
-    same("supply monitor", "R3.2", "R4.1", "C8.1", "U2.11")
+    # 3. Supply
+    supply(on, same)
     same("defaults button", "SW1.1", "R5.2", "U2.1")
-    on("GND", "J2.2", "D2.2", "C1.2", "C2.2", "U1.1", "U1.9", "R2.2", "R4.2", "U2.7", "U6.2", "SW1.2")
-    on("+3V3", "L1.2", "R1.1", "R5.1", "U2.4", "U2.5", "U2.6", "U6.4", "U3.28", "FB1.1", "U4.6", "U4.7")
+    on("GND", "U2.7", "U6.2", "SW1.2")
+    on("+3V3", "R5.1", "U2.4", "U2.5", "U2.6", "U6.4", "U3.28", "FB1.1", "U4.6", "U4.7")
 
     # 4. SPI to the W5500 and its line network; HR911105A 1/2 TD, 3/6 RD, 4/5 centre taps
     mcu = {net: f"U2.{pin}" for pin, (_, net, _) in gen.SIGNALS.items()}
@@ -153,9 +161,9 @@ def main() -> int:
               if len(nodes) == 1 and not n.startswith("unconnected")]
     for f in fails:
         print("  -", f)
-    print(f"di-8ch-din: {len(nets)} nets, {len(fails)} problem(s)")
+    print(f"{sch.stem}: {len(nets)} nets, {len(fails)} problem(s)")
     return 1 if fails else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(check(HERE / "di-8ch-din.kicad_sch", gen, supply))

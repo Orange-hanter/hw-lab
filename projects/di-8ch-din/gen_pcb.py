@@ -37,6 +37,8 @@ LOG_X, LOG_Y = 20.45, 22.2          # logic copper starts here: 3.4 mm further
 FIELD0, FIELD1 = 59.75, 63.25       # gap between logic and inputs, 3.5 mm: as much as ISO1212 has
 LOGIC = Rect(M, LOG_Y + 0.3, W - M, FIELD0 - 0.3)
 
+SWD = (9.0, 51.6)                   # J3, pin 1; ../di-8ch-stack moves it and U4
+U4_X = 8.5
 LED_REFS = [10, 11, 12, 13, *range(21, 29)]     # top to bottom, mech.LEDS
 
 
@@ -118,7 +120,7 @@ def inputs(b: Board) -> None:
 # ---------------------------------------------------------------- RS-485
 def bus(b: Board) -> None:
     b.put("J4", J4_X, 8.05 - OVER, 180)
-    b.put("U4", 8.5, 20.5, 90)                                 # bus pins up, logic pins down
+    b.put("U4", U4_X, 20.5, 90)                                # bus pins up, logic pins down
     b.put("D5", 13.6, 12.1, 270)
     b.put("R23", 8.4, 11.0, 0)
     b.put("C54", 10.8, 16.3, 0)                                # at VISO, pins 10 and 11
@@ -262,9 +264,9 @@ def logic(b: Board) -> None:
     for i, n in enumerate(LED_REFS):
         b.put(f"D{n}", LED_X, LED_Y0 + LED_PITCH * i, 270)     # lens to the front, cathode up
     b.put("SW1", W - 1.85, SW_Y, 90)
-    b.put("J3", 9.0, 51.6, 90)
+    b.put("J3", *SWD, 90)
     for pin, s in enumerate(("3V3", "DIO", "CLK", "RST", "GND"), 1):
-        b.text(s, b.pad("J3", str(pin))[0], 49.4, 0.8)
+        b.text(s, b.pad("J3", str(pin))[0], SWD[1] - 2.2, 0.8)
     for n in range(1, 5):
         di.near(b, {f"C{n}03": (f"U{n}01", "2")}, LOGIC, max_d=8)
 

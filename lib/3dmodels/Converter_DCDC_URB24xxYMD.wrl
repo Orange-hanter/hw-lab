@@ -1,0 +1,20 @@
+#VRML V2.0 utf8
+# URB24xxYMD isolated DC-DC, 25.4 x 25.4 x 11 mm, pins 1.0 mm. Unit 2.54 mm. Box model drawn for hw-lab.
+Transform { translation 0.0000 0.0000 2.3622 children Shape {
+  appearance Appearance { material Material { diffuseColor 0.08 0.08 0.09 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+  geometry Box { size 10.0000 10.0000 4.3307 } } }
+Transform { translation 1.0000 4.0000 -0.5906 children Shape {
+  appearance Appearance { material Material { diffuseColor 0.75 0.75 0.72 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+  geometry Box { size 0.3937 0.3937 1.5748 } } }
+Transform { translation -1.0000 4.0000 -0.5906 children Shape {
+  appearance Appearance { material Material { diffuseColor 0.75 0.75 0.72 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+  geometry Box { size 0.3937 0.3937 1.5748 } } }
+Transform { translation 4.0000 4.0000 -0.5906 children Shape {
+  appearance Appearance { material Material { diffuseColor 0.75 0.75 0.72 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+  geometry Box { size 0.3937 0.3937 1.5748 } } }
+Transform { translation -4.0000 -4.0000 -0.5906 children Shape {
+  appearance Appearance { material Material { diffuseColor 0.75 0.75 0.72 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+  geometry Box { size 0.3937 0.3937 1.5748 } } }
+Transform { translation 4.0000 -4.0000 -0.5906 children Shape {
+  appearance Appearance { material Material { diffuseColor 0.75 0.75 0.72 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+  geometry Box { size 0.3937 0.3937 1.5748 } } }

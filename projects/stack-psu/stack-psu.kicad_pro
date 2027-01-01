@@ -521,6 +521,25 @@
       },
       {
         "bus_width": 12,
+        "clearance": 1.5,
+        "diff_pair_gap": 0.2,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Earth",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 4,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.6,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
         "clearance": 0.2,
         "diff_pair_gap": 0.2,
         "diff_pair_via_gap": 0.25,
@@ -533,6 +552,25 @@
         "priority": 2,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.5,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.2,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Primary",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 3,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
         "tuning_profile": "",
         "via_diameter": 0.6,
         "via_drill": 0.3,
@@ -574,11 +612,7 @@
       },
       {
         "netclass": "Power",
-        "pattern": "V24"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "VSYS"
+        "pattern": "VO_5V"
       },
       {
         "netclass": "Power",
@@ -586,11 +620,75 @@
       },
       {
         "netclass": "Power",
+        "pattern": "/RAILS/sw"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "GND_P"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "V24"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "VSYS"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "3V3_P"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "FAULT_P"
+      },
+      {
+        "netclass": "Primary",
         "pattern": "/INPUT/vin*"
       },
       {
-        "netclass": "Power",
-        "pattern": "/RAILS/sw_*"
+        "netclass": "Primary",
+        "pattern": "/INPUT/hold"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "/INPUT/uvlo"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "/INPUT/ovp"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "/INPUT/rtn"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "/INPUT/ilim"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "/INPUT/dvdt"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "/ISOLATION/*"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "/MONITOR/k2"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "*U1-*"
+      },
+      {
+        "netclass": "Primary",
+        "pattern": "*U7-CTRL*"
+      },
+      {
+        "netclass": "Earth",
+        "pattern": "/INPUT/FE"
       }
     ]
   },
@@ -748,6 +846,10 @@
       "INPUT"
     ],
     [
+      "88ea5f8b-12aa-5f98-b681-caee0230e888",
+      "ISOLATION"
+    ],
+    [
       "4fbd2cad-4b49-5705-97d9-02864ef9c2ef",
       "RAILS"
     ],
@@ -759,7 +861,7 @@
   "text_variables": {
     "AUTHOR": "",
     "BOARD": "stack-psu",
-    "REV": "A"
+    "REV": "B"
   },
   "tuning_profiles": {
     "meta": {

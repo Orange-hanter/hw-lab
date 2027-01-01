@@ -79,8 +79,13 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
   <tr>
     <td align="center">
       <a href="projects/stack-psu/"><img src="projects/stack-psu/docs/card.jpg" alt="stack-psu"></a><br>
-      <b><a href="projects/stack-psu/">stack-psu</a></b> — питание стека модулей и шина между платами<br>
-      <sub>9–30 В → 5 и 3,3 В · TPS26600, INA226 · CAN FD, I²C · схема, PCB</sub>
+      <b><a href="projects/stack-psu/">stack-psu</a></b> — изолированное питание стека модулей и шина между платами<br>
+      <sub>10–30 В → 5 и 3,3 В, 10 Вт · развязка 1500 В DC · TPS26600, INA226 · CAN FD · схема, PCB</sub>
+    </td>
+    <td align="center">
+      <a href="projects/di-8ch-stack/"><img src="projects/di-8ch-stack/docs/card.jpg" alt="di-8ch-stack"></a><br>
+      <b><a href="projects/di-8ch-stack/">di-8ch-stack</a></b> — 8 входов 24 В, модуль для стека<br>
+      <sub>ISO1212 · STM32G0B1 · Modbus TCP и RTU, CAN FD по шине · схема, PCB</sub>
     </td>
   </tr>
 </table>

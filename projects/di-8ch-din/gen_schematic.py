@@ -16,6 +16,7 @@ Sheets:
   di_pair x4      one ISO1212, two channels
 
 Block and the Ethernet sheet come from ../di-8ch-stm32/gen_schematic.py.
+../di-8ch-stack loads this file and replaces the power sheet.
 Edit this file, never the .kicad_sch. Values: docs/calculations.md. Pins: docs/pinmap.md.
 """
 from __future__ import annotations
@@ -253,15 +254,16 @@ def pair_instances(ch: Sheet, root_uuid: str, sheet_uuid: dict) -> dict:
 # ROOT
 # --------------------------------------------------------------------------
 
+TITLE = "DI-8CH DIN rail module"
+COMMENTS = ("STM32G0B1 + W5500 + isolated RS-485, 23.6 mm DIN rail module",
+            "Three domains: field GND_F, logic GND, bus GND_ISO")
 KIDS = {"power": build_power, "mcu": build_mcu, "ethernet": base.build_eth, "rs485": build_rs485,
         "indication": build_indication}
 
 
 def build_root() -> Sheet:
     s = Sheet("root", PROJECT, PROJECT, pwr_base=700, paper="A3",
-              title="DI-8CH DIN rail module", company=COMPANY,
-              comments=("STM32G0B1 + W5500 + isolated RS-485, 23.6 mm DIN rail module",
-                        "Three domains: field GND_F, logic GND, bus GND_ISO"))
+              title=TITLE, company=COMPANY, comments=COMMENTS)
     for i, nm in enumerate(KIDS):
         s.subsheet(nm.upper(), f"{nm}.kicad_sch", at=(40 + i * 60, 30), size=(35.56, 20.32),
                    page=str(i + 2), pins=[])
