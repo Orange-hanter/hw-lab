@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mech"))
 import dims as d  # noqa: E402
 from dims import p  # noqa: E402
 from actuator import COLOR, boss_edges, bosses, insert, nth, paint, pol, xy  # noqa: E402
+import deck_parts  # noqa: E402
 import foot_parts as foot  # noqa: E402
 from sc import Script, circle, poly, rect, slot, turned  # noqa: E402
 
@@ -132,8 +133,10 @@ def spine(s):
     s("solid.hole", sketch="Хребтина: резьбы", thread="M3", name="Хребтина: M3 ×16 под приводы")
     s.sketch("Хребтина: отсек", *[("sketch.point", {"point": list(q)}) for q in d.BAY_HOLES], offset="SPINE_T/2")
     s("solid.hole", sketch="Хребтина: отсек", diameter="3.4 mm", name="Хребтина: Ø3,4 ×6 под отсек")
-    s.sketch("Хребтина: мозг", ("sketch.point", {"point": [36, 0]}), ("sketch.point", {"point": [-36, 0]}), offset="SPINE_T/2")
+    s.sketch("Хребтина: мозг", *[("sketch.point", {"point": [d.BRAIN_X + x, 0]}) for x in (36, -36)], offset="SPINE_T/2")
     s("solid.hole", sketch="Хребтина: мозг", thread="M3", name="Хребтина: M3 ×2 под плату управления")
+    s.sketch("Хребтина: питание", *[("sketch.point", {"point": list(d.on_power(x, y))}) for x, y in d.POWER_HOLES], offset="SPINE_T/2")
+    s("solid.hole", sketch="Хребтина: питание", thread="M3", name="Хребтина: M3 ×4 под плату питания")
     paint(s, ["Хребтина"], "alu", "Д16Т")
 
 
@@ -198,26 +201,30 @@ def frame(s):
     s("material.create", name="Батарея (экв.)", density_g_cm3=2.05)
     paint(s, ["Батарея 3S"], "cell", "Батарея (экв.)")
     s.part("Плита управления", "RD-03.03", "Плита под ESP32-S3, IMU и CAN, PETG", parent="Рама")
-    s.sketch("Плита: контур", rect(-44, -26, 44, 26), offset=f"{-z - 6} mm")
+    bx = d.BRAIN_X
+    s.sketch("Плита: контур", rect(bx - 44, -26, bx + 44, 26), offset=f"{-z - 6} mm")
     s.extrude("Плита: контур", "Плита: лист", "2.4 mm", "new", direction="negative", body_name="Плита управления")
-    s("solid.fillet", edges=[[i * 44, j * 26, -z - 7.2] for i in (-1, 1) for j in (-1, 1)], radius="5 mm", body="Плита управления", name="Плита: углы R5")
-    s.sketch("Плита: стойки", circle(36, 0, 8), circle(-36, 0, 8), offset=f"{-z} mm")
+    s("solid.fillet", edges=[[bx + i * 44, j * 26, -z - 7.2] for i in (-1, 1) for j in (-1, 1)], radius="5 mm", body="Плита управления", name="Плита: углы R5")
+    s.sketch("Плита: стойки", circle(bx + 36, 0, 8), circle(bx - 36, 0, 8), offset=f"{-z} mm")
     s.extrude("Плита: стойки", "Плита: стойки ×2", "7 mm", direction="negative")
-    s.sketch("Плита: винты", ("sketch.point", {"point": [36, 0]}), ("sketch.point", {"point": [-36, 0]}), offset=f"{-z - 8.4} mm")
+    s.sketch("Плита: винты", *[("sketch.point", {"point": [bx + x, 0]}) for x in (36, -36)], offset=f"{-z - 8.4} mm")
     s("solid.hole", sketch="Плита: винты", diameter="3.4 mm", name="Плита: Ø3,4 ×2")
     paint(s, ["Плита управления"], "shell", "PETG")
     s.part("Электроника", "ESP32-S3 + IMU + CAN", "ESP32-S3 devkit, модуль IMU, трансивер CAN (габариты, проверить)", purchased=True, parent="Рама")
     for name, x0, y0, x1, y1, h, col in (("ESP32-S3 devkit", -31, -24, 31, 1.5, 1.6, "pcb"), ("Модуль ESP32", 5, -20.5, 30.5, -2.5, 3.2, "steel"),
                                          ("Модуль IMU", -30, 6, -8, 22, 1.6, "pcb"), ("Трансивер CAN", 4, 6, 26, 22, 1.6, "pcb")):
         z0 = -z - 10.4 - (1.6 if name == "Модуль ESP32" else 0)
-        s.sketch(f"{name}: контур", rect(x0, y0, x1, y1), offset=f"{z0} mm")
+        s.sketch(f"{name}: контур", rect(bx + x0, y0, bx + x1, y1), offset=f"{z0} mm")
         s.extrude(f"{name}: контур", f"{name}: габарит", h, "new", direction="negative", body_name=name)
         paint(s, [name], col, "FR4")
     insert(s, "Втулка M3 отсека", "INS-M3x5.7", "Втулка резьбовая M3×5,7 латунь", 3, 4.0, 5.7, parent="Рама")
     spread(s, "Втулка M3 отсека", "Рама", [(x, y, z) for x, y in d.BAY_HOLES])
+    posts, nuts = deck_parts.power(s, std)
+    spread(s, "Стойка M3×8", "Рама", posts)
     button = "button_head_cap_screw"
-    std(s, "Рама", "BHCS M3x8", "Винт M3×8", "ISO 7380-1 M3×8", [(x, y, -z) for x, y in d.BAY_HOLES], [0, 0, -1], family=button, size="M3", length=8)
-    std(s, "Рама", "BHCS M3x10", "Винт M3×10", "ISO 7380-1 M3×10", [(x, 0, -z - 8.4) for x in (-36, 36)], [0, 0, -1], family=button, size="M3", length=10)
+    std(s, "Рама", "BHCS M3x8", "Винт M3×8", "ISO 7380-1 M3×8", [(x, y, -z) for x, y in d.BAY_HOLES if y < 0] + nuts, [0, 0, -1], family=button, size="M3", length=8)
+    std(s, "Рама", "BHCS M3x12", "Винт M3×12 (П)", "ISO 7380-1 M3×12",
+        [(x, y, -z - d.FLANGE[0]) for x, y in d.BAY_HOLES if y > 0] + [(bx + x, 0, -z - 8.4) for x in (-36, 36)], [0, 0, -1], family=button, size="M3", length=12)
     floor, long = [], []
     back = mul(rot("x", -pi / 2))                             # world to the local frame of the frame parts
     for leg in p.LEGS:
@@ -434,6 +441,7 @@ def build(actuator):
         shank(s, side)
     rod(s)
     foot.build(s, group, std)
+    deck_parts.build(s, group, std, spread)
     s("component.activate", component="root")
     s("occurrence.move", occurrence="Рама:1", to_matrix=flat(PLATE), move_grounded=True)
     seen = {}
@@ -517,6 +525,7 @@ def joints(components):
         join("rigid", f"{leg} датчик стопы", [sh], [eye], up_v)
         join("slider", f"{leg} стопа", [sh], [cap], up_v, limits=[[0, d.TRAVEL]])
         cable(s, leg, f, inside(hip, "Корпус мотора"), inside(knee, "Крышка"))
+    join("rigid", "Площадка на раме", [occ["Рама:1"]], [occ[f"{deck_parts.DECK}:1"]], pos(0, 0, d.DECK_Z))
     studies(s)
     s("explode.create", name="Разнесённая нога", moves=[
         {"occurrence": occ[f"{n}:1"], "translate": at(leg_frames("FL")["thigh"], 0, 0, dz, 0)}

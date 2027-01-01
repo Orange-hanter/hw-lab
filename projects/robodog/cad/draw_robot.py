@@ -8,6 +8,7 @@ import dims as d  # noqa: E402
 from dims import p  # noqa: E402
 from draw_actuator import AXES  # noqa: E402
 import foot_parts as foot  # noqa: E402
+import deck_parts  # noqa: E402
 from robot import A, HIP, HX, KNEE, L1, L2, SX, TOP  # noqa: E402
 from sheets import Drawing, Ink, num  # noqa: E402
 
@@ -25,7 +26,7 @@ def general(g):
     iso = g.view("iso", 332, 148, scale="1:2.5")
     bom = g.parts_list(levels="top")
     frame = g.part("Хребтина")
-    g.faces(f, (-SX[0] / 2, 0, 0), (SX[0] / 2, 0, 0), 10, "horizontal", part=frame)
+    g.faces(f, (-SX[0] / 2, 0, 0), (SX[0] / 2, 0, 0), 24, "horizontal", part=frame)
     g.note(f"База по осям бёдер {num(2 * HX)}; колея по стопам {num(2 * p.LEG_XY[0][1] * 1000 + 0)}; высота оси бедра в стойке {num(p.STAND_H * 1000)};\n"
            f"бедро {num(L1)}, голень {num(L2)}. Габарит в стойке {num(g.model.size[0], 0)} × {num(g.model.size[1], 0)} × {num(g.model.size[2], 0)}.", 24, 92, 2.8, wrap_mm=190)
     g.balloon(f, frame, (120, 44, 1.5), (110, 52), bom)
@@ -39,6 +40,7 @@ def general(g):
     g.balloon(t, g.part("Крышка", inside="Привод бедра:2"), (d.OD / 2, 0, 9), (110, 4), bom)
     g.balloon(t, g.part("Крышка", 2, inside="Привод колена левый:1"), (d.OD / 2, 0, 9), (110, 46), bom)
     g.balloon(t, g.part("Крышка", 3, inside="Привод колена правый:1"), (d.OD / 2, 0, 9), (110, -46), bom)
+    g.balloon(t, g.part("Каретка"), (d.TRAY[1], 20, d.TRAY_Z + d.TRAY[3]), (110, 26), bom)
     g.note("Технические характеристики\n"
            f"Приводов — 8, передаточное число {num(p.RATIO)}, момент на выходе до {num(p.TAU_PEAK, 1)} Н·м (расчёт, не измерено).\n"
            f"Питание — 3S LiPo 11,1 В, 2200 мА·ч. Связь с приводами — CAN 1 Мбит/с, управление — ESP32-S3.\n"
@@ -48,7 +50,7 @@ def general(g):
            "2. Стяжные винты M3×55 (бедро) и M3×60 (колено) затянуть крест-накрест 0,6 Н·м во втулки крышек.\n"
            "3. Ноги FL, RL — левые (RD-06), FR, RR — правые (RD-07), зеркальные; бедро, кривошип и тяга одинаковые.\n"
            "4. Перед первым включением провести каждый сустав рукой от упора до упора: бедро −36…+99°, колено −148…−24°, без других касаний.\n"
-           "5. Плата питания и выключатель не показаны: проект платы отсутствует, место — плита управления RD-03.03.\n"
+           f"5. Модуль на площадке RD-12 — не больше {num(p.PAYLOAD[0], 1)} кг, центр масс не выше {num(1000 * p.PAYLOAD[1], 0)} над осями бёдер; с ним уклон до 4°.\n"
            "6. Жгуты — по RD-00 Э4. Свободная петля у колена " + num(d.CABLE_L, 0) + " мм между стяжками; провести бедро по всему ходу и убедиться, что петля не натянута.", 424, 262, 2.8, wrap_mm=156)
 
 
@@ -166,7 +168,7 @@ def spine(g):
     t = g.view("top", 198, 208)
     g.marks(t)
     x, y, z = SX[0] / 2, SX[1 + 1] / 2, SX[1] / 2
-    e = g.view("front", 198, 140)
+    e = g.view("front", 198, 132)
     g.faces(t, (-x, 0, 0), (x, 0, 0), 40, "horizontal")
     g.faces(t, (0, -y, 0), (0, y, 0), 14, "vertical")
     g.between(t, (-HX, 23, z), (HX, 23, z), 14, tol=0.1, part=q)
@@ -177,7 +179,12 @@ def spine(g):
     hole = g.dia(t, (HX, 23, z), (118, -62), 2)
     g.datum(t, "A", (134, -70), dim=hole)
     g.dia(t, (d.BAY_HOLES[2][0] + 1.7, d.BAY_HOLES[2][1], z), (-20, -62), 6)
-    g.dia(t, (36 + 1.25, 0, z), (44, -62), override_text="2× M3-6H насквозь")
+    g.dia(t, (d.BRAIN_X + 36 + 1.25, 0, z), (44, -62), override_text="2× M3-6H насквозь\nпод плиту, через 72")
+    bx, by = d.on_power(*d.POWER_HOLES[0])
+    cx, cy = d.on_power(*d.POWER_HOLES[3])
+    g.dia(t, (cx + 1.25, by, z), (-126, 62), override_text="4× M3-6H насквозь\nпод плату питания")
+    g.between(t, (cx + 1.25, cy, z), (bx + 1.25, cy, z), -24, part=q)
+    g.between(t, (cx + 1.25, by, z), (cx + 1.25, cy, z), -24, "vertical", part=q)
     g.rad(t, (x - 12 + 12 * 0.7071, y - 12 + 12 * 0.7071, z), (188, 42), 4)
     g.between(t, (-86, 37 + 1.7, z), (0, 37 + 1.7, z), 22, part=q)
     g.between(t, (86 + 1.7, -37, z), (86 + 1.7, 37, z), 16, "vertical", part=q)
@@ -185,7 +192,7 @@ def spine(g):
     g.note("1. Лист Д16Т 3 мм, фрезеровать за один установ; неплоскостность не более 0,2 мм на всей длине.\n"
            "2. Резьбы M3: 16 отверстий на Ø54 вокруг осей бёдер через 45°, первое под 22,5°.\n"
            "3. Окна облегчения: 4 × 34×20 (центры ±60; ±19) и 2 × 60×18 (0; ±18), углы R4.\n4. Острые кромки притупить 0,3. Покрытие — без покрытия или Ан.Окс.\n"
-           "5. Ø46 — окно под проводку привода и охлаждение платы.", 24, 108, 2.8, wrap_mm=200)
+           f"5. Ø46 — окно под проводку привода и охлаждение платы.\n6. От середины листа: отверстия плиты ({num(d.BRAIN_X - 36)}; 0) и ({num(d.BRAIN_X + 36)}; 0), левое верхнее платы питания ({num(cx)}; {num(by)}).", 24, 108, 2.8, wrap_mm=200)
 
 
 def rod(g):
@@ -376,7 +383,14 @@ def harness(g):
         for i, q in enumerate(lines):
             k.text(x + w / 2, y + h / 2 + 2.6 * (len(lines) - 1) - 5.2 * i - 1.4, q, 2.8, "centre")
 
-    box(147, 78, 66, 26, "Узел питания", "предохранитель, выключатель", "(не спроектирован)")
+    box(147, 78, 66, 26, "Узел питания", "robodog-power")
+    box(118, 112, 30, 16, "STOP, ON", "RD-12")
+    box(212, 112, 30, 16, "модуль", "RD-12.04")
+    k.line((133, 112), (133, 108), (155, 108), (155, 104), kind="thin")
+    k.line((227, 112), (227, 108), (205, 108), (205, 104))
+    k.line((180, 78), (180, 66), kind="thin")
+    for x, y, t in ((137, 109, "W9"), (213, 109, "J7"), (182, 71, "W8"), (182, 109, "W7")):
+        k.text(x, y, t, 2.8)
     box(147, 44, 66, 22, "ESP32-S3, трансивер CAN", "плита RD-03.03")
     box(162, 116, 36, 14, "АКБ 3S, XT60")
     k.line((180, 116), (180, 104))
@@ -408,33 +422,39 @@ def harness(g):
             k.text((hx + kx) / 2, a + 2, "W4", 2.8, "centre")
             k.text((hx + kx) / 2, b + 2, "W5", 2.8, "centre")
             k.text(x + sx * 26, a + 2, "W3", 2.8, "centre")
-    q = g.q("drawing.symbol.define", ref="symbol", name="Жгуты", pieces=k.p)
-    g.q("drawing.symbol.place", symbol=q, anchor={"sheet": g.cur}, at=[26, 140])
+    words = [q for q in k.p if "text" in q]                     # a symbol takes at most 64 texts
+    for i, pieces in enumerate(([q for q in k.p if "text" not in q] + words[:60], words[60:])):
+        q = g.q("drawing.symbol.define", ref="symbol", name=f"Жгуты {i + 1}", pieces=pieces)
+        g.q("drawing.symbol.place", symbol=q, anchor={"sheet": g.cur}, at=[26, 142])
 
     tb = Ink()
     rows = (("Поз.", "Откуда — куда", "Провод", "Рез, мм", "Кол.", "Концы"),
-            ("W1", "узел питания — S1, S2", "2 × 16 AWG силикон", "170", "2", "пайка"),
+            ("W1", "узел питания — S1, S2", "2 × 16 AWG силикон", "270, 130", "1 + 1", "пайка: J2 — S1, J3 — S2"),
             ("W2", "трансивер — S1c, S2c", "3 × 26 AWG, CANH/CANL свить", "170", "2", "пайка"),
             ("W3", "S1, S2 — привод бедра", "2 × 18 AWG + 3 × 26 AWG", "80", "4", "VBAT, GND — пайка на TP1, TP2; CAN — GH 3 pin в J1"),
             ("W4", "бедро — колено, питание", "2 × 18 AWG силикон", "175", "4", "пайка на TP1, TP2 обеих плат"),
             ("W5", "бедро — колено, CAN", "3 × 26 AWG, CANH/CANL свить", "175", "4", "GH 3 pin: J2 бедра — J1 колена"),
-            ("W6", "датчик стопы — колено", "3 × 30 AWG силикон, скрутить", "300", "4", "пайка на W1–W3 платы robodog-foot; GH 4 pin в J3: 1 +3V3, 2 LED, 3 OUT"))
-    cols = (0, 14, 66, 126, 142, 154, 292)
+            ("W6", "датчик стопы — колено", "3 × 30 AWG силикон, скрутить", "300", "4", "пайка на W1–W3 платы robodog-foot; GH 4 pin в J3: 1 +3V3, 2 LED, 3 OUT"),
+            ("W7", "АКБ — узел питания", "2 × 14 AWG силикон", "150", "1", "XT60 (штыри) — пайка на J1, через окно (−60; −19) хребтины"),
+            ("W8", "узел питания — мозг", "12 × 28 AWG", "150", "1", "GH 12 pin в J6; дальше к контактам ESP32-S3 devkit"),
+            ("W9", "STOP, ON — узел питания", "2 × 26 AWG", "130", "2", "XH 2 pin: J4 — STOP (NC), J5 — ON"))
+    cols = (0, 14, 66, 126, 144, 157, 292)
     for i, row in enumerate(rows):
         for x, cell in zip(cols, row):
-            tb.text(x + 1.5, -6.5 * i - 4.6, cell, 2.6)
+            tb.text(x + 1.5, -6 * i - 4.3, cell, 2.6)
     for i in range(len(rows) + 1):
-        tb.line((0, -6.5 * i), (cols[-1], -6.5 * i), kind="visible" if i < 2 else "thin")
+        tb.line((0, -6 * i), (cols[-1], -6 * i), kind="visible" if i < 2 else "thin")
     for x in cols:
-        tb.line((x, 0), (x, -6.5 * len(rows)), kind="thin")
+        tb.line((x, 0), (x, -6 * len(rows)), kind="thin")
     q = g.q("drawing.symbol.define", ref="symbol", name="Таблица жгутов", pieces=tb.p)
-    g.q("drawing.symbol.place", symbol=q, anchor={"sheet": g.cur}, at=[24, 128])
+    g.q("drawing.symbol.place", symbol=q, anchor={"sheet": g.cur}, at=[24, 139])
     g.note("1. Толстая линия — питание, тонкая — CAN. S1, S2 — скрутка с пайкой у окна Ø46 хребтины; правый привод бедра питается через окно.\n"
            "2. CAN — одна линия от M2 через M1, S1c, трансивер, S2c и M5 до M6; терминаторы 120 Ом (R20) только на M2 и M6. "
            "Ветви FR и RR — ответвления не длиннее 0,3 м.\n"
            f"3. W4 и W5 связать в жгут Ø{num(d.CABLE_D, 0)}; свободная петля между стяжками {num(d.CABLE_L, 0)} мм, радиус изгиба не менее 10 мм.\n"
            f"4. W6 вести по ребру голени; свободная петля у колена {num(d.FOOT_WIRE_L, 0)} мм между стяжками на ребре и на полке бедра, радиус изгиба не менее 4 мм.\n"
-           "5. Длины W1–W3 и W6 — по модели без учёта узла питания, уточнить по месту. W1, W2 вести по верхней кромке хребтины, стяжки — через окна облегчения.", 24, 57, 2.8, wrap_mm=205)
+           "5. Длины — по модели, уточнить по месту. W1, W2 вести по хребтине под платами, стяжки — через окна облегчения.\n"
+           "6. W7 подключать последним. Перед этим J5 выключить.", 24, 50, 2.8, wrap_mm=205)
 
 
 def bay(g):
@@ -472,7 +492,72 @@ def spacer(g):
     return ln
 
 
-SHEETS = (general, scheme, harness, leg, paw, spine, bay, thigh, spacer, crank, shank, cap, rod, pads)
+def deck(g):
+    q = g.part("Дека")
+    l, w, t_ = d.DECK
+    top, low = d.DECK_TOP, d.DECK_Z
+    g.sheet("RD-12.01 Дека", "a3", q, scale="1:1.25")
+    t = g.view("top", 130, 200)
+    g.marks(t)
+    b = g.view("bottom", 300, 200, scale="1:2")
+    f = g.view("front", 130, 118)
+    lv = g.view("left", 258, 118)
+    g.view("iso_low", 366, 108, scale="1:3")
+    g.faces(t, (-l / 2, -20, low + 1), (l / 2, 20, low + 1), 24, "horizontal")
+    g.faces(t, (40, -w / 2, low + 1), (-20, d.EAR[2], low + 1), 16, "vertical")
+    g.dia(t, (80 + 2, 30, top), (110, 62), len(deck_parts.inserts()), " насквозь\nпод втулку M3×4")
+    g.dia(t, (d.ESTOP[0] + d.ESTOP[2] / 2, d.ESTOP[1], top), (50, 82), note=" кнопка")
+    g.between(t, (-80 + 2, -30, top), (80 + 2, -30, top), -38, part=q)
+    g.between(t, (80 + 2, -30, top), (80 + 2, 30, top), -18, "vertical", part=q)
+    g.between(t, (-72 + 2, -deck_parts.RAIL_Y, top), (72 + 2, -deck_parts.RAIL_Y, top), -14, part=q)
+    g.between(t, (72 + 2, -deck_parts.RAIL_Y, top), (72 + 2, deck_parts.RAIL_Y, top), -34, "vertical", part=q)
+    g.faces(lv, (-85, d.DECK[1] / 2 - 20, top), (0, deck_parts.Y0 + 1, d.FLANGE[1]), 12, "vertical")
+    g.note(f"1. Печать верхней плоскостью на стол, 4 периметра, заполнение 40 %, без поддержек.\n2. Сетка втулок M3×4: шаг 20, ряды y = ±10 и ±30 от плоскости хребтины, без (−60; 10) и (−80; 10). "
+           f"Вплавить 11: 6 под рейки, 1 под замок (80; 10), 4 по углам сетки; остальные — по месту.\n3. Винт модуля входит в деку не глубже 5,5 мм: под ней крышка отсека.\n"
+           f"4. Три Ø3,4 во фланце на {num(top - 37)} ниже верха — под верхние винты отсека, теперь M3×12.\n"
+           f"5. Вырезы под кнопку Ø{num(d.ESTOP[2])} и выключатель {num(d.ROCKER[2])} × {num(d.ROCKER[3])} сверить с купленными.\n6. Кромка хребтины входит между фланцем и гребнем, зазор {num(d.RIDGE[0])}: момент от кнопки и модуля держит паз, а не винты.\n7. Окно {num(d.OPENING[1] - d.OPENING[0], 0)} × {num(d.OPENING[3] - d.OPENING[2], 0)} — над разъёмом J7 платы питания.", 24, 72, 2.8, wrap_mm=200)
+    return b, f
+
+
+def rails(g):
+    q = g.part("Рейка левая")
+    x0, x1, y0, y1 = d.RAIL
+    top = d.LIP_Z + d.LIP[2]
+    g.sheet("RD-12.02 Рейка", "a4", q, scale="1:1", title="Рейка левая и правая", number="RD-12.02, RD-12.03")
+    t = g.view("top", 118, 160)
+    g.marks(t)
+    f = g.view("front", 118, 130)
+    g.view("iso", 242, 166, scale="1:2")
+    g.faces(t, (x0, 48, d.DECK_TOP + 2), (x1, 48, d.DECK_TOP + 2), 10, "horizontal")
+    g.dia(t, (-72 + 1.7, deck_parts.RAIL_Y, top), (-70, 30), 3)
+    g.between(t, (-72 + 1.7, deck_parts.RAIL_Y, top), (72 + 1.7, deck_parts.RAIL_Y, top), 18, part=q)
+    g.faces(f, (0, y0, d.DECK_TOP), (0, y0, top), 10, "vertical")
+    g.faces(t, (20, y0, d.DECK_TOP + 2), (20, y1, d.DECK_TOP + 2), -12, "vertical")
+    g.note(f"1. Печать внешней боковой стороной на стол, 100 %. По одной левой и правой.\n2. Губки 14 × {num(d.LIP[1])} × {num(d.LIP[2])} на x ±50, зазор над кареткой 0,3.\n"
+           "3. Винты M3×12 во втулки деки, 0,5 Н·м.", 24, 66, 2.6, wrap_mm=88)
+
+
+def tray(g):
+    q = g.part("Каретка")
+    x0, x1, w, t_, r = d.TRAY
+    z = d.TRAY_Z + t_
+    g.sheet("RD-12.04 Каретка", "a3", q, scale="1:1")
+    t = g.view("top", 130, 205)
+    g.marks(t)
+    s = g.section(t, [(0, -60), (0, 60)], 290, 215)
+    g.view("iso_low", 335, 118, scale="1:1.8")
+    g.faces(t, (x0, 0, z - 1), (x1, 0, z - 1), 14, "horizontal")
+    g.faces(t, (0, -w, z - 1), (0, w, z - 1), 12, "vertical")
+    g.dia(t, (-80 + 20 + 1.7, -30, z), (-98, -62), sum(x > x0 for x, _ in d.GRID))
+    g.between(t, (-60 + 1.7, -30, z), (80 + 1.7, -30, z), -28, part=q)
+    g.between(t, (40 + 1.7, -30, z), (40 + 1.7, 30, z), 62, "vertical", part=q)
+    g.note(f"1. Печать листом на стол, 4 периметра, 40 %, без поддержек.\n2. Сетка Ø3,4 повторяет втулки деки, шаг 20. Модуль крепить снизу винтами M3 с головкой не выше {num(r - 0.5)}.\n"
+           f"3. Опустить на деку на {num(d.TRAY_SHIFT, 0)} мм вперёд от места, задвинуть назад под губки до упора, затянуть винт-барашек в ({num(d.TRAY_LOCK[0], 0)}; {num(d.TRAY_LOCK[1], 0)}).\n"
+           "4. Полозья и вырезы без наплывов: ход по рейкам свободный.", 24, 92, 2.8, wrap_mm=200)
+    return s
+
+
+SHEETS = (general, scheme, harness, leg, paw, spine, bay, thigh, spacer, crank, shank, cap, rod, pads, deck, rails, tray)
 
 
 def main(path, pdf, skip=False, only=None):
