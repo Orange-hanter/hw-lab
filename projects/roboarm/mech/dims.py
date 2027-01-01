@@ -6,6 +6,7 @@ next link, a 608 behind the servo carries the other cheek. Dimensions marked "se
 must be measured on the delivered parts (docs/open-questions.md).
 """
 import sys
+from math import cos, radians, sin
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -54,6 +55,7 @@ WEB2 = (59.0, 73.5)              # web between the outer cheeks and the elbow no
 X_HORN4 = 68.5                   # its bottom is at 23 mm, just outside R_CLEAR
 X_EARS4 = X_HORN4 + STD["ears"][1]                # the plate is in front of the ears, the servo goes in from behind
 PLATE4 = 5.5
+WING4 = 64.0                     # the plate goes on to here beside the servo: it is twisted by the driven cheek, mech/strength.py
 X_BRG4 = (X_HORN4, X_HORN4 + 7.0)
 HOUSE4 = 38.0
 
@@ -77,3 +79,38 @@ JAW_T, JAW_W, PAD_T = 4.0, 14.0, 1.5
 RAIL = (89.2, 92.2)              # front guide of the front rack
 FINGER = (93.0, 117.0)
 PAD_C = L4                       # middle of the pads
+
+# ---- wiring: one bundle outside the idler side (-Y), every servo keeps its own three wires
+WIRE_D = 1.3                     # wire of a servo lead, 22 AWG, assumption: measure
+SADDLE = (6.0, 10.0, 3.5)        # tie saddle: along the cable, across it, height; the tie is up to 3 mm wide
+TIE = (3.2, 1.8)                 # tunnel for the tie
+
+
+def bundle(servos):
+    """Diameter of the round bundle of so many servo leads."""
+    return 1.15 * WIRE_D * (3 * servos) ** 0.5
+
+
+# saddles: link -> [(point on the face, normal, direction of the cable towards the gripper)], link frames
+SHOULDER_DIR = 35.0              # middle of the shoulder travel: the cable comes to the axis from the opposite side
+CLAMPS = {
+    "base": [((-BASE[0] / 2, 0, 45.0), "-x", 135.0)],
+    "turret": [((-42.0, 0, -22.0), "-x", -90.0), ((-29 * cos(radians(SHOULDER_DIR)), Y_BRG[0], -29 * sin(radians(SHOULDER_DIR))), "-y", SHOULDER_DIR)],
+    "upper": [((27.0, -Y_HORN - CHEEK, 0), "-y", 0.0), ((55.0, -Y_HORN - CHEEK, 0), "-y", 0.0)],
+    "forearm": [((27.0, -Y_HORN - CHEEK, 0), "-y", 0.0), ((50.0, -Y_HORN - CHEEK, 0), "-y", 0.0)],
+    "carrier": [((91.0, Y_BRG[0], 0), "-y", 0.0)],
+    "tool": [((27.0, -Y_HORN - T_CHEEK, 0), "-y", 0.0)],
+    "grip": [((57.5, -22.0, 10.5), "-y", 90.0)],
+}
+BEND_MIN = 8.0                   # bend of a loop that moves: 6 x the wire
+LOOPS = (110.0, 70.0, 85.0, 80.0, 70.0, 85.0)        # between the ties of every joint, along the cable: mech/harness.py
+LOOP_TOL = 5.0                   # by hand, with a ruler
+LEAD_ENDS = (120.0, 80.0)        # of every lead: board to the tie on the base, last tie to the servo with its plug; assumption
+
+
+def lead(k):
+    """Length of the lead of servo k, 1 the shoulder ... 6 the gripper: along the arm from the tie on the base to its last tie, and to cut."""
+    runs = sum(abs(a - b) for link in ("turret", "upper", "forearm")[:k - 1]
+               for a, b in zip(CLAMPS[link][0][0], CLAMPS[link][1][0]))
+    way = sum(LOOPS[:k]) + runs
+    return way, 10 * -int(-(way + sum(LEAD_ENDS)) // 10)
