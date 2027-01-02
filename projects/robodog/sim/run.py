@@ -199,7 +199,12 @@ SCENARIOS = {   # name: (world, [(seconds, kwargs)], (vx, wz) expected over the 
     "load: walk and stop": (dict(payload=p.PAYLOAD), [(1, {}), (3, dict(vx=0.4)), (3, {})], (0, 0)),
     "sensor RR stuck open": (dict(sensor={3: 0.0}), WALK, (0.3, 0)),
 }
-SHORT = ("load: trot 0.6 m/s", "load: 15 mm steps")      # 7.0-7.6 A: slightly above the continuous current, not for long
+for x in p.PAYLOAD_X:                                    # the same with the module in the corners of its place
+    for y in (-p.PAYLOAD_Y, p.PAYLOAD_Y):
+        for n in [n for n in SCENARIOS if n.startswith("load: ") and "stop" not in n]:
+            w, s, want = SCENARIOS[n]
+            SCENARIOS[f"load at {1000 * x:.0f};{1000 * y:+.1f}: {n[6:]}"] = ({**w, "payload": (p.PAYLOAD[0], (x, y, p.PAYLOAD[1][2]))}, s, want)
+SHORT = [n for n in SCENARIOS if n.startswith("load at") and ("0.6" in n or "15 mm" in n)]      # up to 7.6 A: slightly above the continuous current, not for long
 
 
 def contact_quality(a):

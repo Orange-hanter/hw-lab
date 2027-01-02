@@ -48,7 +48,8 @@ CRANK = 25.0                                     # crank and shank lever; rod = 
 THIGH_T = 8.0
 ROD_T, ROD_BRG = 5.0, (4.0, 13.0, 5.0)           # aluminium rod, 624ZZ in both eyes
 ROD_Z = THIGH_T + 1 + 5 + 0.5                    # rod above the crank and the shank
-BAY = (184.0, 84.0, 42.0, 1.2)                   # battery bay on one side of the spine: L, H, depth, wall
+BAY = (184.0, 84.0, 32.0, 1.2)                   # battery bay on one side of the spine: L, H, depth, wall
+BATTERY = (106.0, 34.0, 26.0)                    # TODO verify on the delivered pack; its place is BATTERY_AT of params.py, leads to the rear
 BAY_HOLES = [(x, y) for x in (-86, 0, 86) for y in (-37, 37)]
 KNEE_BRG, KNEE_T = (5.0, 16.0, 5.0), 14.0        # 625ZZ, two per knee; depth of the knee boss
 KNEE_MID = sum(p.KNEE_RANGE) / 2
@@ -179,7 +180,7 @@ OPENING = (-77.0, -56.0, 9.0, 24.0)              # cable of the module: X0, X1, 
 GRID = [(x, y) for x in range(-80, 81, 20) for y in (-30, -10, 10, 30) if not (x in (-60, -80) and y == 10)]     # M3 inserts
 GRID_BOSS = (8.0, 5.5)                           # diameter, height from the top of the deck; insert M3 x 4
 RELIEF = [(x, y) for x in range(-70, 71, 20) for y in (-20, 20) if y < 0 or all(abs(x - r) > 8.5 for r in RIBS) and not -87 < x < -46]
-BAY_REST = (-39.0, -36.0, 80.0)                  # rib that stands on the bay: Y0, Y1, half length
+BAY_REST = (-29.5, -27.0, 80.0)                  # rib that stands on the bay: Y0, Y1, half length
 RIDGE = (0.2, 3.0, 42.5, 80.0)                   # holds the other face of the spine above the bay: gap, thickness, lower edge, half length
 EAR = (-47.5, 8.5, 76.0)                         # place of the controls: X0, X1, outer Y
 ESTOP, ROCKER = (-8.0, 64.0, 16.2), (-34.0, 64.0, 13.5, 8.8)                    # X, Y, hole. TODO verify on the delivered switches
@@ -192,4 +193,11 @@ LIPS, LIP = (-50.0, 50.0), (14.0, 4.4, 2.7)      # X of the lips; length, overha
 LIP_Z = TRAY_Z + TRAY[3] + 0.3
 TRAY_SHIFT = 16.0                                # the tray goes down this much ahead and slides back under the lips
 TRAY_LOCK = (80.0, 10.0)                         # thumb screw M3 into an insert of the grid
+MARK = (0.8, 0.4)                                # groove around the place for the centre of mass of a module: width, depth
 TRAY_WINDOW = (-77.0, -52.0, 7.0, 26.0)
+
+
+def mark():
+    """Grooves on top of the tray: X0, X1, Y0, Y1."""
+    (x0, x1), y, w = [1000 * v for v in p.PAYLOAD_X], 1000 * p.PAYLOAD_Y, MARK[0] / 2
+    return [(x0 - w, x1 + w, s * y - w, s * y + w) for s in (-1, 1)] + [(x - w, x + w, -y, y) for x in (x0, x1)]
