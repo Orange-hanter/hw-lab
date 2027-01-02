@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "hw-lab")(type "KiCad")(uri "${KIPRJMOD}/../../lib/hw-lab.pretty")(options "")(descr "hw-lab shared footprints"))
+)

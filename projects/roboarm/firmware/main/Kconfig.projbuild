@@ -1,0 +1,20 @@
+menu "RoboArm: плата roboarm-ctrl"
+    config ROBOARM_RAIL_GPIO
+        int "GPIO that switches the servo supply"
+        default 25
+    config ROBOARM_STOP_GPIO
+        int "GPIO of the emergency stop contact (low = open)"
+        default 35
+    config ROBOARM_SHUNT_MOHM
+        int "Servo shunt, mOhm"
+        default 20
+    config ROBOARM_INPUT_SHUNT_MOHM
+        int "Input shunt, mOhm"
+        default 5
+    config ROBOARM_TOUCH_SDA
+        int "GPIO SDA of the finger sensors"
+        default 32
+    config ROBOARM_TOUCH_SCL
+        int "GPIO SCL of the finger sensors"
+        default 33
+endmenu

@@ -1,0 +1,1 @@
+idf_component_register(SRCS main.cpp REQUIRES arm_core servo_driver power_board finger_touch settings esp_driver_gpio esp_driver_uart esp_system)

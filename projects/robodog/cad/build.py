@@ -1,4 +1,4 @@
-"""Builds everything in this folder: python3 cad/build.py   (needs the SolidCraft app, macOS; about four minutes)
+"""Builds everything in this folder: python3 cad/build.py   (needs the SolidCraft app, macOS; about six minutes)
 
 actuator.sc, robot.sc, bench.sc   models with their drawings inside, opened in SolidCraft
 drawings/*.pdf          the same drawings for the workshop
@@ -49,6 +49,12 @@ def main():
     def shot(src, out, *args):
         subprocess.run([CLI, "snapshot", str(src), "--out", str(img / out), "--no-grid", "--no-axes", *args], check=True, capture_output=True, timeout=240)
 
+    def photo(src, tmp, name, *args):
+        """The same as a JPEG: the hatching or many small parts make a PNG of 1.4 MB."""
+        png = Path(tmp) / f"{name}.png"
+        shot(src, png, *args)
+        subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "85", png, "--out", img / f"{name}.jpg"], check=True, capture_output=True)
+
     size = ("--width", "1400", "--height", "1000")
 
     def the_bench():
@@ -56,13 +62,19 @@ def main():
         shot(ben, "bench.png", "--view", "iso", *size)
         findings("bench", draw_bench.main(ben, pdf / "RD-09-bench.pdf"))
 
+    def the_feet(tmp):
+        pair = Path(tmp) / "feet.sc"
+        run(robot.foot_pair(), save=pair)
+        photo(pair, tmp, "foot", "--section", "x=0", "--camera", '{"target": [0, -22.5, 2], "yaw": -1.5708, "pitch": 0, "distance": 62}', "--width", "1400", "--height", "900")
+
     with ThreadPoolExecutor(4) as pool, tempfile.TemporaryDirectory() as tmp:
-        side = pool.submit(the_bench)
+        side, feet = pool.submit(the_bench), pool.submit(the_feet, tmp)
         assembly(robot, act, rob)
         copy = Path(tmp) / "robot.sc"                         # the drawings are written into the file, so they go on while a copy is filmed
         shutil.copy(rob, copy)
         shutil.copy(act, Path(tmp) / "actuator.sc")
-        jobs = [side, pool.submit(shot, copy, "robot.png", "--view", "iso", *size), pool.submit(shot, act, "actuator-section.png", "--view", "front", "--section", "y=0,flip", *size),
+        jobs = [side, feet, pool.submit(shot, copy, "robot.png", "--view", "iso", *size), pool.submit(photo, copy, tmp, "deck", "--camera", '{"target": [0, 10, 40], "yaw": 0.9, "pitch": 0.75, "distance": 420}', "--width", "1400", "--height", "900"),
+                pool.submit(shot, act, "actuator-section.png", "--view", "front", "--section", "y=0,flip", *size),
                 pool.submit(run, [{"command": "motion.export_animation", "params": {"study": robot.STUDIES[0], "path": str(img / "trot.gif"), "samples": 23, "grid": False, "axes": False}}], src=copy)]
         findings("robot", draw_robot.main(rob, pdf / "RD-00-robot.pdf"))
         for j in jobs:

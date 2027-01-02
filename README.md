@@ -29,8 +29,15 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
   <tr>
     <td colspan="2" align="center">
       <a href="projects/robodog/"><img src="projects/robodog/docs/card.jpg" alt="robodog" width="62%"></a><br>
-      <b><a href="projects/robodog/">robodog</a></b> — четвероногий робот 3,25 кг на 8 приводах своего изготовления, смета $301<br>
+      <b><a href="projects/robodog/">robodog</a></b> — четвероногий робот 3,49 кг на 8 приводах своего изготовления, смета $342<br>
       <sub>CAD с чертежами · симуляция ходьбы в MuJoCo · ядра прошивок</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="projects/roboarm/"><img src="projects/roboarm/docs/card.jpg" alt="roboarm" width="62%"></a><br>
+      <b><a href="projects/roboarm/">roboarm</a></b> — роборука 6 степеней свободы со схватом на хобби-серво, вылет 325 мм, смета ≈$166<br>
+      <sub>CAD с чертежами · сенсорные пальцы · симуляция в MuJoCo · прошивка ESP32 · учебный курс</sub>
     </td>
   </tr>
   <tr>
@@ -69,10 +76,39 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
       <sub>STM32G0B1 · CAN FD · eFuse на каждом выходе · схема, PCB</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <a href="projects/di-8ch-stm32/"><img src="projects/di-8ch-stm32/docs/card.jpg" alt="di-8ch-stm32"></a><br>
+      <b><a href="projects/di-8ch-stm32/">di-8ch-stm32</a></b> — 8 входов 24 В с развязкой, Modbus TCP и RTU<br>
+      <sub>STM32F103 + W5500 · IEC 61131-2 тип 1 · схема, PCB</sub>
+    </td>
+    <td align="center">
+      <a href="projects/di-8ch-din/"><img src="projects/di-8ch-din/docs/card.jpg" alt="di-8ch-din"></a><br>
+      <b><a href="projects/di-8ch-din/">di-8ch-din</a></b> — модуль 8 входов 24 В на DIN-рейку, 23,6 мм<br>
+      <sub>ISO1212 · STM32G0B1 · Modbus TCP и RTU, три домена развязки · схема, PCB, корпус</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="projects/stack-psu/"><img src="projects/stack-psu/docs/card.jpg" alt="stack-psu"></a><br>
+      <b><a href="projects/stack-psu/">stack-psu</a></b> — изолированное питание стека модулей и шина между платами<br>
+      <sub>10–30 В → 5 и 3,3 В, 10 Вт · развязка 1500 В DC · TPS26600, INA226 · CAN FD · схема, PCB</sub>
+    </td>
+    <td align="center">
+      <a href="projects/di-8ch-stack/"><img src="projects/di-8ch-stack/docs/card.jpg" alt="di-8ch-stack"></a><br>
+      <b><a href="projects/di-8ch-stack/">di-8ch-stack</a></b> — 8 входов 24 В, модуль для стека<br>
+      <sub>ISO1212 · STM32G0B1 · Modbus TCP и RTU, CAN FD по шине · схема, PCB</sub>
+    </td>
+  </tr>
 </table>
 
+Плата 14 × 10 мм [`roboarm-touch`](projects/roboarm-touch/) — датчик в палец роборуки, схема и PCB.
+Плата 10 × 15 мм [`robodog-foot`](projects/robodog-foot/) — оптический датчик касания в стопу робособаки, схема и PCB.
+Плата 60 × 66 мм [`robodog-power`](projects/robodog-power/) — узел питания робособаки: защита 3S, ключ моторов с кнопкой STOP, 5 В 3 А, порт модуля, схема и PCB.
+
 Только схемы: [`power-dist`](projects/power-dist/) — распределение питания с выходами 3,3–24 В,
-[`robodog-joint`](projects/robodog-joint/) — FOC-драйвер привода робота, [`example-led`](projects/example-led/) — пример
+[`robodog-joint`](projects/robodog-joint/) — FOC-драйвер привода робота,
+[`roboarm-ctrl`](projects/roboarm-ctrl/) — контроллер роборуки, [`example-led`](projects/example-led/) — пример
 генерации. Состояние каждой платы — в [реестре](projects/INDEX.md).
 
 ## Быстрый старт

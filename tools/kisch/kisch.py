@@ -537,6 +537,8 @@ class Sheet:
         q = (round(p[0] + dx * length, 4), round(p[1] + dy * length, 4))
         self.wire(p, q)
         rot = 0 if dy < 0 else (180 if dy > 0 else (270 if dx < 0 else 90))
+        if kind.startswith("GND"):      # drawn hanging down, supplies point up
+            rot = (rot + 180) % 360
         self.power(kind, q, rot)
 
     def validate(self) -> list[str]:
@@ -590,7 +592,8 @@ class Sheet:
                 just[p[1]] = " ".join(str(x) for x in j[1:])
             known[p[1]] = (float(at[1]), float(at[2]),
                            float(at[3]) if at and len(at) > 3 else 0.0) if at else (0.0, 0.0, 0.0)
-        vals = [("Reference", c.ref, False), ("Value", c.value, False),
+        # "#PWR012" is bookkeeping: KiCad hides it, a drawn one covers the net name
+        vals = [("Reference", c.ref, c.ref.startswith("#")), ("Value", c.value, False),
                 ("Footprint", c.footprint, True), ("Datasheet", c.datasheet, True)]
         vals += [(k, v, True) for k, v in c.fields.items()]
         out = []

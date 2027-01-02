@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Динамика и нагрузки — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Динамика и нагрузки</h1>
+    <p class="subtitle">Уравнение движения манипулятора, инерционные, кориолисовы и гравитационные моменты.</p>
+
+    <div class="toc">
+      <div class="title">В этом разделе</div>
+      <ol>
+        <li><a href="#why">Статика vs динамика</a></li>
+        <li><a href="#inertia">Момент инерции и тензор инерции</a></li>
+        <li><a href="#newton-euler">Метод Ньютона–Эйлера</a></li>
+        <li><a href="#lagrange">Лагранжев формализм</a></li>
+        <li><a href="#lagrange-derive">Вывод уравнений Лагранжа для 2R-руки</a></li>
+        <li><a href="#equation">Стандартная форма уравнения движения</a></li>
+        <li><a href="#2r-example">Пример: динамика 2R-руки</a></li>
+        <li><a href="#gravity-6dof">Гравитационный вектор G(q) для 6-DOF RoboArm</a></li>
+        <li><a href="#friction">Модели трения</a></li>
+        <li><a href="#torques">Моменты в суставах под нагрузкой</a></li>
+        <li><a href="#trajectories">Влияние профилей траекторий</a></li>
+        <li><a href="#time-scaling">Масштабирование времени</a></li>
+        <li><a href="#thermal">Тепловые ограничения</a></li>
+        <li><a href="#simulation">Симуляция динамики</a></li>
+      </ol>
+    </div>
+
+    <h2 id="why">1. Статика vs динамика</h2>
+    <p>
+      <strong>Статика</strong> отвечает на вопрос «какой момент нужен, чтобы рука <em>стояла</em>
+      в этой позе под нагрузкой» — мы уже использовали её в <a href="mechanics-motors.html">«Выборе моторов»</a>.
+      Получается через сумму моментов от веса.
+    </p>
+    <p>
+      <strong>Динамика</strong> отвечает на «какой момент нужен, чтобы рука <em>двигалась</em> с
+      заданной траекторией $\mathbf{q}(t)$». Дополнительно к статике учитываются:
+    </p>
+    <ul>
+      <li>Инерционные моменты от ускорений $\ddot{\theta}_i$.</li>
+      <li>Кориолисовы и центробежные моменты от скоростей $\dot{\theta}_i$.</li>
+      <li>Трение в сочленениях.</li>
+    </ul>
+
+    <h3>Прямая vs обратная динамика</h3>
+    <p>Как и в кинематике, есть два направления:</p>
+    <ul>
+      <li><strong>Прямая динамика</strong>: «приложили момент $\boldsymbol{\tau}$ к суставам, как двигается рука?» Используется для симуляции.</li>
+      <li><strong>Обратная динамика</strong>: «хочу, чтобы рука прошла траекторию $\mathbf{q}(t)$, какой момент нужно подавать?» Используется для управления (feed-forward) и для оценки требуемого момента моторов.</li>
+    </ul>
+
+    <p>Прямая динамика — это «интегрировать ODE»: $\ddot{\mathbf{q}} = M^{-1}(\boldsymbol{\tau} - C\dot{\mathbf{q}} - G)$. Обратная — «подставить в формулу»: $\boldsymbol{\tau} = M\ddot{\mathbf{q}} + C\dot{\mathbf{q}} + G$. Обратная всегда быстрее (нет обращения матрицы).</p>
+
+    <div class="callout">
+      <span class="label">когда нужно считать</span>
+      Динамика обязательна, если: (1) рука работает быстро (TCP > 0.5 м/с); (2) ускоряется и
+      тормозит часто; (3) хотите делать траекторное планирование с учётом ограничений по моменту;
+      (4) интересен feed-forward в управлении («предсказать момент и помочь ПИД-у»).
+    </div>
+
+    <h2 id="inertia">2. Момент инерции и тензор инерции</h2>
+    <p>Для точечной массы $m$ на расстоянии $r$ от оси:</p>
+    <div class="formula">
+      $$ I \;=\; m r^2. $$
+      <span class="eq-num">(1)</span>
+    </div>
+    <p>Для протяжённого тела — интеграл:</p>
+    <div class="formula">
+      $$ I \;=\; \int_V r^2 \,\rho\,dV. $$
+      <span class="eq-num">(2)</span>
+    </div>
+
+    <p>
+      Здесь $r$ — расстояние элемента $dV$ <strong>до оси вращения</strong> (не до точки!), $\rho$ — плотность. Размерность $I$ — кг·м².
+    </p>
+
+    <h3>Тензор инерции</h3>
+    <p>В 3D момент инерции зависит от оси, поэтому используется тензор $\mathbf{I} \in \mathbb{R}^{3\times 3}$:</p>
+    <div class="formula">
+      $$
+      \mathbf{I} \;=\;
+      \begin{bmatrix}
+        I_{xx} & -I_{xy} & -I_{xz} \\
+        -I_{xy} & I_{yy} & -I_{yz} \\
+        -I_{xz} & -I_{yz} & I_{zz}
+      \end{bmatrix},
+      $$
+      <span class="eq-num">(3)</span>
+    </div>
+    <p>где, например, $I_{xx} = \int (y^2 + z^2)\rho\,dV$, $I_{xy} = \int xy\,\rho\,dV$.</p>
+
+    <p>
+      Тензор инерции связывает угловую скорость $\boldsymbol{\omega}$ с угловым моментом
+      $\mathbf{L}$: $\mathbf{L} = \mathbf{I}\,\boldsymbol{\omega}$. В покое относительно главных
+      осей тензор диагонален; в общем случае имеет недиагональные элементы (центробежные
+      произведения инерции).
+    </p>
+
+    <h3>Главные оси и собственные значения</h3>
+    <p>
+      Тензор инерции — симметричен, поэтому имеет три действительных собственных значения
+      $I_1, I_2, I_3$ и три ортогональных собственных вектора — это <strong>главные оси
+      инерции</strong>. Для тела с симметрией главные оси совпадают с осями симметрии.
+    </p>
+    <p>
+      Если выбрать систему координат вдоль главных осей, тензор становится диагональным
+      $\operatorname{diag}(I_1, I_2, I_3)$. Это сильно упрощает расчёты — поэтому в литературе
+      обычно тензоры приводят к главным осям.
+    </p>
+
+    <h3>Параллельный перенос (теорема Гюйгенса–Штейнера)</h3>
+    <p>Если тензор инерции относительно центра масс равен $\mathbf{I}_c$, а ось смещена на вектор $\mathbf{d}$:</p>
+    <div class="formula">
+      $$ \mathbf{I}_{\text{новая ось}} \;=\; \mathbf{I}_c \,+\, m\,(\mathbf{d}^\top\mathbf{d}\,\mathbf{E} - \mathbf{d}\mathbf{d}^\top). $$
+      <span class="eq-num">(4)</span>
+    </div>
+    <p>В скалярной форме для одной оси: $I = I_c + m d^2$ — момент инерции вокруг параллельной оси на расстоянии $d$ от ЦМ больше на $m d^2$.</p>
+
+    <h4>Почему «теорема Штейнера» так часто используется в роботике</h4>
+    <p>
+      В формулах динамики момент инерции звена обычно нужно вычислить относительно оси
+      <em>сочленения</em>, а CAD выдаёт его относительно <em>центра масс</em>. Перенести —
+      это и есть теорема Штейнера. На практике сначала находим $I_c$ через CAD, а потом для
+      каждого положения сустава применяем (4) с актуальным $\mathbf{d}$.
+    </p>
+
+    <h3>Типовые формулы для звеньев</h3>
+    <table class="compact">
+      <thead><tr><th>Тело</th><th>Ось</th><th>$I$</th></tr></thead>
+      <tbody>
+        <tr><td>Тонкий стержень длиной $L$</td>          <td>через центр, перпендикулярно</td><td>$\tfrac{1}{12}m L^2$</td></tr>
+        <tr><td>Тонкий стержень длиной $L$</td>          <td>через конец, перпендикулярно</td><td>$\tfrac{1}{3}m L^2$</td></tr>
+        <tr><td>Цилиндр радиуса $r$, длиной $L$</td>       <td>продольная</td><td>$\tfrac{1}{2}m r^2$</td></tr>
+        <tr><td>Цилиндр радиуса $r$, длиной $L$</td>       <td>поперечная через центр</td><td>$\tfrac{1}{12}m(3r^2 + L^2)$</td></tr>
+        <tr><td>Прямоугольный параллелепипед $a\times b \times c$</td><td>через центр вдоль $c$</td><td>$\tfrac{1}{12}m(a^2 + b^2)$</td></tr>
+        <tr><td>Сплошной шар радиуса $r$</td>             <td>через центр</td>                <td>$\tfrac{2}{5}m r^2$</td></tr>
+        <tr><td>Тонкое кольцо радиуса $r$</td>           <td>через центр</td>                <td>$m r^2$</td></tr>
+        <tr><td>Полый цилиндр $r_1, r_2$</td>             <td>продольная</td>                  <td>$\tfrac{1}{2}m(r_1^2 + r_2^2)$</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="newton-euler">3. Метод Ньютона–Эйлера</h2>
+    <p>
+      Прямое применение второго закона к каждому звену. Алгоритм рекурсивный: сначала «вперёд»
+      (forward pass) распространяем скорости и ускорения от базы к инструменту, потом «назад»
+      (backward pass) распространяем силы и моменты от инструмента к базе.
+    </p>
+
+    <h3>Forward pass: кинематика</h3>
+    <p>Для каждого звена $i$:</p>
+    <div class="formula">
+      $$
+      \boldsymbol{\omega}_i \;=\; R_{i-1,i}^\top\,\boldsymbol{\omega}_{i-1} \,+\, \dot{\theta}_i\,\hat{\mathbf{z}}_i,
+      $$
+      <span class="eq-num">(5)</span>
+    </div>
+    <div class="formula">
+      $$
+      \dot{\boldsymbol{\omega}}_i \;=\; R_{i-1,i}^\top\,\dot{\boldsymbol{\omega}}_{i-1} \,+\, R_{i-1,i}^\top\,\boldsymbol{\omega}_{i-1} \times \dot{\theta}_i\,\hat{\mathbf{z}}_i \,+\, \ddot{\theta}_i\,\hat{\mathbf{z}}_i.
+      $$
+      <span class="eq-num">(6)</span>
+    </div>
+
+    <p>Линейные ускорения начала $\{i\}$ и центра масс $\mathbf{r}_{c_i}$:</p>
+    <div class="formula">
+      $$
+      \ddot{\mathbf{p}}_i \;=\; R_{i-1,i}^\top\,\ddot{\mathbf{p}}_{i-1} \,+\, \dot{\boldsymbol{\omega}}_i \times \mathbf{r}_{i-1,i} \,+\, \boldsymbol{\omega}_i \times (\boldsymbol{\omega}_i \times \mathbf{r}_{i-1,i}),
+      $$
+      <span class="eq-num">(7)</span>
+    </div>
+    <div class="formula">
+      $$
+      \ddot{\mathbf{p}}_{c_i} \;=\; \ddot{\mathbf{p}}_i \,+\, \dot{\boldsymbol{\omega}}_i \times \mathbf{r}_{c_i} \,+\, \boldsymbol{\omega}_i \times (\boldsymbol{\omega}_i \times \mathbf{r}_{c_i}).
+      $$
+      <span class="eq-num">(8)</span>
+    </div>
+
+    <h3>Backward pass: силы и моменты</h3>
+    <p>Силы инерции звена:</p>
+    <div class="formula">
+      $$ \mathbf{F}_i \;=\; m_i\,\ddot{\mathbf{p}}_{c_i}, $$
+      <span class="eq-num">(9)</span>
+    </div>
+    <div class="formula">
+      $$ \mathbf{N}_i \;=\; \mathbf{I}_{c_i}\,\dot{\boldsymbol{\omega}}_i \,+\, \boldsymbol{\omega}_i \times (\mathbf{I}_{c_i}\,\boldsymbol{\omega}_i). $$
+      <span class="eq-num">(10)</span>
+    </div>
+
+    <p>Сила и момент, передаваемые от звена $i$ к звену $i-1$:</p>
+    <div class="formula">
+      $$ \mathbf{f}_i \;=\; R_{i,i+1}\,\mathbf{f}_{i+1} \,+\, \mathbf{F}_i \,-\, m_i\,\mathbf{g}, $$
+    </div>
+    <div class="formula">
+      $$ \boldsymbol{n}_i \;=\; \mathbf{N}_i \,+\, R_{i,i+1}\,\boldsymbol{n}_{i+1} \,+\, \mathbf{r}_{c_i} \times \mathbf{F}_i \,+\, \mathbf{r}_{i,i+1} \times R_{i,i+1}\,\mathbf{f}_{i+1}. $$
+      <span class="eq-num">(11)</span>
+    </div>
+
+    <p>Момент в сочленении $i$ (для вращательного):</p>
+    <div class="formula">
+      $$ \tau_i \;=\; \boldsymbol{n}_i^\top \hat{\mathbf{z}}_i. $$
+      <span class="eq-num">(12)</span>
+    </div>
+
+    <div class="callout note">
+      <span class="label">Ньютон–Эйлер</span>
+      Алгоритмически быстрый — $O(n)$ операций для $n$-звенной цепи. Для шестиосной руки
+      это несколько сотен умножений. Это позволяет вычислять моменты в реальном времени для
+      feed-forward.
+    </div>
+
+    <h3>Интуитивная интерпретация</h3>
+    <p>
+      Forward pass отвечает на вопрос «какие ускорения испытывает каждое звено при заданных
+      $\dot{\mathbf{q}}, \ddot{\mathbf{q}}$». Backward pass — «какие силы и моменты должны быть
+      на каждом стыке, чтобы реализовать эти ускорения». Конечный момент в сочленении — это
+      проекция $\boldsymbol{n}_i$ на ось сустава, потому что только эта компонента создаётся
+      мотором, остальные компенсируются подшипниками.
+    </p>
+
+    <h2 id="lagrange">4. Лагранжев формализм</h2>
+    <p>
+      Альтернативный подход через энергии. Для робота с обобщёнными координатами $\mathbf{q}$:
+    </p>
+    <div class="formula">
+      $$ \mathcal{L} \;=\; T(\mathbf{q}, \dot{\mathbf{q}}) \,-\, V(\mathbf{q}), $$
+      <span class="eq-num">(13)</span>
+    </div>
+    <p>где $T$ — кинетическая, $V$ — потенциальная энергия.</p>
+
+    <p>
+      Ньютон–Эйлер смотрит на робота как на набор тел, к которым приложены силы и моменты.
+      Лагранж смотрит иначе: он спрашивает, как меняется энергия при маленьком изменении
+      координаты. Это удобно, когда сил много, а координаты выбраны хорошо. Вместо того чтобы
+      рисовать все реакции в подшипниках, мы описываем только независимые углы суставов и считаем,
+      сколько энергии хранится в движении и высоте звеньев.
+    </p>
+
+    <p>
+      Смысл величины $\mathcal{L}=T-V$ такой: кинетическая энергия «хочет» продолжать движение,
+      потенциальная энергия «тянет» систему к более низким положениям. Уравнение Лагранжа
+      балансирует эти два эффекта и говорит, какой момент $\tau_i$ должен приложить привод, чтобы
+      выбранная координата $q_i$ двигалась именно так.
+    </p>
+
+    <p>Кинетическая энергия суммируется по звеньям:</p>
+    <div class="formula">
+      $$
+      T \;=\; \frac{1}{2}\sum_{i} \Bigl(m_i\,\|\dot{\mathbf{p}}_{c_i}\|^2 \,+\, \boldsymbol{\omega}_i^\top\,\mathbf{I}_{c_i}\,\boldsymbol{\omega}_i\Bigr).
+      $$
+      <span class="eq-num">(14)</span>
+    </div>
+
+    <p>Потенциальная — гравитация:</p>
+    <div class="formula">
+      $$ V \;=\; -\sum_{i} m_i\, \mathbf{g}^\top\, \mathbf{p}_{c_i}. $$
+      <span class="eq-num">(15)</span>
+    </div>
+
+    <p>Уравнение движения через уравнения Лагранжа:</p>
+    <div class="formula">
+      $$ \frac{d}{dt}\frac{\partial \mathcal{L}}{\partial \dot{q}_i} \,-\, \frac{\partial \mathcal{L}}{\partial q_i} \;=\; \tau_i. $$
+      <span class="eq-num">(16)</span>
+    </div>
+
+    <p>
+      Левая часть читается не так страшно, если разобрать её словами. Производная
+      $\partial\mathcal{L}/\partial\dot q_i$ показывает, насколько энергия чувствительна к
+      скорости сустава; это обобщённый импульс. Затем $d/dt$ спрашивает, как этот импульс меняется
+      во времени. Вторая производная $\partial\mathcal{L}/\partial q_i$ показывает, насколько
+      энергия чувствительна к самому положению сустава; сюда, например, попадает гравитация.
+      Разность этих двух эффектов и должна быть равна моменту мотора.
+    </p>
+
+    <div class="callout note">
+      <span class="label">как учить</span>
+      Для первого чтения не нужно выводить (16) из принципа наименьшего действия. Достаточно
+      запомнить рабочую процедуру: записать координаты центров масс, найти скорости, составить
+      $T$ и $V$, подставить в $\mathcal{L}=T-V$, затем применить формулу Лагранжа к каждому
+      суставу. После двух-трёх примеров формула перестаёт быть символической стеной.
+    </div>
+
+    <p>
+      Лагранж аналитически элегантен, но для $n > 3$ выкладки становятся громоздкими. На практике
+      его используют для вывода <em>символьных</em> выражений (matlab, sympy) и сравнения с
+      численным Ньютоном–Эйлером.
+    </p>
+
+    <h3>Сравнение Ньютон–Эйлер и Лагранж</h3>
+    <table>
+      <thead><tr><th>Свойство</th><th>Ньютон–Эйлер</th><th>Лагранж</th></tr></thead>
+      <tbody>
+        <tr><td>Сложность</td><td>$O(n)$</td><td>$O(n^2)$ – $O(n^4)$</td></tr>
+        <tr><td>Что получаем</td><td>Только $\boldsymbol{\tau}$</td><td>Полное аналитическое уравнение движения</td></tr>
+        <tr><td>Удобство для симуляции</td><td>Меньше (нет $M(\mathbf{q})$ явно)</td><td>Больше (можно явно интегрировать ODE)</td></tr>
+        <tr><td>Удобство для управления</td><td>Больше (быстрая обратная динамика)</td><td>Меньше (медленный)</td></tr>
+        <tr><td>Численная устойчивость</td><td>Высокая</td><td>Средняя</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Современные инструменты (Pinocchio, MuJoCo, Drake) используют гибрид: Ньютон–Эйлер для
+      обратной динамики (быстро в управлении) + ABA (Articulated Body Algorithm) для прямой
+      динамики (быстро в симуляции).
+    </p>
+
+    <h2 id="lagrange-derive">5. Вывод уравнений Лагранжа для 2R-руки</h2>
+    <p>
+      Чтобы привыкнуть к лагранжеву подходу, разберём подробно плоскую 2R-руку с точечными
+      массами $m_1$ на конце звена $L_1$ и $m_2$ на конце звена $L_2$.
+    </p>
+
+    <h3>Координаты ЦМ через углы</h3>
+    <p>Точечная масса $m_1$ — на конце первого звена:</p>
+    <div class="formula">
+      $$ x_1 = L_1 \cos\theta_1, \quad y_1 = L_1 \sin\theta_1. $$
+    </div>
+    <p>Масса $m_2$ — на конце второго:</p>
+    <div class="formula">
+      $$ x_2 = L_1\cos\theta_1 + L_2\cos(\theta_1+\theta_2), \quad y_2 = L_1\sin\theta_1 + L_2\sin(\theta_1+\theta_2). $$
+    </div>
+
+    <h3>Скорости</h3>
+    <p>Дифференцируем:</p>
+    <div class="formula">
+      $$
+      \begin{aligned}
+        \dot x_1 &= -L_1 \sin\theta_1\,\dot\theta_1, \\
+        \dot y_1 &= L_1 \cos\theta_1\,\dot\theta_1.
+      \end{aligned}
+      $$
+    </div>
+    <p>$\|\dot{\mathbf{p}}_1\|^2 = L_1^2 \dot\theta_1^2$ — простой результат.</p>
+
+    <p>Для второй массы — длиннее:</p>
+    <div class="formula">
+      $$
+      \begin{aligned}
+        \|\dot{\mathbf{p}}_2\|^2 &= L_1^2 \dot\theta_1^2 + L_2^2 (\dot\theta_1 + \dot\theta_2)^2 \\
+        &\quad + 2 L_1 L_2 \cos\theta_2\,\dot\theta_1(\dot\theta_1 + \dot\theta_2).
+      \end{aligned}
+      $$
+      <span class="eq-num">(17)</span>
+    </div>
+
+    <h3>Кинетическая энергия</h3>
+    <div class="formula">
+      $$
+      T \;=\; \tfrac{1}{2} m_1 L_1^2 \dot\theta_1^2 \,+\, \tfrac{1}{2} m_2 \|\dot{\mathbf{p}}_2\|^2.
+      $$
+    </div>
+    <p>Раскрывая и группируя по $\dot\theta_i$:</p>
+    <div class="formula">
+      $$
+      T \;=\; \tfrac{1}{2} A(\theta_2)\,\dot\theta_1^2 \,+\, B(\theta_2)\,\dot\theta_1\,\dot\theta_2 \,+\, \tfrac{1}{2} C\,\dot\theta_2^2,
+      $$
+    </div>
+    <p>где $A = (m_1 + m_2)L_1^2 + m_2 L_2^2 + 2 m_2 L_1 L_2 \cos\theta_2$, $B = m_2 L_2^2 + m_2 L_1 L_2 \cos\theta_2$, $C = m_2 L_2^2$.</p>
+
+    <h3>Потенциальная энергия</h3>
+    <div class="formula">
+      $$
+      V \;=\; m_1 g L_1 \sin\theta_1 \,+\, m_2 g \bigl[L_1\sin\theta_1 + L_2\sin(\theta_1+\theta_2)\bigr].
+      $$
+    </div>
+
+    <h3>Уравнения Лагранжа</h3>
+    <p>Для $\theta_1$:</p>
+    <div class="formula">
+      $$
+      \frac{\partial T}{\partial \dot\theta_1} = A \dot\theta_1 + B \dot\theta_2,
+      $$
+    </div>
+    <div class="formula">
+      $$
+      \frac{d}{dt}\frac{\partial T}{\partial \dot\theta_1} = A \ddot\theta_1 + B \ddot\theta_2 + \dot A \dot\theta_1 + \dot B \dot\theta_2.
+      $$
+    </div>
+    <p>Производные $\dot A = -2 m_2 L_1 L_2 \sin\theta_2\,\dot\theta_2$, $\dot B = -m_2 L_1 L_2 \sin\theta_2\,\dot\theta_2$. Подставляя и собирая всё через уравнение Лагранжа (16) — получаем формулу (18) ниже.</p>
+
+    <p>Для $\theta_2$ — аналогичные выкладки. Окончательная стандартная форма:</p>
+
+    <h2 id="equation">6. Стандартная форма уравнения движения</h2>
+    <p>Обобщённая запись динамики любого манипулятора:</p>
+    <div class="formula">
+      $$
+      \mathbf{M}(\mathbf{q})\,\ddot{\mathbf{q}} \;+\; \mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\,\dot{\mathbf{q}} \;+\; \mathbf{G}(\mathbf{q}) \;=\; \boldsymbol{\tau} \;+\; \mathbf{J}^\top\mathbf{F}_{\text{внешн}}.
+      $$
+      <span class="eq-num">(18)</span>
+    </div>
+
+    <table>
+      <thead><tr><th>Член</th><th>Размерность</th><th>Физический смысл</th></tr></thead>
+      <tbody>
+        <tr><td>$\mathbf{M}(\mathbf{q})$</td>                  <td>$n\times n$</td>      <td>Матрица инерции — симметричная, положительно-определённая</td></tr>
+        <tr><td>$\mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}}$</td><td>$n\times 1$</td>      <td>Кориолис + центробежные силы</td></tr>
+        <tr><td>$\mathbf{G}(\mathbf{q})$</td>                  <td>$n\times 1$</td>      <td>Гравитационные моменты</td></tr>
+        <tr><td>$\boldsymbol{\tau}$</td>                        <td>$n\times 1$</td>      <td>Моменты приводов — то, что мы можем задавать</td></tr>
+        <tr><td>$\mathbf{J}^\top\mathbf{F}_{\text{внешн}}$</td><td>$n\times 1$</td>      <td>Внешние силы на TCP (схват держит груз, рука упёрлась)</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Эту строку можно читать как инженерный баланс моментов. $\mathbf{M}\ddot{\mathbf{q}}$ —
+      сколько момента нужно, чтобы просто разогнать массы руки. $\mathbf{C}\dot{\mathbf{q}}$ —
+      цена движения в уже движущейся системе: при быстрых махах одно звено «подбрасывает» другое.
+      $\mathbf{G}$ — момент, который нужен даже без движения, чтобы рука не падала под гравитацией.
+      Правая часть — то, что реально прикладывают приводы, плюс внешняя нагрузка от груза или
+      контакта с предметом.
+    </p>
+
+    <p>
+      Для медленной учебной руки на хобби-серво чаще всего начинают с простого правила:
+      гравитацию и статический момент считать обязательно, инерцию учитывать при быстрых
+      траекториях, а кориолисовы члены можно оставить как второй этап. В управлении это выглядит
+      так: PID исправляет ошибку, а feed-forward заранее добавляет примерный момент $\mathbf{G}$
+      и, при необходимости, $\mathbf{M}\ddot{\mathbf{q}}$. Тогда серво меньше «догоняет» цель и
+      меньше греется в удержании.
+    </p>
+
+    <h3>Свойства матрицы $\mathbf{M}$</h3>
+    <ul>
+      <li>Симметрична: $\mathbf{M} = \mathbf{M}^\top$.</li>
+      <li>Положительно-определена: $\dot{\mathbf{q}}^\top\,\mathbf{M}\,\dot{\mathbf{q}} > 0$ для $\dot{\mathbf{q}} \ne 0$ — это кинетическая энергия.</li>
+      <li>Диагональные элементы $M_{ii}$ — «эффективная инерция» сустава $i$ при остальных закреплённых.</li>
+      <li>Внедиагональные $M_{ij}$ — связь между суставами: ускорение одного создаёт момент в другом.</li>
+      <li>Зависит от $\mathbf{q}$ (но не от $\dot{\mathbf{q}}$): инерция меняется при изменении конфигурации руки.</li>
+    </ul>
+
+    <h3>Скрытый смысл $C$</h3>
+    <p>
+      Матрица $C$ имеет два типа вкладов:
+    </p>
+    <ul>
+      <li><strong>Кориолисов</strong>: возникает при <em>смешанных</em> произведениях $\dot\theta_i \dot\theta_j$ ($i \neq j$). Это сила, перпендикулярная относительной скорости в неинерциальной системе отсчёта.</li>
+      <li><strong>Центробежный</strong>: возникает при <em>квадратах</em> $\dot\theta_i^2$. Стремится «выбросить» массу наружу при вращении.</li>
+    </ul>
+
+    <p>В формуле они объединены в один член $C\dot{\mathbf{q}}$, но физически разные. На малых скоростях оба пренебрежимы — поэтому в медленных хобби-роботах динамика часто упрощается до $M\ddot{\mathbf{q}} + G = \boldsymbol{\tau}$.</p>
+
+    <h2 id="2r-example">7. Пример: динамика 2R-руки</h2>
+    <p>
+      Финальный результат для 2R с точечными массами на концах звеньев:
+    </p>
+
+    <h3>Уравнение для $\tau_1$ и $\tau_2$</h3>
+    <div class="formula">
+      $$
+      \begin{aligned}
+        \tau_1 &= \bigl[(m_1 + m_2) L_1^2 + m_2 L_2^2 + 2 m_2 L_1 L_2 \cos\theta_2\bigr]\,\ddot{\theta}_1 \\
+               &\quad + \bigl[m_2 L_2^2 + m_2 L_1 L_2 \cos\theta_2\bigr]\,\ddot{\theta}_2 \\
+               &\quad - 2 m_2 L_1 L_2 \sin\theta_2\,\dot{\theta}_1\dot{\theta}_2 \,-\, m_2 L_1 L_2 \sin\theta_2\,\dot{\theta}_2^2 \\
+               &\quad + (m_1 + m_2) g L_1 \cos\theta_1 + m_2 g L_2 \cos(\theta_1 + \theta_2),
+      \end{aligned}
+      $$
+      <span class="eq-num">(19)</span>
+    </div>
+    <div class="formula">
+      $$
+      \begin{aligned}
+        \tau_2 &= \bigl[m_2 L_2^2 + m_2 L_1 L_2 \cos\theta_2\bigr]\,\ddot{\theta}_1 \,+\, m_2 L_2^2\,\ddot{\theta}_2 \\
+               &\quad + m_2 L_1 L_2 \sin\theta_2\,\dot{\theta}_1^2 \\
+               &\quad + m_2 g L_2 \cos(\theta_1 + \theta_2).
+      \end{aligned}
+      $$
+      <span class="eq-num">(20)</span>
+    </div>
+
+    <p>Идентифицируем компоненты:</p>
+    <div class="formula">
+      $$
+      \mathbf{M} \;=\;
+      \begin{bmatrix}
+        (m_1 + m_2)L_1^2 + m_2 L_2^2 + 2 m_2 L_1 L_2 \cos\theta_2 & m_2 L_2^2 + m_2 L_1 L_2 \cos\theta_2 \\
+        m_2 L_2^2 + m_2 L_1 L_2 \cos\theta_2 & m_2 L_2^2
+      \end{bmatrix}.
+      $$
+    </div>
+
+    <p>Видно, что $M$ зависит от $\theta_2$ — типичная нелинейность робота.</p>
+
+    <h3>Случай $\theta_2 = \pi/2$ (рука согнута пополам)</h3>
+    <p>$\cos\theta_2 = 0$, $\sin\theta_2 = 1$:</p>
+    <div class="formula">
+      $$
+      \mathbf{M}(\theta_2 = \pi/2) \;=\;
+      \begin{bmatrix}
+        (m_1 + m_2)L_1^2 + m_2 L_2^2 & m_2 L_2^2 \\
+        m_2 L_2^2 & m_2 L_2^2
+      \end{bmatrix}.
+      $$
+    </div>
+    <p>
+      Сравнение с $\theta_2 = 0$ (рука выпрямлена): тогда $\cos\theta_2 = 1$ и:
+    </p>
+    <div class="formula">
+      $$
+      \mathbf{M}(\theta_2 = 0) \;=\;
+      \begin{bmatrix}
+        (m_1 + m_2)L_1^2 + m_2 L_2^2 + 2 m_2 L_1 L_2 & m_2 L_2^2 + m_2 L_1 L_2 \\
+        m_2 L_2^2 + m_2 L_1 L_2 & m_2 L_2^2
+      \end{bmatrix}.
+      $$
+    </div>
+    <p>
+      Эффективная инерция плеча $M_{11}$ <strong>больше</strong> при выпрямленной руке, чем при
+      согнутой — звено отнесено дальше от оси вращения. Это интуитивно: фигурист сводит руки —
+      ускоряет вращение (инерция меньше); раскрывает — замедляет. Тот же эффект.
+    </p>
+
+    <div class="example">
+      <span class="tag">пример</span>
+      <h4>Численная динамика плечо–локоть для RoboArm</h4>
+      <p>Параметры (упрощённо, как точечные массы): $L_1 = 0.105\,\text{м}$, $L_2 = 0.095\,\text{м}$,
+         $m_1 = 0.17\,\text{кг}$ (плечо + часть предплечья), $m_2 = 0.36\,\text{кг}$ (кисть + схват + груз).</p>
+      <p>Конфигурация: $\theta_1 = 0$, $\theta_2 = \pi/2$ (рука согнута на 90°). Цель: ускорить плечо
+         с $\ddot{\theta}_1 = 5\,\text{рад/с}^2$, локоть оставить неподвижным ($\ddot{\theta}_2 = 0$,
+         $\dot{\theta}_2 = 0$). Текущая $\dot{\theta}_1 = 2\,\text{рад/с}$.</p>
+      <p>$\cos\theta_2 = 0$, $\sin\theta_2 = 1$. Подставляем в (19):</p>
+      <ul>
+        <li>$M_{11} = (0.17 + 0.36) \cdot 0.105^2 + 0.36 \cdot 0.095^2 + 0 = 0.00584 + 0.00325 = 0.00909$ кг·м².</li>
+        <li>Инерционный член: $M_{11} \ddot{\theta}_1 = 0.00909 \cdot 5 = 0.0455$ Н·м.</li>
+        <li>Центробежный: $-m_2 L_1 L_2 \sin\theta_2\,\dot{\theta}_2^2 = 0$ (локоть неподвижен).</li>
+        <li>Кориолис: $-2 m_2 L_1 L_2 \sin\theta_2\,\dot{\theta}_1\dot{\theta}_2 = 0$ (нет $\dot{\theta}_2$).</li>
+        <li>Гравитация: $(m_1 + m_2)g L_1 \cos 0 + m_2 g L_2 \cos(\pi/2) = 0.53 \cdot 9.81 \cdot 0.105 + 0 = 0.546$ Н·м.</li>
+      </ul>
+      <p>Итого: $\tau_1 = 0.0455 + 0.546 \approx 0.59$ Н·м. Доминирует гравитация. Инерционный
+         вклад ~8% от полного момента — для медленных движений динамику можно игнорировать.</p>
+      <p class="callout warn">
+        <span class="label">а если ускорить</span>
+        Поднять $\ddot{\theta}_1$ до $50\,\text{рад/с}^2$ (резкое движение): $M_{11}\ddot{\theta}_1 \approx 0.45$ Н·м,
+        что уже сопоставимо с гравитацией. На быстрых движениях инерция диктует выбор моторов.
+      </p>
+    </div>
+
+    <h2 id="gravity-6dof">7.1 Гравитационный вектор G(q) для 6-DOF RoboArm</h2>
+    <p>
+      Теория 2R хороша для понимания, но прошивке нужны формулы под конкретную руку.
+      Вывод аналогичен 2R, только звеньев больше. <strong>G₁ = 0</strong>: вращение
+      базы вокруг вертикальной оси не создаёт гравитационного момента. Поворот инструмента $\theta_6$
+      идёт вокруг оси, на которой лежат массы кисти и груза, поэтому и $G_6 \approx 0$. Нагрузку несут суставы 2–5.
+    </p>
+
+    <h3>Модель: точечные массы</h3>
+    <p>
+      Каждое звено заменяется точечной массой в его центре масс (для печатной детали с сервоприводом
+      это примерно середина звена). Серво поворота предплечья — отдельная масса $m_\text{пов}$ на
+      расстоянии $d_\text{пов}$ от оси локтя. Схват $m_\text{сх}$ считаем точечной массой в TCP
+      вместе с грузом — это оценка с запасом:
+    </p>
+
+    <div class="formula">
+      $$
+      \begin{aligned}
+        A &= m_2 \cdot \tfrac{L_2}{2} + (m_3 + m_\text{пов} + m_4 + m_\text{сх} + m_\text{пл}) \cdot L_2, \\
+        B &= m_3 \cdot \tfrac{L_3}{2} + m_\text{пов} \cdot d_\text{пов} + (m_4 + m_\text{сх} + m_\text{пл}) \cdot L_3, \\
+        C &= m_4 \cdot \tfrac{L_4}{2} + (m_\text{сх} + m_\text{пл}) \cdot L_4.
+      \end{aligned}
+      $$
+      <span class="eq-num">(21а)</span>
+    </div>
+
+    <p>
+      Обозначим $c_{23} = \cos(\theta_2+\theta_3)$, $s_{23} = \sin(\theta_2+\theta_3)$. Инструмент повёрнут
+      суставами $\theta_4$ и $\theta_5$, поэтому его горизонтальный вынос в плоскости руки — это не просто
+      косинус суммы углов, а $h = c_{23}\cos\theta_5 - s_{23}\cos\theta_4\sin\theta_5$ (первая строка вектора
+      $\hat{\mathbf{a}}$ из урока <a href="forward-kinematics.html#full-6dof">FK</a>):
+    </p>
+    <div class="formula">
+      $$
+      \begin{aligned}
+        G_2 &= g \bigl[A \cos\theta_2 + B\,c_{23} + C\,h\bigr], \\[4pt]
+        G_3 &= g \bigl[B\,c_{23} + C\,h\bigr], \\[4pt]
+        G_4 &= -g\,C\,c_{23}\sin\theta_4\sin\theta_5, \\[4pt]
+        G_5 &= g\,C \bigl[c_{23}\cos\theta_4\cos\theta_5 - s_{23}\sin\theta_5\bigr], \\[4pt]
+        G_1 &= 0, \qquad G_6 \approx 0.
+      \end{aligned}
+      $$
+      <span class="eq-num">(21б)</span>
+    </div>
+
+    <p>
+      $G_2$ включает $G_3$ и добавляет вклад плеча: каждый сустав несёт все массы дальше по цепи.
+      При $\theta_4 = 0$ формулы сворачиваются в плоские: $h = \cos(\theta_2+\theta_3+\theta_5)$,
+      $G_5 = g\,C\,h$, $G_4 = 0$. Проверить их можно численно: $G_i = \partial U/\partial\theta_i$, где $U$ —
+      потенциальная энергия всех масс.
+    </p>
+
+    <!-- fig:gravity-share -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 330" role="img" aria-label="Доля пикового момента серво, занятая гравитацией" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="230" y1="50" x2="230" y2="278" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+        <line x1="342.5" y1="50" x2="342.5" y2="278" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+        <line x1="455" y1="50" x2="455" y2="278" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+        <line x1="567.5" y1="50" x2="567.5" y2="278" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+        <line x1="680" y1="50" x2="680" y2="278" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+        <line x1="455" y1="50" x2="455" y2="278" stroke="#ff7a7a" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <rect x="230" y="66" width="178.4" height="15" rx="2" fill="#6ea8ff" stroke="none" stroke-width="0"/>
+        <rect x="230" y="84" width="160.1" height="15" rx="2" fill="#56658a" stroke="none" stroke-width="0"/>
+        <rect x="230" y="118" width="252.6" height="15" rx="2" fill="#6ea8ff" stroke="none" stroke-width="0"/>
+        <rect x="230" y="136" width="220.9" height="15" rx="2" fill="#56658a" stroke="none" stroke-width="0"/>
+        <rect x="230" y="170" width="79.8" height="15" rx="2" fill="#6ea8ff" stroke="none" stroke-width="0"/>
+        <rect x="230" y="188" width="67.5" height="15" rx="2" fill="#56658a" stroke="none" stroke-width="0"/>
+        <rect x="230" y="222" width="79.8" height="15" rx="2" fill="#6ea8ff" stroke="none" stroke-width="0"/>
+        <rect x="230" y="240" width="67.5" height="15" rx="2" fill="#56658a" stroke="none" stroke-width="0"/>
+        <rect x="230" y="18" width="12" height="12" rx="2" fill="#6ea8ff" stroke="none" stroke-width="0"/>
+        <rect x="340" y="18" width="12" height="12" rx="2" fill="#56658a" stroke="none" stroke-width="0"/>
+        <text x="230" y="296" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0%</text>
+        <text x="342.5" y="296" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">25%</text>
+        <text x="455" y="296" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">50%</text>
+        <text x="567.5" y="296" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">75%</text>
+        <text x="680" y="296" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">100%</text>
+        <text x="463" y="272" fill="#ff7a7a" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">запас 2×</text>
+        <text x="218" y="78" fill="#e6e8eb" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₂ плечо</text>
+        <text x="218" y="94" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DS3235</text>
+        <text x="416.4" y="78" fill="#e6e8eb" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">40% · 1,24 Н·м</text>
+        <text x="398.1" y="96" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">36% · 1,12 Н·м</text>
+        <text x="218" y="130" fill="#e6e8eb" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₃ локоть</text>
+        <text x="218" y="146" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MG996R</text>
+        <text x="490.6" y="130" fill="#e6e8eb" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">56% · 0,61 Н·м</text>
+        <text x="458.9" y="148" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">49% · 0,53 Н·м</text>
+        <text x="218" y="182" fill="#e6e8eb" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₄ поворот предплечья</text>
+        <text x="218" y="198" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MG996R</text>
+        <text x="317.8" y="182" fill="#e6e8eb" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">18% · 0,19 Н·м</text>
+        <text x="305.5" y="200" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">15% · 0,16 Н·м</text>
+        <text x="218" y="234" fill="#e6e8eb" font-size="13" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₅ наклон кисти</text>
+        <text x="218" y="250" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MG996R</text>
+        <text x="317.8" y="234" fill="#e6e8eb" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">18% · 0,19 Н·м</text>
+        <text x="305.5" y="252" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">15% · 0,16 Н·м</text>
+        <text x="248" y="29" fill="#e6e8eb" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">груз 200 г</text>
+        <text x="358" y="29" fill="#9aa3b2" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">груз 150 г</text>
+      </svg>
+      <figcaption>Какую часть пикового момента серво при 6 В занимает удержание веса. Для $\theta_4$ взята его худшая поза ($\theta_4 = \theta_5 = 90°$), для остальных — вытянутая горизонтально рука.</figcaption>
+    </figure>
+    <!-- /fig:gravity-share -->
+
+    <h3>Параметры RoboArm</h3>
+    <p>Массы те же, что в <a href="mechanics-motors.html#per-joint">расчёте моторов</a>.</p>
+    <table class="compact">
+      <thead><tr><th>Параметр</th><th>Значение</th><th>Что входит</th></tr></thead>
+      <tbody>
+        <tr><td>$m_2$</td><td>0.14 кг</td><td>Звено 2 — плечо</td></tr>
+        <tr><td>$m_3$</td><td>0.11 кг</td><td>Звено 3 — предплечье</td></tr>
+        <tr><td>$m_\text{пов}$</td><td>0.08 кг</td><td>Серво $\theta_4$ с креплением</td></tr>
+        <tr><td>$d_\text{пов}$</td><td>0.035 м</td><td>От оси локтя до центра масс этого серво</td></tr>
+        <tr><td>$m_4$</td><td>0.07 кг</td><td>Звено 4 — кисть с серво</td></tr>
+        <tr><td>$m_\text{сх}$</td><td>0.09 кг</td><td>Схват + серво схвата, в TCP</td></tr>
+        <tr><td>$m_\text{пл}$</td><td>0…0.20 кг</td><td>Груз на TCP</td></tr>
+        <tr><td>$L_2$</td><td>0.105 м</td><td>Плечо: от $\theta_2$ до $\theta_3$</td></tr>
+        <tr><td>$L_3$</td><td>0.095 м</td><td>Предплечье: от $\theta_3$ до $\theta_5$</td></tr>
+        <tr><td>$L_4$</td><td>0.060 м</td><td>Кисть: от $\theta_5$ до TCP</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      При $m_\text{пл} = 0.20$ кг: $A = 0.0651$ кг·м, $B = 0.0422$ кг·м, $C = 0.0195$ кг·м.
+    </p>
+
+    <div class="example">
+      <span class="tag">пример</span>
+      <h4>G(q) в горизонтальной позе с грузом 200 г</h4>
+      <p>Все углы равны нулю — рука вытянута горизонтально вперёд, $\cos\theta_2 = c_{23} = h = 1$:</p>
+      <ul>
+        <li>$G_2 = 9.81 \times (0.0651 + 0.0422 + 0.0195) = 9.81 \times 0.1268 = \mathbf{1.244}$ Н·м</li>
+        <li>$G_3 = 9.81 \times (0.0422 + 0.0195) = 9.81 \times 0.0617 = \mathbf{0.606}$ Н·м</li>
+        <li>$G_5 = 9.81 \times 0.0195 = \mathbf{0.191}$ Н·м</li>
+        <li>$G_4 = 0$: кисть выпрямлена. Наибольшее значение $|G_4|$ — те же $0.191$ Н·м при горизонтальном предплечье и $\theta_4 = \theta_5 = 90°$.</li>
+      </ul>
+      <p>
+        Сравним с пиковыми моментами приводов при 6 В: DS3235 (плечо) → 3.14 Н·м
+        (32 кг·см), MG996R (локоть, поворот предплечья, наклон кисти) → 1.08 Н·м.
+        Запас плеча в горизонтали: $3.14 / 1.244 \approx 2.5$, локтя: $1.08 / 0.606 \approx 1.8$.
+        MG996R на плече не удержал бы даже статику: $1.08 < 1.244$. На локте гравитация занимает больше половины
+        пикового момента, поэтому рука не должна долго стоять в горизонтали с грузом: серво греется.
+        С грузом 150 г запасы — 2.8 и 2.0.
+      </p>
+    </div>
+
+    <h3>Реализация на ESP32</h3>
+    <p>
+      Функция $O(1)$ — несколько синусов, косинусов и умножений, поэтому вызывать её можно в каждом цикле управления (обычно 20–50 мс).
+    </p>
+
+    <pre><code>// Измерьте реальные массы звеньев после сборки!
+static constexpr float L2 = 0.105f, L3 = 0.095f, L4 = 0.060f; // м
+static constexpr float M2 = 0.14f, M3 = 0.11f, M4 = 0.07f;    // кг
+static constexpr float M_GRIPPER = 0.09f;                     // кг, точечная масса в TCP
+static constexpr float M_ROLL = 0.08f, D_ROLL = 0.035f;       // серво θ4: кг; м от оси локтя
+
+struct GravTorques { float g2, g3, g4, g5; };  // Н·м
+
+// q[0..5] = θ1..θ6; θ1 и θ6 на гравитацию не влияют
+GravTorques gravityTorques(const float q[6], float m_payload) {
+    const float g = 9.81f;
+    float c2  = cosf(q[1]);
+    float c23 = cosf(q[1] + q[2]), s23 = sinf(q[1] + q[2]);
+    float c4  = cosf(q[3]),        s4  = sinf(q[3]);
+    float c5  = cosf(q[4]),        s5  = sinf(q[4]);
+
+    // Эффективные плечи (кг·м)
+    float m_tcp = M_GRIPPER + m_payload;
+    float A = M2 * (L2 * 0.5f) + (M3 + M_ROLL + M4 + m_tcp) * L2;
+    float B = M3 * (L3 * 0.5f) + M_ROLL * D_ROLL + (M4 + m_tcp) * L3;
+    float C = M4 * (L4 * 0.5f) + m_tcp * L4;
+
+    float tool = C * (c23*c5 - s23*c4*s5);   // горизонтальный вынос инструмента
+    return {  g * (A*c2 + B*c23 + tool),
+              g * (       B*c23 + tool),
+             -g * C * c23 * s4 * s5,
+              g * C * (c23*c4*c5 - s23*s5) };
+}</code></pre>
+
+    <h3>Feed-forward компенсация для хобби-серво</h3>
+    <p>
+      Хобби-серво не принимает команду «момент» напрямую — только желаемый угол. Тем не менее знание
+      $G(\mathbf{q})$ даёт два практических инструмента:
+    </p>
+
+    <p><strong>1. Проверка запаса:</strong> перед каждым движением убедиться, что ни один сустав не
+      превысит 80% от пикового момента серво.</p>
+
+    <pre><code>bool gravityMarginOk(const float q[6], float m_payload) {
+    auto G = gravityTorques(q, m_payload);
+    const float TAU_SHOULDER    = 3.14f;  // Н·м DS3235 при 6 В (32 кг·см)
+    const float TAU_ELBOW       = 1.08f;  // Н·м MG996R при 6 В
+    const float TAU_FOREARMROLL = 1.08f;  // Н·м MG996R при 6 В
+    const float TAU_WRIST       = 1.08f;  // Н·м MG996R при 6 В
+    return (fabsf(G.g2) &lt; 0.80f * TAU_SHOULDER)    &amp;&amp;
+           (fabsf(G.g3) &lt; 0.80f * TAU_ELBOW)       &amp;&amp;
+           (fabsf(G.g4) &lt; 0.80f * TAU_FOREARMROLL) &amp;&amp;
+           (fabsf(G.g5) &lt; 0.80f * TAU_WRIST);
+}</code></pre>
+
+    <p><strong>2. Предварительное смещение уставки (позиционный feed-forward):</strong> серво имеет
+      внутренний П-регулятор с коэффициентом жёсткости $K_s$ (Н·м/рад). Если известен $G_i$, можно
+      прибавить к целевому углу маленькое смещение, которое исключает статическую ошибку удержания:</p>
+
+    <div class="formula">
+      $$ \theta_\text{cmd} \;=\; \theta_\text{цель} \;+\; \frac{G_i}{K_s}. $$
+      <span class="eq-num">(22)</span>
+    </div>
+
+    <p>
+      Для MG996R при 6 В: $K_s \approx \tau_\text{stall} / \theta_\text{range} \approx 1.08 / \pi \approx 0.34$ Н·м/рад.
+      Для локтя при $G_3 = 0.61$ Н·м смещение $\approx 0.61 / 0.34 \approx 1.8$ рад — слишком большое, это значит,
+      что серво работает вблизи насыщения, и позиционный feed-forward тут помогает мало. Более
+      эффективно: снизить нагрузку (добавить пружину) или заменить привод на более мощный.
+    </p>
+
+    <div class="callout note">
+      <span class="label">практический вывод</span>
+      Для RoboArm на хобби-серво главная ценность G(q) — не реальный feed-forward, а
+      <strong>диагностика на стадии проектирования и во время работы</strong>: знать, сколько процентов
+      момента «съедает» гравитация, и вовремя поймать позу, где серво перегружается.
+      Вызывайте <code>gravityMarginOk()</code> перед каждым IK-движением и логируйте перегрузку.
+      Реализация в прошивке — см. <a href="firmware.html#edge-cases">граничные случаи</a>
+      (Serial-команда <code>GRAVITY</code>).
+    </div>
+
+    <h2 id="friction">8. Модели трения</h2>
+    <p>
+      В уравнении (18) пока нет трения — оно действует <em>против</em> момента мотора и
+      «съедает» часть его. У трения три основные модели:
+    </p>
+
+    <h3>8.1 Кулоново трение (Coulomb)</h3>
+    <p>Постоянная сила, направленная против движения:</p>
+    <div class="formula">
+      $$ \tau_f^{\text{Кулон}} \;=\; \mu_c\,\operatorname{sign}(\dot\theta). $$
+      <span class="eq-num">(21)</span>
+    </div>
+    <p>$\mu_c$ — кулоново трение, ~0.05 Н·м для подшипника + редуктора. При $\dot\theta = 0$ — неопределено, реально это «трение покоя» $\mu_s$, обычно $\mu_s > \mu_c$.</p>
+
+    <h3>8.2 Вязкое трение (viscous)</h3>
+    <p>Пропорционально скорости:</p>
+    <div class="formula">
+      $$ \tau_f^{\text{вязк}} \;=\; b\,\dot\theta. $$
+      <span class="eq-num">(22)</span>
+    </div>
+    <p>$b$ — коэффициент демпфирования; для смазанного подшипника ~0.001 Н·м·с/рад. Доминирует на высоких скоростях.</p>
+
+    <h3>8.3 Модель Штрибека (Stribeck)</h3>
+    <p>Комбинированная: трение плавно переходит от статического к кулонову с ростом скорости, и далее переходит в вязкое:</p>
+    <div class="formula">
+      $$ \tau_f(\dot\theta) \;=\; \bigl[\mu_c + (\mu_s - \mu_c)\,e^{-|\dot\theta/v_s|^\delta}\bigr]\operatorname{sign}(\dot\theta) + b\,\dot\theta. $$
+      <span class="eq-num">(23)</span>
+    </div>
+    <p>
+      где $v_s$ — характерная «скорость Штрибека» (~10 мм/с в линейных единицах для типичной
+      смазки), $\delta \approx 1$–$2$. Учитывает явление stick-slip: на очень медленных движениях
+      возникает рывковое перемещение.
+    </p>
+
+    <h3>Влияние трения на динамику</h3>
+    <p>Полное уравнение с трением:</p>
+    <div class="formula">
+      $$ M(\mathbf{q})\ddot{\mathbf{q}} + C(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}} + G(\mathbf{q}) + \boldsymbol{\tau}_f(\dot{\mathbf{q}}) \;=\; \boldsymbol{\tau}. $$
+      <span class="eq-num">(24)</span>
+    </div>
+
+    <p>В DIY-роботах трение обычно <strong>сопоставимо с инерционным членом</strong> на малых скоростях. Поэтому пренебречь им нельзя — особенно при моделировании или calibration по показу.</p>
+
+    <h2 id="torques">9. Моменты в суставах под нагрузкой</h2>
+    <p>
+      Главный практический вопрос: <strong>какой максимальный момент будет в каждом суставе на
+      протяжении задачи?</strong> Ответ — численный «sweep» по конфигурациям и траекториям.
+    </p>
+
+    <h3>Полный пайплайн расчёта</h3>
+    <ol>
+      <li>Зафиксировать модель: массы, ЦМ, тензоры инерции каждого звена.</li>
+      <li>Задать набор тестовых траекторий $\mathbf{q}(t)$ (взять с пола, перенести, отдать, вернуться).</li>
+      <li>Для каждой точки траектории вычислить $\ddot{\mathbf{q}}$ и подставить в (18).</li>
+      <li>Получить $\boldsymbol{\tau}(t)$ для каждого сустава.</li>
+      <li>Извлечь $\tau_{\max}$ (пик) и $\tau_{\text{RMS}}$ (тепло).</li>
+      <li>Сравнить с возможностями выбранных моторов.</li>
+    </ol>
+
+    <pre><code>def compute_torques(traj, model):
+    """traj: список (t, q, qdot, qddot). model: M, C, G как функции."""
+    taus = []
+    for t, q, qdot, qddot in traj:
+        M = model.M(q)
+        C = model.C(q, qdot)
+        G = model.G(q)
+        tau_f = model.friction(qdot)
+        tau = M @ qddot + C @ qdot + G + tau_f
+        taus.append((t, tau))
+    return taus
+
+def torque_stats(taus):
+    arr = np.array([tau for _, tau in taus])
+    return {
+        'peak':  np.max(np.abs(arr), axis=0),
+        'rms':   np.sqrt(np.mean(arr**2, axis=0)),
+        'mean':  np.mean(np.abs(arr), axis=0),
+    }</code></pre>
+
+    <h3>Где смотреть пики</h3>
+    <ul>
+      <li><strong>Старт и конец траектории</strong> — максимальные ускорения.</li>
+      <li><strong>Горизонтально вытянутая рука</strong> — максимальный гравитационный момент.</li>
+      <li><strong>Перемена направления</strong> — кориолисов вклад.</li>
+      <li><strong>Вблизи сингулярностей</strong> — большие $\dot{q}$ при малом изменении TCP.</li>
+    </ul>
+
+    <h2 id="trajectories">10. Влияние профилей траекторий</h2>
+    <p>
+      Один и тот же путь TCP можно пройти за фиксированное время разными способами. Профиль
+      «трапеция скорости» держит меньшее пиковое ускорение, но включает и снимает его скачком, а скачок
+      ускорения — это удар по редуктору. «5-полином» меняет ускорение плавно, с нулевым $\ddot{\theta}$ в начале и
+      конце, и платит за это более высоким пиком: $5.77$ против $4.5$ в единицах $\Delta\theta/T^2$.
+    </p>
+
+    <!-- fig:accel -->
+    <figure>
+      <svg class="diagram" viewBox="0 0 720 370" role="img" aria-label="Ускорение при трапеции скорости и полиноме 5-й степени" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+        <line x1="80" y1="329" x2="640" y2="329" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="80" y1="257" x2="640" y2="257" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="80" y1="113" x2="640" y2="113" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="80" y1="41" x2="640" y2="41" stroke="#1f2737" stroke-width="1" stroke-linecap="round"/>
+        <line x1="80" y1="185" x2="667.6" y2="185" stroke="#9aa3b2" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M674 185 L666.7 181.7 L666.7 188.3 Z" fill="#9aa3b2"/>
+        <line x1="80" y1="345" x2="80" y2="28.4" stroke="#9aa3b2" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M80 22 L76.7 29.3 L83.3 29.3 Z" fill="#9aa3b2"/>
+        <line x1="266.7" y1="181" x2="266.7" y2="189" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="453.3" y1="181" x2="453.3" y2="189" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="640" y1="181" x2="640" y2="189" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M80 185 L80 77 L266.7 77 L266.7 185 L453.3 185 L453.3 293 L640 293 L640 185" fill="none" stroke="#6ea8ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M80 185 L88.1 165 L96.2 146.8 L104.3 130.3 L112.5 115.5 L120.6 102.2 L128.7 90.6 L136.8 80.4 L144.9 71.6 L153 64.3 L161.2 58.3 L169.3 53.6 L177.4 50.1 L185.5 47.8 L193.6 46.6 L201.7 46.5 L209.9 47.5 L218 49.4 L226.1 52.2 L234.2 55.9 L242.3 60.4 L250.4 65.7 L258.6 71.7 L266.7 78.3 L274.8 85.6 L282.9 93.4 L291 101.7 L299.1 110.4 L307.2 119.6 L315.4 129.1 L323.5 138.8 L331.6 148.9 L339.7 159.1 L347.8 169.4 L355.9 179.8 L364.1 190.2 L372.2 200.6 L380.3 210.9 L388.4 221.1 L396.5 231.2 L404.6 240.9 L412.8 250.4 L420.9 259.6 L429 268.3 L437.1 276.6 L445.2 284.4 L453.3 291.7 L461.4 298.3 L469.6 304.3 L477.7 309.6 L485.8 314.1 L493.9 317.8 L502 320.6 L510.1 322.5 L518.3 323.5 L526.4 323.4 L534.5 322.2 L542.6 319.9 L550.7 316.4 L558.8 311.7 L567 305.7 L575.1 298.4 L583.2 289.6 L591.3 279.4 L599.4 267.8 L607.5 254.5 L615.7 239.7 L623.8 223.2 L631.9 205 L640 185" fill="none" stroke="#ffb86b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <text x="70" y="333" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">−6</text>
+        <text x="70" y="261" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">−3</text>
+        <text x="70" y="117" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+3</text>
+        <text x="70" y="45" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+6</text>
+        <text x="678" y="190" fill="#e6e8eb" font-size="15" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+        <text x="90" y="26" fill="#e6e8eb" font-size="13" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ускорение, в единицах Δθ/T²</text>
+        <text x="273.7" y="205" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">T/3</text>
+        <text x="460.3" y="205" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2T/3</text>
+        <text x="647" y="205" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">T</text>
+        <text x="276.7" y="82" fill="#6ea8ff" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">трапеция скорости: пик 4,5, скачки</text>
+        <text x="276.7" y="49.5" fill="#ffb86b" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">полином 5-й степени: пик 5,77, без скачков</text>
+        <text x="173.3" y="137" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">разгон</text>
+        <text x="546.7" y="237.8" fill="#9aa3b2" font-size="13" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">торможение</text>
+      </svg>
+      <figcaption>Ускорение при одинаковых пути $\Delta\theta$ и времени $T$. У трапеции с фазами по $T/3$ пик ниже, но ускорение меняется скачком; полином начинает и заканчивает с нуля, зато пик выше на 28%.</figcaption>
+    </figure>
+    <!-- /fig:accel -->
+
+    <h3>Кубический полином</h3>
+    <p>Простейший «гладкий» профиль с нулевыми скоростями на концах ($\dot\theta(0) = \dot\theta(T) = 0$):</p>
+    <div class="formula">
+      $$
+      \theta(t) \;=\; \theta_0 + (\theta_f - \theta_0)\bigl[3 (t/T)^2 - 2(t/T)^3\bigr].
+      $$
+      <span class="eq-num">(25)</span>
+    </div>
+    <p>Ускорения линейны от $a_{\max}$ до $-a_{\max}$ — резкий скачок $\ddot\theta$ на старте и финише (jerk = $\infty$).</p>
+
+    <h3>5-полином (Quintic)</h3>
+    <p>Для движения сустава от $\theta_0$ до $\theta_f$ за время $T$ с нулевыми скоростью <strong>и ускорением</strong> на концах:</p>
+    <div class="formula">
+      $$
+      \theta(t) \;=\; \theta_0 + (\theta_f - \theta_0)\Bigl[10\bigl(\tfrac{t}{T}\bigr)^3 - 15\bigl(\tfrac{t}{T}\bigr)^4 + 6\bigl(\tfrac{t}{T}\bigr)^5\Bigr].
+      $$
+      <span class="eq-num">(26)</span>
+    </div>
+    <p>Максимальное ускорение:</p>
+    <div class="formula">
+      $$ \ddot{\theta}_{\max} \;=\; \frac{10}{\sqrt{3}}\cdot\frac{\theta_f - \theta_0}{T^2} \;\approx\; 5.77\cdot\frac{\Delta\theta}{T^2}. $$
+      <span class="eq-num">(27)</span>
+    </div>
+
+    <p>Это позволяет назад из $\ddot{\theta}_{\max}$ (диктуемого моментом мотора) получить минимальное время траектории.</p>
+
+    <h3>S-кривая (jerk-limited)</h3>
+    <p>
+      «Сглаженная трапеция»: вместо мгновенного скачка ускорения — линейный рост, постоянное
+      $a_{\max}$, линейное падение. Параметр $j_{\max}$ — максимальный «рывок» ($d\ddot\theta/dt$).
+      Самый гладкий из практических профилей, активно применяется в CNC и индустриальных
+      роботах.
+    </p>
+
+    <h2 id="time-scaling">11. Масштабирование времени</h2>
+    <p>
+      Удобно отделить «форму траектории» от «времени её прохождения». Зададим путь $\mathbf{q}(s)$,
+      $s \in [0, 1]$, и закон изменения параметра $s(t)$. Тогда:
+    </p>
+    <div class="formula">
+      $$ \dot{\mathbf{q}} = \frac{d\mathbf{q}}{ds}\dot{s}, \qquad \ddot{\mathbf{q}} = \frac{d^2\mathbf{q}}{ds^2}\dot{s}^2 + \frac{d\mathbf{q}}{ds}\ddot{s}. $$
+      <span class="eq-num">(28)</span>
+    </div>
+
+    <p>Зная путь и подставив (28) в (18), получим уравнения на $\dot s, \ddot s$ как функции $s$. Можно решить «прямую динамическую задачу»: найти минимальное время прохождения пути при ограничениях $|\tau_i| \le \tau_{\max}$. Это известная задача «time-optimal trajectory along a path» — для неё есть численные методы (Verscheure, Bobrow).</p>
+
+    <h2 id="thermal">12. Тепловые ограничения</h2>
+    <p>
+      Динамические моменты, в отличие от статических, разогревают мотор сильнее: пиковые токи
+      выше. Тепловая модель в первом приближении:
+    </p>
+    <div class="formula">
+      $$ R_{\text{обм}}\,I^2 \;=\; C_{\text{тепл}}\,\frac{dT_m}{dt} \,+\, \frac{T_m - T_a}{R_{\text{тепл}}}, $$
+      <span class="eq-num">(29)</span>
+    </div>
+    <p>
+      где $T_m$ — температура обмотки, $T_a$ — окружающая среда, $R_{\text{тепл}}$ — тепловое
+      сопротивление «обмотка → корпус → воздух». Для типичного хобби-серво характерное время
+      нагрева — несколько минут, охлаждения — десятки минут.
+    </p>
+
+    <p>Грубая оценка установившейся температуры в непрерывном режиме:</p>
+    <div class="formula">
+      $$ T_m^{\infty} \;\approx\; T_a \,+\, R_{\text{тепл}}\, R_{\text{обм}}\, I_{\text{RMS}}^2. $$
+      <span class="eq-num">(30)</span>
+    </div>
+
+    <h3>Тепловая постоянная времени</h3>
+    <p>
+      Решение (29) для ступенчатого изменения тока даёт экспоненциальный рост температуры:
+    </p>
+    <div class="formula">
+      $$ T_m(t) \;=\; T_m^{\infty} + (T_m(0) - T_m^{\infty})\,e^{-t/\tau_T}, $$
+      <span class="eq-num">(31)</span>
+    </div>
+    <p>
+      где $\tau_T = R_{\text{тепл}}\,C_{\text{тепл}}$ — тепловая постоянная времени.
+      Для MG996R $\tau_T \approx 4$ мин. Это означает: после кратковременной перегрузки на
+      ~10 секунд температура почти не успевает измениться.
+    </p>
+
+    <div class="callout danger">
+      <span class="label">красный флаг</span>
+      Если корпус серво при нормальной работе нагревается выше 50°C — обмотка значительно
+      горячее, ресурс резко сокращается. Меры: уменьшить $\tau_{\text{RMS}}$ (паузы в цикле),
+      улучшить охлаждение (открытый монтаж, радиатор), сменить мотор на более мощный.
+    </div>
+
+    <h3>Принципы безопасного использования</h3>
+    <ul>
+      <li><strong>RMS ≤ номинал</strong> мотора, всегда.</li>
+      <li><strong>Пик ≤ макс</strong>, кратковременно (<1 с) разрешается превышение в 1.5–2×.</li>
+      <li><strong>Дюти-цикл движения 50%</strong> — половину цикла мотор отдыхает.</li>
+      <li><strong>Термистор на корпус критичного серво</strong>, программное замедление при > 50°C.</li>
+      <li><strong>Не блокировать вентиляцию</strong> — корпус серво часто имеет щели для теплоотвода.</li>
+    </ul>
+
+    <h3>Динамические нагрузки на конструкцию</h3>
+    <p>
+      Помимо моментов в самих суставах, динамика создаёт реактивные силы в подшипниках и
+      местах крепления. На быстро движущемся плече вес 200 г на конце 260 мм при ускорении
+      $a = 5\,\text{м/с}^2$ генерирует радиальную силу на ось плеча:
+    </p>
+    <div class="formula">
+      $$ F_{\text{рад}} \;=\; m\,(g + a) \,\approx\, 0.2 \cdot (9.81 + 5) \,=\, 3.0\,\text{Н}. $$
+    </div>
+    <p>
+      Это <strong>в 1.5 раза</strong> больше статической нагрузки. Подшипник 608ZZ выдерживает
+      радиальную нагрузку до 400 Н — запас огромный, но 3D-печатные посадочные диаметры из PLA
+      под такой циклической нагрузкой со временем «текут» (creep). PETG лучше держит, ABS —
+      ещё лучше.
+    </p>
+
+    <h2 id="simulation">13. Симуляция динамики</h2>
+    <p>
+      Имея $M(\mathbf{q}), C(\mathbf{q}, \dot{\mathbf{q}}), G(\mathbf{q})$, можно симулировать
+      поведение руки в реальном времени:
+    </p>
+
+    <pre><code>def simulate(q0, qdot0, tau_func, dt, T):
+    """Симуляция Эйлером прямой динамики."""
+    q, qdot = q0.copy(), qdot0.copy()
+    trajectory = [(0, q.copy(), qdot.copy())]
+    for k in range(int(T / dt)):
+        t = k * dt
+        tau = tau_func(t, q, qdot)
+        M = model.M(q)
+        C = model.C(q, qdot)
+        G = model.G(q)
+        qddot = np.linalg.solve(M, tau - C @ qdot - G)
+        qdot += qddot * dt
+        q += qdot * dt
+        trajectory.append((t + dt, q.copy(), qdot.copy()))
+    return trajectory</code></pre>
+
+    <p>
+      Для надёжности используют RK4 (Runge-Kutta) вместо явного Эйлера — он на порядки точнее
+      при том же $\Delta t$. Для быстрых движений с большими ускорениями нужны малые шаги
+      $\Delta t \sim 1$ мс, чтобы избежать численной неустойчивости.
+    </p>
+
+    <h3>Готовые симуляторы</h3>
+    <ul>
+      <li><strong>PyBullet</strong> — Python-обёртка Bullet, простой API, бесплатно.</li>
+      <li><strong>MuJoCo</strong> — открытый с 2022, очень быстрый, для управления и обучения с подкреплением.</li>
+      <li><strong>Gazebo</strong> — стандарт для ROS, мощный, но «тяжёлый».</li>
+      <li><strong>Webots</strong> — компактный, кросс-платформенный.</li>
+      <li><strong>Drake</strong> — академический, мощные оптимизационные инструменты.</li>
+    </ul>
+
+    <p>
+      Для RoboArm v1 — необязательно. Прямые формулы достаточно проверить через юнит-тесты.
+      Для v2 (с задачами планирования) — PyBullet, скорее всего, будет правильным выбором.
+    </p>
+
+    <h2>Резюме</h2>
+    <div class="callout ok">
+      <span class="label">шпаргалка</span>
+      <ul>
+        <li>Для медленных движений (≤ 60°/с) динамика игнорируется — статики хватает.</li>
+        <li>Для быстрых — пересчитать пиковые моменты через (18) и сверить с datasheet.</li>
+        <li>Любая «дрожь» под нагрузкой = нехватка момента или плохие ПИД-параметры.</li>
+        <li>RMS-момент в цикле — главная метрика для оценки нагрева, не пик.</li>
+        <li>Каждый раз, меняя массу/геометрию звена, пересчитывайте всю таблицу моментов.</li>
+        <li>Трение в DIY-роботе сопоставимо с инерцией на малых скоростях — не игнорируйте.</li>
+      </ul>
+    </div>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+</body>
+</html>

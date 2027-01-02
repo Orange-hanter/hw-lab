@@ -3,7 +3,7 @@
 Read by sim/ (MJCF, loads), mech/ (CAD) and gen_params.py (C header for the firmware).
 Units: m, kg, s, N, rad, ohm, unless the name says otherwise. Where a number comes from: docs/calculations.md.
 """
-from math import pi, sqrt
+from math import acos, pi, sqrt
 
 G = 9.81
 
@@ -19,6 +19,29 @@ STAND_H = 0.204          # hip axis above ground when standing
 # joint limits: hip 0 = thigh straight down, + = knee backwards; knee 0 = straight leg
 HIP_RANGE = (-0.6, 1.7)
 KNEE_RANGE = (-2.55, -0.45)
+
+# ---------------------------------------------------------------- foot: a cap on a spring, an optical sensor sees its travel
+FOOT_TILT = acos((STAND_H - FOOT_R) / (L1 + L2))       # cap slides along this line, vertical when the robot stands; to the shank
+FOOT_TRAVEL = 0.002      # then a hard stop takes the load
+FOOT_K = 3900.0          # N/m, mech/foot.py
+FOOT_PRELOAD = 2.0       # N
+# TCPT1300X01 datasheet, figure 13: share of the light against the depth of the shutter below the optical axis, mm
+OPTO_CURVE = ((-0.50, 1.0), (-0.40, 0.997), (-0.35, 0.994), (-0.30, 0.981), (-0.25, 0.961), (-0.20, 0.931), (-0.15, 0.875),
+              (-0.10, 0.770), (-0.05, 0.631), (0.00, 0.490), (0.05, 0.349), (0.10, 0.244), (0.15, 0.158), (0.20, 0.110),
+              (0.25, 0.081), (0.30, 0.060), (0.35, 0.045), (0.40, 0.032), (0.50, 0.016), (0.60, 0.006), (1.00, 0.004))
+SHUTTER_SLOPE = 0.25     # mm of depth per mm of travel: the edge of the shutter is slanted
+
+
+def light(travel_mm, offset_mm=0.0):
+    """Share of the full light; the board is set so that half the light passes at half the travel."""
+    s = SHUTTER_SLOPE * (travel_mm - FOOT_TRAVEL * 500) + offset_mm
+    for (a, u), (b, v) in zip(OPTO_CURVE, OPTO_CURVE[1:]):
+        if s <= b:
+            return u + (v - u) * max(0.0, s - a) / (b - a)
+    return OPTO_CURVE[-1][1]
+
+
+FOOT_ON, FOOT_OFF = 0.5, 0.3                           # mm of travel: contact begins, ends
 
 # ---------------------------------------------------------------- motor: generic 5010 360KV 12N14P
 KV = 360.0               # rpm/V
@@ -41,6 +64,8 @@ GEAR_EFF = 0.85          # assumption for printed spur gears, measure on the ben
 # ---------------------------------------------------------------- drive limits
 VBAT_NOM, VBAT_MIN, VBAT_MAX = 11.1, 9.9, 12.6         # 3S: the gate driver runs straight from the battery
 BAT_WH = 11.1 * 2.2
+R_BATTERY = 0.030                                      # pack with wires and connector, assumption until the bench
+R_SHUNT = 0.005                                        # R2 of robodog-power
 I_PEAK = 18.0            # A, q-axis, firmware limit
 I_CONT = 7.0             # A, q-axis, assumption until the thermal test
 I_SHORT = 12.0           # A, q-axis rms below a minute: turning on the spot, climbing
@@ -51,11 +76,26 @@ TAU_CONT = I_CONT * KT * RATIO * GEAR_EFF
 # checked against the CAD volumes by mech/build.py
 M_ACT = 0.275                      # motor, gearbox, bearings, screws, joint board
 M_THIGH_LINK = 0.088               # thigh, crank, rod
-M_SHANK = 0.032                    # shank, foot
+M_SHANK = 0.030                    # shank, foot, sensor board
+M_CAP = 0.011                      # part of it: slides on the spring
 M_BATTERY = 0.190
 M_FRAME = 0.257                    # spine, battery bay, screws, bumpers of the hips
-M_ELEC = 0.120                     # brain, wiring, switch, connectors
-M_BODY = 4 * M_ACT + M_BATTERY + M_FRAME + M_ELEC
+M_ELEC = 0.120                     # brain, wiring, connectors
+M_POWER = 0.040                    # power board 32 g, standoffs and screws 8 g
+M_SWITCH = 0.025                   # emergency stop and main switch
+M_DECK = 0.190                     # module deck with rails, tray, inserts
+# centres of mass, m: X forward, Y left, Z up from the middle of the hip axes. FRAME_AT and DECK_AT are checked by mech/build.py
+BATTERY_AT = (0.028, -0.0175, 0.0) # the bay is on the right of the spine; as far ahead and as close to the spine as it goes: saves 0.5 A rms
+FRAME_AT = (0.0, -0.005, 0.0)
+ELEC_AT = (0.005, 0.002, 0.0)      # brain plate 24 g at X 26 mm, wiring taken in the middle
+POWER_AT = (-0.062, 0.013, -0.002)
+SWITCH_AT = (-0.012, 0.064, 0.049)
+DECK_AT = (0.003, 0.003, 0.048)
+DECK_TOP = 0.054                   # seat of a module
+PAYLOAD_X, PAYLOAD_Y = (0.020, 0.070), 0.0125          # the centre of mass of a module stays in this rectangle of the deck: marked on the tray
+PAYLOAD = (0.5, (sum(PAYLOAD_X) / 2, 0.0, 0.090))      # the heaviest module, kg, and its centre of mass; sim/ also runs the corners
+BODY_PARTS = ((M_FRAME, FRAME_AT), (M_BATTERY, BATTERY_AT), (M_ELEC, ELEC_AT), (M_POWER, POWER_AT), (M_SWITCH, SWITCH_AT), (M_DECK, DECK_AT))
+M_BODY = 4 * M_ACT + sum(m for m, _ in BODY_PARTS)
 M_TOTAL = M_BODY + 4 * (M_ACT + M_THIGH_LINK + M_SHANK)
 
 # ---------------------------------------------------------------- control

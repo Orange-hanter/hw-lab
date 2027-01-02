@@ -93,13 +93,14 @@ rc("C10", "22uF", (304, 38), "+3V3", "GND", C22U)
 rc("C11", "22uF", (316, 38), "+3V3", "GND", C22U)
 
 # ---------------------------------------------------------------- MCU
-nc = dict.fromkeys((1, 2, 3, 4, 8, 9, 12, 19, 20, 21, 23, 24, 25, 35, 36, 38, 39, 40, 45, 46))
+nc = dict.fromkeys((1, 2, 3, 4, 8, 9, 12, 19, 20, 23, 24, 35, 36, 38, 39, 40, 45, 46))
 part("U1", "AT32M412CBT7", "AT32M412CBT7", (60, 110), {
     **nc, 48: "+3V3", 47: "GND", 7: "NRST", 44: "BOOT0", 5: "XIN", 6: "XOUT",
     10: "VBAT_SNS", 11: "ISNS_A", 17: "ISNS_B", 18: "ISNS_C", 13: "NTC_MOT", 22: "NTC_FET",
     14: "ENC_CS", 15: "ENC_SCK", 16: "ENC_DO",
     29: "INHA", 30: "INHB", 31: "INHC", 26: "INLA", 27: "INLB", 28: "INLC",
-    32: "CAN_RX", 33: "CAN_TX", 34: "SWDIO", 37: "SWCLK", 42: "UART_TX", 43: "UART_RX", 41: "LED"})
+    32: "CAN_RX", 33: "CAN_TX", 34: "SWDIO", 37: "SWCLK", 42: "UART_TX", 43: "UART_RX", 41: "LED",
+    21: "FOOT_DRV", 25: "FOOT_ADC"})
 rc("C12", "100nF", (18, 164), "+3V3", "GND", C100N)
 rc("C13", "10uF", (30, 164), "+3V3", "GND", C10U)
 rc("C14", "100nF", (42, 164), "NRST", "GND", C100N)
@@ -151,6 +152,12 @@ pad("TP6", "NTC_MOT", (162, 164))
 pad("TP7", "GND", (170, 164))
 part("D4", "KT-0603R", "red", (216, 206), {2: "LED_A", 1: "GND"}, axis="v")
 rc("R25", "1k", (226, 206), "LED", "LED_A", R1K)
+# foot sensor, robodog-foot: LED between 3.3 V and PB10 (15 mA at 0.4 V), phototransistor into R27, ADC12_IN12. Only the knee boards need it
+part("J3", "SM04B-GHS-TB(LF)(SN)", "FOOT", (24, 60), {1: "+3V3", 2: "FOOT_LED", 3: "FOOT_OUT", 4: "GND"}, mirror="y")
+rc("R26", "200R", (52, 58), "FOOT_LED", "FOOT_DRV", "0603WAF2000T5E")
+rc("R27", "3.3k", (70, 58), "FOOT_OUT", "GND", "0603WAF3301T5E")
+rc("R28", "1k", (88, 58), "FOOT_OUT", "FOOT_ADC", R1K)
+rc("C27", "1nF", (106, 58), "FOOT_ADC", "GND")
 for i, net in enumerate(("+3V3", "GND", "SWDIO", "SWCLK", "NRST", "UART_TX", "UART_RX")):
     pad(f"TP{8 + i}", net, (18 + 14 * i, 186))
 
@@ -159,7 +166,7 @@ for i, net in enumerate(("VBAT", "GND", "+3V3", "GVDD")):
 
 for x, y, t in (
         (14, 22, "BATTERY 3S, 9.9-12.6 V. No reverse polarity protection here: it is on the wiring hub"),
-        (148, 22, "GATE SUPPLY = VBAT"), (194, 22, "3.3 V (DS table 7-2)"),
+        (14, 51, "FOOT SENSOR, 9.4 mA"), (148, 22, "GATE SUPPLY = VBAT"), (194, 22, "3.3 V (DS table 7-2)"),
         (14, 72, "MCU: TMR1 bridge, OP1-OP3 with PGA x16, CMP1/CMP2 trip the timer brake"),
         (120, 72, "DRV8300, 200 ns dead time"), (176, 72, "BRIDGE, low-side shunts"),
         (176, 162, "CURRENT INPUTS: 77.4 mV/A after x16, 1.70 V at zero"),

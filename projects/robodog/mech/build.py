@@ -12,10 +12,10 @@ independent model of the same parts: it checks what has to fit, fails the build 
 files for the printer. Threads, inserts and small fillets are only in cad/.
 """
 import sys
-from math import acos, asin, cos, degrees, pi, radians, sin, tan
+from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, sin, tan
 from pathlib import Path
 
-from build123d import (Align, Box, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
+from build123d import (Align, Box, CenterOf, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
                        export_step, export_stl, extrude)
 from shapely import affinity
 from shapely.geometry import Point, Polygon
@@ -251,18 +251,25 @@ def knee_pad():
 def shank():
     """Left leg; the right one is its mirror image. Knee axis at the origin, foot at -Y when the leg is straight.
 
-    The lever trails behind the leg and stands at 90 deg to the thigh when the knee is at mid stroke."""
-    L = p.L2 * 1000
+    The lever trails behind the leg and stands at 90 deg to the thigh when the knee is at mid stroke. The lower end is a
+    flat blade that stands vertically when the robot stands: the cap of the foot slides on it."""
     a = -KNEE_MID                                               # crank and lever turn together with the knee
     x, y = rod_hole(a)
-    c = cyl(22, 5) + cyl(16, 5, 0, -L) + cyl(16, 5, x, y)
-    c += extrude(flat((-9.5, 0), (9.5, 0), (7, -L), (-7, -L)), 5)
-    c += Rot(0, 0, degrees(a)) * extrude(flat((0, -8), (CRANK, -6.5), (CRANK, 6.5), (0, 8)), 5)
+    ax, ay = ANKLE
+    lean, L = degrees(atan2(ax, -ay)), hypot(ax, ay)            # beam to the ankle
+    beam = cyl(16, 5, 0, -L) + extrude(flat((-9.5, 0), (9.5, 0), (7, -L), (-7, -L)), 5)
     rib = Plane(origin=(-2.5, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))        # rib against sideways bending
-    c += extrude(rib * flat((-14, 0), (-28, 12), (26 - L, 12), (8 - L, 6), (4 - L, 0)), 5)
+    beam += extrude(rib * flat((-14, 0), (-28, 12), (26 - L, 12), (2 - L, 6), (2 - L, 0)), 5)
+    beam = Rot(0, 0, lean) * beam
+    beam -= FOOT * Pos(0, ROOT - 30, -1) * Box(60, 60, 30, align=LOW)
+    c = cyl(22, 5) + cyl(16, 5, x, y) + beam
+    c += Rot(0, 0, degrees(a)) * extrude(flat((0, -8), (CRANK, -6.5), (CRANK, 6.5), (0, 8)), 5)
+    c += FOOT * Pos(0, (ROOT + 2) / 2, 0) * Box(BLADE_W, ROOT + 2, BLADE_T, align=LOW)
     c += cyl(8, 1, z=-1) + cyl(6, 0.5, x, y, 5)                 # lands against the inner rings
     c -= cyl(KNEE_BRG[0] + 0.1, 7, z=-1) + cyl(4.1, 6, x, y) + hexagon(7.2, 2.4, x, y)
-    return c - cyl(8.0, 14, 0, -L, -1)
+    w, h = KEEPER_SLOT
+    c -= FOOT * (box(w, KEEPER_V - 0.05, KEEPER_V + TRAVEL + 0.3, 0, h) + cyl(w, h, 0, KEEPER_V - 0.05) + cyl(w, h, 0, KEEPER_V + TRAVEL + 0.3))
+    return c - FOOT * cyl(3.2, 4, 0, CLAMP_SCREW_V, BLADE_T - 4)            # M2 insert
 
 
 def rod():
@@ -285,12 +292,83 @@ def bay():
     return c - [Pos(x, y, d - w) * Box(16, 5, w, align=LOW) for x in (-60, -20, 20, 60) for y in (-22, 0, 22)]
 
 
-def foot():
-    """TPU 95A, pressed over the eye at the end of the shank; origin in the middle of the 5 mm shank plate."""
-    r = p.FOOT_R * 1000
-    b = Sphere(r) - Pos(0, r / 2 + 0.5, 0) * Box(16.2, r + 1, 5.1) - Cylinder(8.1, 5.1)
-    b -= Pos(0, 3.8 + r / 2, 2.5) * Box(5.2, r, 12, align=LOW)                # rib
-    return b + Cylinder(3.9, 6)
+# ------------------------------------------------------------------ foot, frame of dims.py: V = Y, sensor side +Z, no load
+FOOT = Pos(0, -p.L2 * 1000, 0) * Rot(0, 0, degrees(TILT))        # foot frame -> shank
+
+
+def bullet(r, top):
+    """Half ball with a cylinder up to V = top."""
+    return Pos(0, 0, BALL_Z) * (Sphere(r) - Pos(0, 2 * r, 0) * Box(4 * r, 4 * r, 4 * r) + Rot(-90, 0, 0) * Cylinder(r, top, align=LOW))
+
+
+def ring_v(r, v0, v1):
+    return Pos(0, v0, BALL_Z) * Rot(-90, 0, 0) * Cylinder(r, v1 - v0, align=LOW)
+
+
+def box(w, v0, v1, z0, z1):
+    return Pos(0, (v0 + v1) / 2, z0) * Box(w, v1 - v0, z1 - z0, align=LOW)
+
+
+def sole():
+    """TPU 95A, pulled over the cap; the bead holds it."""
+    return bullet(p.FOOT_R * 1000, SOLE_TOP) - bullet(CAP_R, 30) - ring_v(BEAD_R, *BEAD_V)
+
+
+def cap():
+    """Slides on the blade of the shank, carries the shutter. Same part for both sides of the robot."""
+    c = bullet(CAP_R, CAP_TOP) + ring_v(BEAD_R, *BEAD_V) + ring_v(COLLAR_R, SOLE_TOP + 0.2, CAP_TOP)
+    c -= box(BLADE_W + 2 * GUIDE, -TRAVEL, 30, -GUIDE, BLADE_T + GUIDE)
+    c -= ring_v(SPRING_HOLE / 2, SPRING_V, 0)
+    w, h, w1, h1 = ROOM
+    c -= box(w, PCB_V0 - ADJUST - TRAVEL - 0.3, 30, 0, h) + box(w1, SENSOR_V - SENSOR[1] / 2 - ADJUST - TRAVEL - 0.3, 30, 0, h1)
+    v0, v1 = SHUTTER_V - SHUTTER_L / 2, SHUTTER_V + SHUTTER_L / 2
+    edge = [(v, LIGHT_Z + SHUTTER_SLOPE * (v - SHUTTER_V)) for v in (v0, v1)]
+    side = Plane(origin=(-SHUTTER_T / 2, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
+    c += extrude(side * flat(*edge, (v1, h1 + 0.5), (v0, h1 + 0.5)), SHUTTER_T)
+    c -= cyl(1.7, 9, 0, KEEPER_V, -9)                           # M2 into plastic, head under the sole
+    return c - cyl(4.2, 10, 0, KEEPER_V, KEEPER_Z - 10)
+
+
+def clamp():
+    """Presses the board and its wires on the blade, closes the room of the sensor."""
+    top = BLADE_T + FOOT_PCB[2]
+    c = box(ROOM[0] - 0.8, *CLAMP_V, top, ROOM[1] - 0.3) + box(ROOM[2] - 0.6, *CLAMP_V, top, ROOM[3] - 0.4)
+    c -= [Pos(x, 14, top) * Box(0.9, 8, 0.7, align=LOW) for x in CLAMP_WIRES]                      # 30 AWG
+    return c - cyl(2.3, 9, 0, CLAMP_SCREW_V, top) - cyl(4.2, 9, 0, CLAMP_SCREW_V, ROOM[3] - 2.4)
+
+
+def foot_bought():
+    """Board, sensor, spring, screws: envelopes."""
+    w, l, h = FOOT_PCB
+    pcb = box(w, PCB_V0, PCB_V0 + l, BLADE_T, BLADE_T + h) - box(PCB_SLOT[0], PCB_SLOT[1], 30, 0, 9)
+    a, b, hs, gap, deep = SENSOR
+    eye = box(a + 0.4, SENSOR_V - b / 2, SENSOR_V + b / 2, BLADE_T + h, BLADE_T + h + hs) - box(gap, 0, 9, BLADE_T + h + hs - deep, 20)
+    spring = ring_v(SPRING[1] / 2, SPRING_V, 0) - ring_v(SPRING[1] / 2 - SPRING[0], SPRING_V, 0)
+    keeper = cyl(2, 6, 0, KEEPER_V, KEEPER_Z) + cyl(3.8, 2, 0, KEEPER_V, KEEPER_Z - 2)
+    screw = cyl(2, 6, 0, CLAMP_SCREW_V, ROOM[3] - 2.4 - 6) + cyl(3.8, 2, 0, CLAMP_SCREW_V, ROOM[3] - 2.4)
+    return {"board": pcb, "sensor": eye, "spring": spring, "keeper": keeper, "clamp screw": screw}
+
+
+def foot_check(leg):
+    """The cap over its whole travel, with the board at both ends of its adjustment."""
+    bad, got = [], foot_bought()
+    blade = leg["shank"] & (FOOT * Pos(0, 8, 0) * Box(60, 60, 60))
+    for s in (0.0, TRAVEL / 2, TRAVEL):
+        up = FOOT * Pos(0, s, 0)
+        moving = {"cap": up * leg["cap"], "sole": up * leg["sole"], "keeper": up * got["keeper"]}
+        for adj in (-ADJUST, 0.0, ADJUST):
+            fixed = {"shank": blade, "clamp": FOOT * leg["clamp"], "board": FOOT * Pos(0, adj, 0) * got["board"],
+                     "sensor": FOOT * Pos(0, adj, 0) * got["sensor"]}
+            for m in clash({**fixed, **moving}):
+                if m.startswith("cap and keeper"):              # the thread
+                    continue
+                bad.append(f"foot pressed {s:.1f}, board at {adj:+.1f}: {m}")
+    for s, want in ((-0.3, True), (0.0, False), (TRAVEL - 0.02, False), (TRAVEL + 0.1, True)):           # keeper below, shoulder above
+        up = FOOT * Pos(0, s, 0)
+        r = (up * Compound(children=[leg["cap"], got["keeper"]])) & blade
+        if (sum(x.volume for x in r.solids()) > 0.05 if r else False) != want:
+            bad.append(f"foot pressed {s:.2f}: the stop {'does not hold' if want else 'holds too early'}")
+    return bad
 
 
 def brain_plate():
@@ -311,8 +389,88 @@ def spine():
         c -= [Pos(sx * 60, y, 0) * Box(34, 20, t) for y in (-19, 19)]
     c -= [Pos(x, y, 0) * Cylinder(1.7, t) for x, y in BAY_HOLES]
     c -= [Pos(0, y, 0) * Box(60, 18, t) for y in (-18, 18)]
-    c -= [Pos(x, 0, 0) * Cylinder(1.25, t) for x in (-36, 36)]                           # M3, brain carrier
+    c -= [Pos(BRAIN_X + x, 0, 0) * Cylinder(1.25, t) for x in (-36, 36)]                 # M3, brain carrier
+    c -= [Pos(*on_power(x, y), 0) * Cylinder(1.25, t) for x, y in POWER_HOLES]           # M3, power board
     return c
+
+
+# ------------------------------------------------------------------ module deck, world frame
+def block(x0, x1, y0, y1, z0, z1):
+    return Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * Box(x1 - x0, y1 - y0, z1 - z0, align=LOW)
+
+
+def deck():
+    """Carries modules above the spine. Hangs on the three upper screws of the bay, rests on the spine and on the bay. Printed upside down."""
+    l, w, t = DECK
+    y0 = p.SPINE[1] * 500
+    c = Pos(0, 0, DECK_Z) * Box(l, w, t, align=LOW) + block(EAR[0], EAR[1], w / 2 - 1, EAR[2], DECK_Z, DECK_TOP)
+    c += block(-l / 2, l / 2, y0, y0 + FLANGE[0], FLANGE[1], DECK_Z)
+    for x in RIBS:
+        y1 = EAR[2] - 2 if EAR[0] < x < EAR[1] else w / 2 - 4
+        side = Plane.YZ.offset(x - RIB_T / 2) * flat((y0, DECK_Z + 1), (y0, FLANGE[1]), (y0 + FLANGE[0] + 2, FLANGE[1]), (y1, DECK_Z - 3), (y1, DECK_Z + 1))
+        c += extrude(side, RIB_T)
+    c += block(-BAY_REST[2], BAY_REST[2], *BAY_REST[:2], BAY[1] / 2, DECK_Z)
+    c += block(-RIDGE[3], RIDGE[3], -y0 - RIDGE[0] - RIDGE[1], -y0 - RIDGE[0], RIDGE[2], DECK_Z)
+    inserts = GRID + [(x, s * (RAIL[2] + RAIL[3]) / 2) for x in RAIL_SCREWS for s in (-1, 1)]
+    c += holes(inserts, GRID_BOSS[0], GRID_BOSS[1], DECK_TOP - GRID_BOSS[1])
+    c -= holes(inserts, 4.0, 10, DECK_TOP - 8)
+    c -= holes(RELIEF, 13, t, DECK_Z)
+    c -= block(*OPENING, 0, DECK_TOP)
+    c -= cyl(ESTOP[2], t, *ESTOP[:2], DECK_Z)
+    c -= Pos(ROCKER[0], ROCKER[1], DECK_Z) * Box(*ROCKER[2:], t, align=LOW)
+    return c - [Pos(x, y0, BAY_HOLES[1][1]) * Rot(-90, 0, 0) * cyl(3.4, FLANGE[0]) for x in (-86, 0, 86)]
+
+
+def rail(side=1):
+    """Guide of the tray with two lips and the stop at the back. Three M3 x 10."""
+    x0, x1, y0, y1 = RAIL
+    top = LIP_Z + LIP[2]
+    c = block(x0, x1, y0, y1, DECK_TOP, top)
+    for x in LIPS:
+        c += block(x - LIP[0] / 2, x + LIP[0] / 2, y0 - LIP[1], y0, LIP_Z, top)
+    c += block(x0, TRAY[0] - 0.3, y0 - LIP[1], y0, DECK_TOP, top)
+    for x in RAIL_SCREWS:
+        c -= cyl(3.4, 20, x, (y0 + y1) / 2, DECK_TOP)
+    return c if side > 0 else c.mirror(Plane.XZ)
+
+
+def tray(shift=0.0):
+    """Carrier of a module: the same grid, comes off with one thumb screw."""
+    x0, x1, w, t, r = TRAY
+    c = block(x0, x1, -w, w, TRAY_Z, TRAY_Z + t)
+    for s in (-1, 1):
+        c += block(x0, x1, *sorted((s * w, s * (w - RUNNER))), DECK_TOP, TRAY_Z)
+    c += cyl(9, r, *TRAY_LOCK, DECK_TOP)
+    c -= [block(x - TRAY_SHIFT - LIP[0] / 2 - 0.75, x - TRAY_SHIFT + LIP[0] / 2 + 0.75, *sorted((s * w, s * (w - LIP[1] - 0.6))), 0, 99) for x in LIPS for s in (-1, 1)]
+    c -= holes([q for q in GRID if q != TRAY_LOCK], 3.4, t, TRAY_Z) + [cyl(3.4, 9, *TRAY_LOCK, DECK_TOP)]
+    c -= [cyl(13, t, x, y, TRAY_Z) for x, y in RELIEF] + [block(*TRAY_WINDOW, 0, 99)] + [block(*q, TRAY_Z + t - MARK[1], 99) for q in mark()]
+    return Pos(shift, 0, 0) * c
+
+
+def power_board():
+    """Outline of the board with the plug of a module in it, world frame."""
+    (x1, z1), y = POWER_AT, p.SPINE[1] * 500 + POWER_Y
+    c = block(x1 - POWER_PCB[0], x1, y, y + POWER_PCB[2], z1 - POWER_PCB[1], z1)
+    x = x1 - PLUG[0]
+    return c + block(x - PLUG[1] / 2, x + PLUG[1] / 2, y + POWER_PCB[2] - 0.1, y + POWER_PCB[2] + PLUG[2], z1 - 12, DECK_TOP)
+
+
+def deck_check(leg):
+    """Nothing touches, the tray goes in and is held, the deck carries its load."""
+    plate = Rot(90, 0, 0)
+    y = p.SPINE[1] * 500
+    fixed = {"spine": plate * leg["spine"], "bay": plate * Pos(0, 0, y) * leg["bay"], "plate": plate * Pos(BRAIN_X, 0, -y) * Rot(180, 0, 0) * leg["plate"],
+             "power board": power_board(), "battery": Pos(*(1000 * v for v in p.BATTERY_AT)) * Box(BATTERY[0], BATTERY[2], BATTERY[1]), "deck": leg["deck"], "rail": rail(1), "rail right": rail(-1), "tray": leg["tray"]}
+    bad = clash(fixed)
+    rails = Compound(children=[rail(1), rail(-1)])
+    for i in range(5):
+        v = (rails & tray(TRAY_SHIFT * i / 4))
+        if v and sum(s.volume for s in v.solids()) > 1:
+            bad.append(f"tray meets the rails {TRAY_SHIFT * i / 4:.0f} mm from its place")
+    lift = lambda dx: sum(s.volume for s in (rails & (Pos(0, 0, 2) * tray(dx))).solids())  # noqa: E731
+    if lift(TRAY_SHIFT) > 1 or lift(0) < 50:
+        bad.append("the tray has to lift out when it is ahead and has to be held when it is in place")
+    return bad
 
 
 def gusset():
@@ -375,16 +533,25 @@ def clash(parts):
     return out
 
 
+FOOT_PARTS = ("sole", "cap", "clamp")
+
+
 def leg_at(leg, knee, side=1):
     """Thigh frame, left leg (side = 1): the joint angles turn about +Z. The right leg is the mirror image."""
     a = degrees(knee - KNEE_MID)
     x, y = rod_hole(knee - KNEE_MID)
-    zs, L1, L2 = THIGH_T + 1, p.L1 * 1000, p.L2 * 1000
+    zs, L1 = THIGH_T + 1, p.L1 * 1000
     sh = Pos(0, -L1, zs) * Rot(0, 0, degrees(knee))
     parts = {"thigh": leg["thigh"], "crank": Rot(0, 0, a) * leg["crank"], "knee_pad": Rot(0, 0, a) * leg["knee_pad"], "shank": sh * leg["shank"],
-             "foot": sh * Pos(0, -L2, 2.5) * leg["foot"], "rod": Pos(x, y, ROD_Z) * leg["rod"],
+             **{k: sh * FOOT * leg[k] for k in FOOT_PARTS}, "rod": Pos(x, y, ROD_Z) * leg["rod"],
              "knee screw": cyl(9, 4, 0, -L1, zs + 5)}
     return parts if side > 0 else {k: v.mirror(Plane.YZ) for k, v in parts.items()}
+
+
+def ball(knee, side):
+    """Middle of the foot, thigh frame."""
+    a = knee * side
+    return Pos(side * p.L2 * 1000 * sin(knee), -p.L1 * 1000 - p.L2 * 1000 * cos(a), THIGH_T + 1 + BALL_Z)
 
 
 def leg_check(leg):
@@ -392,12 +559,11 @@ def leg_check(leg):
     for k in range(7):
         knee = p.KNEE_RANGE[0] + (p.KNEE_RANGE[1] - p.KNEE_RANGE[0]) * k / 6
         parts = leg_at(leg, knee)
-        foot = parts.pop("foot")
+        foot = {k: parts.pop(k) for k in FOOT_PARTS}
         bad += [f"knee {knee:.2f}: {m}" for m in clash(parts)]
-        bad += [f"knee {knee:.2f}: foot, {m}" for m in clash({"foot": foot, "thigh": parts["thigh"],
+        bad += [f"knee {knee:.2f}: foot, {m}" for m in clash({"sole": foot["sole"], "cap": foot["cap"], "thigh": parts["thigh"],
                                                               "crank": parts["crank"], "rod": parts["rod"]})]
-    bad += clash({"foot": foot, "shank": parts["shank"]})
-    return bad
+    return bad + foot_check(leg)
 
 
 def stop_check(act, leg):
@@ -447,15 +613,17 @@ def main():
         bad.append(f"leg plane is at {want_y:.1f} mm, params.HIP_Y says {p.HIP_Y * 1000:.1f}")
 
     L1 = p.L1 * 1000
-    leg = {"thigh": thigh(), "crank": crank(), "shank": shank(), "foot": foot(), "rod": rod(), "spine": spine(),
+    leg = {"thigh": thigh(), "crank": crank(), "shank": shank(), "sole": sole(), "cap": cap(), "clamp": clamp(), "rod": rod(), "spine": spine(),
            "bay": bay(), "plate": brain_plate(), "knee_pad": knee_pad(), "bench_gusset": gusset()}
+    leg |= {"deck": deck(), "rail": rail(), "tray": tray()}
+    bad += deck_check(leg)
     bad += leg_check(leg)
     bad += stop_check(stops, leg)
     printed = {**{k: v for k, v in act.items() if k not in ("planet1", "planet2")}, **stops, **leg}
-    rho = {"foot": 1.21e-3, "hip_pad": 1.21e-3, "knee_pad": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
+    rho = {"sole": 1.21e-3, "hip_pad": 1.21e-3, "knee_pad": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
     print("| part | per robot | mass, g (solid) | size, mm |\n|---|---|---|---|")
-    count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "foot": 4, "rod": 4, "spine": 1, "bay": 1, "plate": 1,
-             "cover": 4, "cover_left": 2, "cover_right": 2, "ring": 4, "ring_hip": 4, "hip_pad": 4, "knee_pad": 4, "bench_gusset": 0}
+    count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "sole": 4, "cap": 4, "clamp": 4, "rod": 4, "spine": 1, "bay": 1, "plate": 1,
+             "cover": 4, "cover_left": 2, "cover_right": 2, "ring": 4, "ring_hip": 4, "hip_pad": 4, "knee_pad": 4, "deck": 1, "rail": 2, "tray": 1, "bench_gusset": 0}
     total = 0.0
     for k, v in printed.items():
         if not v.is_valid:
@@ -466,15 +634,25 @@ def main():
         total += g * count.get(k, 8)
         print(f"| {k.rstrip('0')} | {count.get(k, 8)} | {g:.0f} | {b.X:.0f} x {b.Y:.0f} x {b.Z:.0f} |")
     one = sum(v.volume * rho.get(k, 1.27e-3) for k, v in act.items()) + stops["ring_hip"].volume * 1.27e-3 - act["ring"].volume * 1.27e-3
-    leg_g = [leg[k].volume * 1.27e-3 for k in ("thigh", "crank", "shank", "foot")]
+    leg_g = [leg[k].volume * 1.27e-3 for k in ("thigh", "crank", "shank", "sole", "cap", "clamp")]
     # bought parts on the thigh: 2 x 624, 2 x 625, screws 18 g; in the actuator: 6809 40 g, bushings and dowels 5 g, 4 x M3x60 13 g, small screws and inserts 8 g, board 12 g
     for what, got, lim in (("actuator", one + 40 + 5 + 13 + 8 + 12 + p.MOTOR_M * 1000, p.M_ACT * 1000),
                            ("thigh with crank and rod", leg_g[0] + leg_g[1] + leg["rod"].volume * 2.78e-3 + 18, p.M_THIGH_LINK * 1000),
-                           ("shank", leg_g[2] + leg_g[3], p.M_SHANK * 1000),
-                           ("spine with bay and screws", leg["spine"].volume * 2.78e-3 + leg["bay"].volume * 1.27e-3 + 20, p.M_FRAME * 1000)):
+                           ("shank", sum(leg_g[2:]) + 2.0, p.M_SHANK * 1000),                                     # board, spring, screws 2 g
+                           ("cap with its sole", leg_g[3] + leg_g[4] + 0.5, p.M_CAP * 1000),
+                           ("spine with bay and screws", leg["spine"].volume * 2.78e-3 + leg["bay"].volume * 1.27e-3 + 20, p.M_FRAME * 1000),
+                           ("deck with rails, tray, 16 inserts, screws", (leg["deck"].volume + 2 * leg["rail"].volume + leg["tray"].volume) * 1.27e-3 + 16, p.M_DECK * 1000)):
         print(f"mass of {what}: {got:.0f} g, params.py has {lim:.0f} g")
         if got > lim * 1.03:
             bad.append(f"{what} is heavier than in params.py")
+    world = Rot(90, 0, 0)
+    for what, got, at in (("spine with bay", [(world * leg["spine"], 2.78), (world * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"], 1.27)], p.FRAME_AT),
+                          ("deck with rails and tray", [(v, 1.27) for v in (leg["deck"], rail(1), rail(-1), leg["tray"])], p.DECK_AT)):
+        m = sum(v.volume * r for v, r in got)
+        c = [sum(v.volume * r * tuple(v.center(CenterOf.MASS))[k] for v, r in got) / m for k in range(3)]
+        print(f"centre of mass of {what}: " + "; ".join(f"{v:.1f}" for v in c) + " mm, params.py has " + "; ".join(f"{1000 * v:.1f}" for v in at))
+        if max(abs(v - 1000 * w) for v, w in zip(c, at)) > 2:
+            bad.append(f"the centre of mass of the {what} is not where params.py has it")
     print(f"\nmade parts of one actuator {one:.0f} g, all made parts of the robot {total:.0f} g")
 
     if bad:
@@ -496,7 +674,7 @@ def main():
               **{s: Compound(children=[stops[k], act["can"], act["ring"]]) for s, k in ((1, "cover_left"), (-1, "cover_right"))}}
     core = Compound(children=[v for k, v in act.items() if k not in ("cover", "can", "ring")])
     plate = Rot(90, 0, 0)
-    groups = {"metal": [plate * leg["spine"]], "bay": [plate * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"]],
+    groups = {"metal": [plate * leg["spine"]], "bay": [plate * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"]], "deck": [leg["deck"], rail(1), rail(-1), leg["tray"]],
               "shell": [], "gear": [], "motor": [], "link": [], "foot": []}
     a = p.ACT_L * 1000
     for x, y in p.LEG_XY:
@@ -511,13 +689,14 @@ def main():
             groups["motor"].append(at * motor)
             groups["metal"].append(at * bearing)
         parts = {k: turn * Pos(0, 0, 2 * a) * v for k, v in leg_at(leg, knee, side).items()}
-        groups["foot"] += [parts["foot"], parts["knee_pad"]]
-        got = parts["foot"].bounding_box().center()
+        groups["foot"] += [parts["sole"], parts["knee_pad"]]
+        got = (turn * Pos(0, 0, 2 * a) * ball(knee, side)).position
         if abs(got.X - x * 1000) > 1 or abs(got.Z + (p.STAND_H - p.FOOT_R) * 1000) > 1 or abs(got.Y - y * 1000) > 1:
             print(f"FAIL foot of the assembly is at {got}, not under the hip")
             return 1
         groups["metal"] += [parts["rod"], parts["knee screw"]]
         groups["link"] += [parts["thigh"], parts["crank"], parts["shank"]]
+        groups["shell"] += [parts["cap"], parts["clamp"]]
     for k, v in groups.items():
         export_stl(Compound(children=v), str(out / f"asm-{k}.stl"), tolerance=0.1, angular_tolerance=0.4)
     export_step(Compound(children=[Compound(children=v, label=k) for k, v in groups.items()]), str(out / "assembly.step"))

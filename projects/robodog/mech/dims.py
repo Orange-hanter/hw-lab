@@ -48,10 +48,52 @@ CRANK = 25.0                                     # crank and shank lever; rod = 
 THIGH_T = 8.0
 ROD_T, ROD_BRG = 5.0, (4.0, 13.0, 5.0)           # aluminium rod, 624ZZ in both eyes
 ROD_Z = THIGH_T + 1 + 5 + 0.5                    # rod above the crank and the shank
-BAY = (184.0, 84.0, 42.0, 1.2)                   # battery bay on one side of the spine: L, H, depth, wall
+BAY = (184.0, 84.0, 32.0, 1.2)                   # battery bay on one side of the spine: L, H, depth, wall
+BATTERY = (106.0, 34.0, 26.0)                    # TODO verify on the delivered pack; its place is BATTERY_AT of params.py, leads to the rear
 BAY_HOLES = [(x, y) for x in (-86, 0, 86) for y in (-37, 37)]
 KNEE_BRG, KNEE_T = (5.0, 16.0, 5.0), 14.0        # 625ZZ, two per knee; depth of the knee boss
 KNEE_MID = sum(p.KNEE_RANGE) / 2
+
+# ---- foot, in its own frame: origin in the middle of the ball, V up along the guide, U across in the plane of the leg, z as in the shank
+TILT = p.FOOT_TILT                               # V to the axis of the shank
+TRAVEL = p.FOOT_TRAVEL * 1000
+BALL_Z = 2.5                                     # middle of the 5 mm shank plate
+BLADE_W, BLADE_T, ROOT = 12.0, 5.0, 17.5         # end of the shank: a flat blade from V = 0 up to V = ROOT
+GUIDE = 0.15                                     # clearance of the blade in the cap on every side
+CAP_R, CAP_TOP = 9.5, 14.0                       # printed cap under the TPU sole
+SOLE_TOP = 9.8                                   # sole from the ground to here, the collar of the cap begins at 10
+COLLAR_R, BEAD_R, BEAD_V = 11.0, 10.2, (5.5, 7.5)        # bead that holds the sole
+SPRING = (0.6, 5.0, 8.0, 4.0)                    # wire, outside, free length, active coils. TODO verify: no stock part found
+SPRING_V, SPRING_HOLE = -7.5, 5.7                # seat, hole
+SENSOR = (5.5, 4.0, 4.0, 3.0, 2.8)               # TCPT1300X01: across the gap, along it, height, gap, depth of the gap
+AXIS_H = 3.0                                     # its optical axis above the board
+FOOT_PCB = (10.0, 15.0, 0.8)                     # U, V, thickness
+PCB_V0 = 1.0                                     # lower edge of the board
+SENSOR_V = 5.0                                   # slit of the sensor
+ADJUST = 1.0                                     # the board moves +-ADJUST along V to set the light at no load
+LIGHT_Z = BLADE_T + FOOT_PCB[2] + AXIS_H
+SHUTTER_T, SHUTTER_SLOPE, SHUTTER_L = 1.2, p.SHUTTER_SLOPE, 6.0     # shutter in the gap: thickness, slant of its edge, length
+SHUTTER_V = SENSOR_V - TRAVEL / 2                # here the edge is on the optical axis: half the light at half travel
+ROOM = (10.4, 7.0, 6.6, 10.3)                    # sensor room in the cap: width of the board part and its top, of the sensor part and its top
+CLAMP_WIRES = (-3.9, -2.1, 2.1, 3.9)            # grooves for the wires, U; three are used
+CLAMP_V = (11.6, 16.6)                           # clamp of the board: holds the wires and closes the room
+CLAMP_SCREW_V, KEEPER_V = 13.5, 4.0              # M2 into an insert in the blade; M2 in the cap, runs in a slot of the blade
+PCB_SLOT = (2.3, CLAMP_SCREW_V - ADJUST - 1.15)  # open slot of the board for that screw: width, lower end
+KEEPER_SLOT = (2.2, 3.0)                         # width, depth from the side without the sensor
+KEEPER_Z = -3.6                                  # seat of its head; screw M2x6
+
+
+FOOT_WIRE, FOOT_WIRE_L = 1.8, 76.0               # 3 x 30 AWG silicone, twisted; free length between the ties at the knee
+FOOT_TIES = ((-10.8, 35.0, THIGH_T + 1.1), (0.0, -30.0, THIGH_T + 1 + 12 + 1.1))   # knee axis at the origin: rail of the thigh; top of the rib, straight leg
+
+
+def from_foot(u, v):
+    """Foot frame -> shank frame of a left leg."""
+    c, s = cos(TILT), sin(TILT)
+    return c * u - s * v, -p.L2 * 1000 + s * u + c * v
+
+
+ANKLE = from_foot(0.0, 20.0)                     # the beam of the shank ends here
 
 # ---- mechanical stops: a TPU bumper takes the load STOP_GAP after the soft limit
 STOP_GAP = radians(2.0)
@@ -113,3 +155,49 @@ PLATE = (80.0, 115.0, 3.0)                       # width, height, thickness; its
 BASE = (-70.0, 230.0, -75.0, 165.0, 15.0)        # x0, x1, y0, y1, thickness
 SCALE = (160.0, 200.0, 25.0)                     # TODO verify: envelope of the scale that is bought, along the lever, across, height
 GUSSET_X, GUSSET_Z = 26.0, (14.0, 32.0)          # gussets: distance from the middle, screws above the base
+
+# ---- power board and module deck. World frame: X forward, Y left, Z up, hip axes at Z = 0. The bay is at Y < 0, the boards are at Y > 0
+BRAIN_X = 25.0                                   # middle of the brain plate
+POWER_PCB = (60.0, 66.0, 1.6)                    # W, H, thickness
+POWER_AT = (-33.0, 31.0)                         # X, Z of its upper left corner, seen from outside: board x runs to -X, board y down
+POWER_HOLES = [(x, y) for y in (3.5, 62.5) for x in (3.5, 56.5)]                # board frame
+POWER_Y = 8.0                                    # standoffs
+PLUG = (33.6, 17.4, 8.0)                         # module connector: middle along the board, width and height of the plug
+
+
+def on_power(x, y):
+    """Point of the board -> X, Z of the robot."""
+    return POWER_AT[0] - x, POWER_AT[1] - y
+
+
+DECK = (180.0, 104.0, 3.0)                       # X, Y, thickness; it stands on the edge of the spine
+DECK_Z = p.SPINE[2] * 500                        # its underside
+DECK_TOP = DECK_Z + DECK[2]
+FLANGE = (4.0, 32.0)                             # thickness, lower edge: under the three upper screws of the bay
+RIBS = (78.0, 43.0, 7.0, -46.0, -79.0)           # ribs between flange and deck, X
+RIB_T = 3.0
+OPENING = (-77.0, -56.0, 9.0, 24.0)              # cable of the module: X0, X1, Y0, Y1
+GRID = [(x, y) for x in range(-80, 81, 20) for y in (-30, -10, 10, 30) if not (x in (-60, -80) and y == 10)]     # M3 inserts
+GRID_BOSS = (8.0, 5.5)                           # diameter, height from the top of the deck; insert M3 x 4
+RELIEF = [(x, y) for x in range(-70, 71, 20) for y in (-20, 20) if y < 0 or all(abs(x - r) > 8.5 for r in RIBS) and not -87 < x < -46]
+BAY_REST = (-29.5, -27.0, 80.0)                  # rib that stands on the bay: Y0, Y1, half length
+RIDGE = (0.2, 3.0, 42.5, 80.0)                   # holds the other face of the spine above the bay: gap, thickness, lower edge, half length
+EAR = (-47.5, 8.5, 76.0)                         # place of the controls: X0, X1, outer Y
+ESTOP, ROCKER = (-8.0, 64.0, 16.2), (-34.0, 64.0, 13.5, 8.8)                    # X, Y, hole. TODO verify on the delivered switches
+RAIL = (-82.0, 82.0, 45.4, 50.0)                 # X0, X1, Y inside, Y outside
+RAIL_SCREWS = (-72.0, 0.0, 72.0)
+TRAY = (-78.0, 86.0, 45.0, 3.0, 3.0)             # X0, X1, half width, thickness of the sheet, height of the runners
+TRAY_Z = DECK_TOP + TRAY[4]                      # underside of the sheet: room for the heads of M3 screws
+RUNNER = 5.0
+LIPS, LIP = (-50.0, 50.0), (14.0, 4.4, 2.7)      # X of the lips; length, overhang, thickness
+LIP_Z = TRAY_Z + TRAY[3] + 0.3
+TRAY_SHIFT = 16.0                                # the tray goes down this much ahead and slides back under the lips
+TRAY_LOCK = (80.0, 10.0)                         # thumb screw M3 into an insert of the grid
+MARK = (0.8, 0.4)                                # groove around the place for the centre of mass of a module: width, depth
+TRAY_WINDOW = (-77.0, -52.0, 7.0, 26.0)
+
+
+def mark():
+    """Grooves on top of the tray: X0, X1, Y0, Y1."""
+    (x0, x1), y, w = [1000 * v for v in p.PAYLOAD_X], 1000 * p.PAYLOAD_Y, MARK[0] / 2
+    return [(x0 - w, x1 + w, s * y - w, s * y + w) for s in (-1, 1)] + [(x - w, x + w, -y, y) for x in (x0, x1)]

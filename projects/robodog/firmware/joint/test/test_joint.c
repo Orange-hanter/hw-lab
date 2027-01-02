@@ -166,11 +166,11 @@ static void test_proto(void)
     check("clamped speed", b.dq, V_MAX_J, 0);
     check("NaN gain", b.kp, 0, 0);
     check("clamped torque", b.tau, -T_MAX, 0);
-    can_reply_t r = {-0.7f, 12, 1.1f, 63, 5, 1}, s;
+    can_reply_t r = {-0.7f, 12, 1.1f, 63, 5, 1, 42}, s;
     reply_pack(&r, d);
     reply_unpack(d, &s);
     check("reply", fabs(s.q - r.q) + fabs(s.dq - r.dq) + fabs(s.tau - r.tau) + fabs(s.temp - r.temp), 0, 0.02);
-    check("reply bits", s.fault * 10 + s.state, 51, 0);
+    check("reply bits", s.foot * 100 + s.fault * 10 + s.state, 4251, 0);
 }
 
 static void test_encoder(void)
@@ -320,8 +320,56 @@ static void test_protection(void)
     check("emergency stop", J.state == ST_IDLE && !O.enable, 1, 0);
 }
 
+/* light behind the shutter at this travel, the same curve as in params.py */
+static float light(double mm)
+{
+    static const float c[] = FOOT_LIGHT;
+    double u = mm / (FOOT_TRAVEL * 1000) * (sizeof c / sizeof c[0] - 1);
+    int i = (int)u < 15 ? (int)u : 15;
+    return (float)(c[i] + (c[i + 1] - c[i]) * (u - i));
+}
+
+static uint8_t feel(joint_t *j, double level, double mm, double ambient, int ms)
+{
+    uint8_t d[8] = {0}, r[8];
+    can_reply_t rep;
+    cmd_pack(&(can_cmd_t){0}, d);
+    for (int i = 0; i < ms; i++) {
+        double noise = 0.002 * (i % 3 - 1);
+        joint_foot(j, (float)(level * light(mm) + ambient + noise), (float)ambient);
+    }
+    joint_can(j, 1, CAN_ID_CMD + 1, d, 8, r);
+    reply_unpack(r, &rep);
+    return rep.foot;
+}
+
+static void test_foot(void)
+{
+    joint_t j;
+    joint_cfg_t c = {.dir = 1, .joint_dir = 1};
+    uint8_t r[8], d[8] = {SVC_FOOT};
+    joint_init(&j, &c);
+    check("no foot on this joint", feel(&j, 0.3, 0, 0, 100), 0, 0);
+    joint_can(&j, 1, CAN_ID_SERVICE + 1, d, 8, r);
+    check("the level at no load is taken", j.cfg.foot_level, 0.3, 0.003);
+    feel(&j, 0.3, 0, 0, 100);
+    for (double mm = 0; mm <= 2.01; mm += 0.25)
+        check("travel, mm", foot_travel(feel(&j, 0.3, mm, 0.1, 20)) * 1000, mm, 0.12);
+    check("a pressed foot stays known", feel(&j, 0.3, 2, 0, 5000) > 0, 1, 0);
+    check("broken wire", feel(&j, 0, 0, 0, 30), 0, 0);
+    check("comes back", foot_travel(feel(&j, 0.3, 1, 0, 60)) * 1000, 1, 0.12);
+    check("sun in the sensor", feel(&j, 0.3, 1, 0.6, 30), 0, 0);
+    feel(&j, 0.3, 0, 0, 100);
+    for (double k = 1; k > 0.7; k -= 0.01)              /* dust: 30 % of the light in five minutes */
+        feel(&j, 0.3 * k, 0, 0, 10000);
+    check("dust is not a step", foot_travel(feel(&j, 0.3 * 0.7, 0, 0, 20)) * 1000, 0, 0.2);
+    check("and a step is still felt", foot_travel(feel(&j, 0.3 * 0.7, 1, 0, 20)) * 1000, 1, 0.15);
+    check("the sensor does not stop the joint", j.fault, 0, 0);
+}
+
 int main(void)
 {
+    test_foot();
     test_proto();
     test_encoder();
     test_calibration();

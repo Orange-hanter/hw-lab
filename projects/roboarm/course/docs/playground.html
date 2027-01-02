@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>RoboArm — FK/IK playground</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main class="playground-main">
+    <h1>FK/IK playground</h1>
+    <p class="subtitle">Интерактивная проверка прямой и обратной кинематики RoboArm: двигайте суставы, задавайте цель TCP и смотрите, как формулы превращаются в геометрию.</p>
+
+    <div class="callout note">
+      <span class="label">цель</span>
+      Эта страница связывает главы про <a href="forward-kinematics.html">FK</a> и <a href="inverse-kinematics.html">IK</a> с руками: сначала меняйте углы и наблюдайте TCP, затем задайте цель и посмотрите, какие углы возвращает аналитическое решение.
+    </div>
+
+    <section class="playground-layout" aria-label="Интерактивная кинематика RoboArm">
+      <div class="playground-panel">
+        <h2>Суставы</h2>
+        <div class="playground-control">
+          <label for="theta1">$\theta_1$ база</label>
+          <input id="theta1" data-joint="0" type="range" step="1" value="0">
+          <output data-output="0">0°</output>
+        </div>
+        <div class="playground-control">
+          <label for="theta2">$\theta_2$ плечо</label>
+          <input id="theta2" data-joint="1" type="range" step="1" value="0">
+          <output data-output="1">0°</output>
+        </div>
+        <div class="playground-control">
+          <label for="theta3">$\theta_3$ локоть</label>
+          <input id="theta3" data-joint="2" type="range" step="1" value="0">
+          <output data-output="2">0°</output>
+        </div>
+        <div class="playground-control">
+          <label for="theta4">$\theta_4$ предплечье</label>
+          <input id="theta4" data-joint="3" type="range" step="1" value="0">
+          <output data-output="3">0°</output>
+        </div>
+        <div class="playground-control">
+          <label for="theta5">$\theta_5$ наклон кисти</label>
+          <input id="theta5" data-joint="4" type="range" step="1" value="0">
+          <output data-output="4">0°</output>
+        </div>
+        <div class="playground-control">
+          <label for="theta6">$\theta_6$ поворот кисти</label>
+          <input id="theta6" data-joint="5" type="range" step="1" value="0">
+          <output data-output="5">0°</output>
+        </div>
+        <div class="playground-control">
+          <label for="grip">схват</label>
+          <input id="grip" type="range" min="0" max="25" step="1" value="25">
+          <output id="grip-output">25 мм</output>
+        </div>
+
+        <h2>Цель IK</h2>
+        <div class="playground-targets">
+          <label>X, мм <input id="target-x" type="number" value="260" step="any"></label>
+          <label>Y, мм <input id="target-y" type="number" value="0" step="any"></label>
+          <label>Z, мм <input id="target-z" type="number" value="90" step="any"></label>
+          <label>Наклон $\phi$, ° <input id="target-phi" type="number" value="0" step="any"></label>
+          <label>Рысканье $\psi$, ° <input id="target-yaw" type="number" value="0" step="any"></label>
+          <label>Крен $\rho$, ° <input id="target-roll" type="number" value="0" step="any"></label>
+          <label>Ветвь
+            <select id="target-branch">
+              <option value="elbow-up">локоть вверх</option>
+              <option value="elbow-down">локоть вниз</option>
+            </select>
+          </label>
+        </div>
+        <div class="playground-actions">
+          <button id="solve-ik" type="button">Решить IK</button>
+          <button id="apply-solution" type="button" disabled>Применить углы</button>
+        </div>
+        <p id="ik-status" class="playground-status">Задайте цель и нажмите «Решить IK».</p>
+
+        <h2>Готовые позы</h2>
+        <div id="preset-buttons" class="playground-presets" aria-label="Готовые позы RoboArm"></div>
+      </div>
+
+      <div class="playground-stage">
+        <div class="playground-stage-header">
+          <div>
+            <h2>Геометрия</h2>
+            <p>Мышь вращает сцену, колесо меняет масштаб. Красным показана цель: точка, направление инструмента и крен.</p>
+          </div>
+          <div class="playground-stage-buttons">
+            <button id="toggle-axes" type="button" aria-pressed="false">Оси суставов</button>
+            <button id="reset-playground" type="button">Сброс</button>
+          </div>
+        </div>
+        <div id="playground-3d" class="playground-3d" role="img" aria-label="3D-модель RoboArm">
+          <div id="playground-3d-message" class="playground-3d-message">Загрузка 3D-сцены…</div>
+        </div>
+        <svg id="playground-svg" class="playground-svg" viewBox="0 0 800 500" role="img" aria-label="Схема RoboArm"></svg>
+        <div class="playground-readout">
+          <div><span>TCP</span><strong id="tcp-readout">x=260, y=0, z=90 мм</strong></div>
+          <div><span class="plain">$\phi$ / $\psi$ / $\rho$</span><strong id="orientation-readout">0° / 0° / 0°</strong></div>
+          <div><span>центр кисти от оси плеча</span><strong id="wrist-readout">r=200, z=0 мм</strong></div>
+          <div><span>ошибка до цели</span><strong id="error-readout">|e|=0.0 мм</strong></div>
+          <div><span>решение IK</span><strong id="solution-readout">нет решения</strong></div>
+        </div>
+        <div class="playground-steps">
+          <h2>Как решалась IK</h2>
+          <ol id="ik-steps">
+            <li>Нажмите «Решить IK», чтобы увидеть расчёт по шагам.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <h2>Как пользоваться</h2>
+    <p>
+      Сначала двигайте слайдеры: это прямая кинематика, где углы суставов дают положение TCP и
+      ориентацию инструмента. Затем задайте цель: точку в миллиметрах и три угла ориентации.
+      $\phi$ — наклон инструмента к горизонту, $\psi$ — отклонение вбок от направления «ось базы → TCP»,
+      $\rho$ — крен вокруг оси инструмента. Кнопка «Решить IK» найдёт углы, если центр кисти попадает в
+      кольцо достижимости $|L_2-L_3| \le D \le L_2+L_3$.
+      Если найденный угол выходит за лимит сустава, решение не применяется, а под кнопками видно, какой
+      сустав мешает и подходит ли другая ветвь.
+    </p>
+    <p>
+      Плоская схема под 3D-сценой: слева — вертикальная плоскость руки, справа — вид сверху. При
+      $\theta_4 \ne 0$ инструмент выходит из плоскости руки, поэтому на левом виде последнее звено
+      показано проекцией и выглядит короче 60 мм.
+    </p>
+    <p>
+      Переключатель ветви показывает две геометрические сборки одного и того же треугольника:
+      «локоть вниз» и «локоть вверх». На реальной руке выбирать нужно ту ветвь, которая не
+      пересекает стол, стойку, провода и ограничения сервоприводов.
+    </p>
+    <p>
+      Готовые позы полезны как лабораторные точки: «ноль» и «вверх» проверяют прямую кинематику,
+      «взять со стола» показывает подход сверху, «инструмент вбок» — работу всех шести осей, а «почти
+      сингулярность» — позу, где почти выпрямлены и локоть, и кисть. Проверьте на ней, как малое
+      рысканье $\psi = 5°$ заставляет $\theta_4$ повернуться на десятки градусов.
+    </p>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+<script type="module" src="../assets/playground-ui.js"></script>
+</body>
+</html>

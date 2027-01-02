@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Глоссарий — RoboArm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/style.css">
+<script>window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  .glossary-search {
+    width: 100%;
+    padding: 0.6rem 0.9rem;
+    background: #1c2230;
+    border: 1px solid #3a4254;
+    border-radius: 6px;
+    color: #e6e8eb;
+    font-size: 0.95rem;
+    margin-bottom: 1.6rem;
+    box-sizing: border-box;
+  }
+  .glossary-search:focus { outline: none; border-color: #6ea8ff; }
+  .glossary-section { margin-bottom: 2rem; }
+  .glossary-section h2 {
+    font-size: 1rem;
+    color: #9aa3b2;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    border-bottom: 1px solid #2a3347;
+    padding-bottom: 0.3rem;
+    margin-bottom: 0.8rem;
+  }
+  .glossary-entry {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) 240px;
+    gap: 0.5rem 1.5rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid #1c2230;
+    align-items: start;
+  }
+  .glossary-entry.hidden { display: none; }
+  .glossary-term { font-weight: 600; color: #e6e8eb; }
+  .glossary-en { font-size: 0.8rem; color: #6ea8ff; margin-top: 0.15rem; font-family: ui-monospace, monospace; }
+  .glossary-def { color: #c8cdd5; font-size: 0.9rem; line-height: 1.5; }
+  .glossary-pic svg { display: block; width: 100%; height: auto; background: #11151e; border: 1px solid #2a3347; border-radius: 8px; }
+  @media (max-width: 1100px) {
+    .glossary-entry { grid-template-columns: minmax(0, 1fr) 220px; }
+    .glossary-entry > :first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    .glossary-entry { grid-template-columns: minmax(0, 1fr); }
+    .glossary-pic { max-width: 300px; }
+  }
+  .glossary-def a { color: #6ea8ff; text-decoration: none; }
+  .glossary-def a:hover { text-decoration: underline; }
+  .tag-ref {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    background: #2a3347;
+    color: #9aa3b2;
+    margin-left: 0.4rem;
+    text-decoration: none;
+  }
+  .tag-ref:hover { background: #3a4254; color: #e6e8eb; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside id="nav" class="nav"></aside>
+  <main>
+    <h1>Глоссарий</h1>
+    <p class="subtitle">Термины курса на русском и английском, с короткими схемами. Метка после определения открывает урок.</p>
+
+    <input class="glossary-search" type="search" placeholder="Поиск термина…" id="glossSearch">
+
+    <div class="glossary-section" data-letter="А">
+      <h2>А</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Актуатор</div><div class="glossary-en">Actuator</div></div>
+        <div class="glossary-def">Устройство, преобразующее энергию в механическое движение сочленения. Для RoboArm — хобби-серво: DS3235 на плече, MG996R на базе, локте, повороте предплечья и наклоне кисти, MG90S на повороте кисти и схвате.<a class="tag-ref" href="mechanics-actuators.html">Актуаторы</a></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Б">
+      <h2>Б</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Базовая система координат</div><div class="glossary-en">Base frame {0}</div></div>
+        <div class="glossary-def">Неподвижная система отсчёта, жёстко связанная с основанием манипулятора. Все TCP-координаты выражаются в этой системе.<a class="tag-ref" href="basics.html">Основы</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Оси x, y, z в основании руки" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M70 112 L76 92 L104 92 L110 112 Z" fill="#34405c" stroke="#8b9ab8" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M90 86 L111.6 45.4 L154.9 53 L174 64" fill="none" stroke="#56658a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="90" cy="86" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="111.6" cy="45.4" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="154.9" cy="53" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="174" cy="64" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="90" y1="112" x2="90" y2="28.4" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M90 22 L86.7 29.3 L93.3 29.3 Z" fill="#6ea8ff"/>
+          <line x1="90" y1="112" x2="199.6" y2="112" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"/>
+          <path d="M206 112 L198.7 108.7 L198.7 115.3 Z" fill="#ff7a7a"/>
+          <line x1="90" y1="112" x2="45.9" y2="129.6" stroke="#7ce0a5" stroke-width="2" stroke-linecap="round"/>
+          <path d="M40 132 L48 132.3 L45.6 126.3 Z" fill="#7ce0a5"/>
+          <text x="78" y="28" fill="#6ea8ff" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">z</text>
+          <text x="212" y="117" fill="#ff7a7a" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x</text>
+          <text x="28" y="134" fill="#7ce0a5" font-size="14" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">y</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Бюджет ошибки TCP</div><div class="glossary-en">TCP error budget</div></div>
+        <div class="glossary-def">Разбиение суммарной погрешности позиционирования по источникам: калибровка, люфт, прогиб, нагрев, deadband серво.<a class="tag-ref" href="accuracy-debugging.html">Точность</a></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="В">
+      <h2>В / Watchdog</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Watchdog timer</div><div class="glossary-en">Watchdog timer</div></div>
+        <div class="glossary-def">Аппаратный счётчик, перезагружающий микроконтроллер, если основной цикл перестал его сбрасывать. Защищает от «зависания» прошивки с застрявшей рукой.<a class="tag-ref" href="firmware.html#watchdog">Прошивка</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Таймер сбрасывается, пока цикл жив" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="34" x2="214" y2="34" stroke="#ff7a7a" stroke-width="1.4" stroke-dasharray="5 3"/>
+          <path d="M24 112 L62 82 L62 112 L100 82 L100 112 L138 82 L138 112 L212 34" fill="none" stroke="#6ea8ff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">счётчик</text>
+          <text x="214" y="28" fill="#ff7a7a" font-size="12" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сброс МК</text>
+          <text x="84" y="74" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">цикл жив</text>
+          <text x="196" y="96" fill="#ff7a7a" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">завис</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Г">
+      <h2>Г / Gimbal lock</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Гравитационный вектор G(q)</div><div class="glossary-en">Gravity vector</div></div>
+        <div class="glossary-def">Вектор гравитационных моментов $\mathbf{G}(\mathbf{q})$ в уравнении движения. У RoboArm ненулевые компоненты — $G_2, G_3, G_4, G_5$. База вращается вокруг вертикали, а массы кисти лежат на оси $\theta_6$, поэтому $G_1 = 0$ и $G_6 \approx 0$.<a class="tag-ref" href="mechanics-dynamics.html#gravity-6dof">Динамика</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Момент в горизонтали и в вертикали" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="16" y1="112" x2="120" y2="112" stroke="#2a3140" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M30 78 L104 78" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="30" cy="78" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="104" cy="78" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="104" y1="84" x2="104" y2="111.6" stroke="#ff7a7a" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M104 118 L107.3 110.7 L100.7 110.7 Z" fill="#ff7a7a"/>
+          <line x1="30" y1="75" x2="30" y2="57" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="104" y1="75" x2="104" y2="57" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="34.8" y1="60" x2="99.2" y2="60" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+          <path d="M104 60 L98.5 57.6 L98.5 62.4 Z" fill="#9aa3b2"/>
+          <path d="M30 60 L35.5 62.4 L35.5 57.6 Z" fill="#9aa3b2"/>
+          <line x1="140" y1="112" x2="226" y2="112" stroke="#2a3140" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M176 104 L176 34" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="176" cy="104" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="176" cy="34" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="176" y1="40" x2="176" y2="69.6" stroke="#ff7a7a" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M176 76 L179.3 68.7 L172.7 68.7 Z" fill="#ff7a7a"/>
+          <text x="67" y="55" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">плечо</text>
+          <text x="56" y="104" fill="#ff7a7a" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">момент max</text>
+          <text x="182" y="132" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">момент 0</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Gimbal lock</div><div class="glossary-en">Gimbal lock</div></div>
+        <div class="glossary-def">Потеря одной степени свободы в записи ориентации углами: у RPY — когда второй угол равен ±90°. Матрицы и кватернионы от этого свободны, но у самой руки остаётся механический аналог — сингулярность кисти при $\theta_5 = 0$.<a class="tag-ref" href="basics.html">Основы</a><a class="tag-ref" href="inverse-kinematics.html#orientation">IK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Две оси карданова подвеса совпали" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="62" cy="66" r="44" fill="none" stroke="#6ea8ff" stroke-width="3"/>
+          <path d="M62 22 A16 44 0 0 1 62 110 A16 44 0 0 1 62 22" fill="none" stroke="#7ce0a5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+          <line x1="18" y1="66" x2="106" y2="66" stroke="#ffb86b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="178" cy="66" r="44" fill="none" stroke="#6ea8ff" stroke-width="3"/>
+          <circle cx="178" cy="66" r="33" fill="none" stroke="#7ce0a5" stroke-width="3"/>
+          <line x1="178" y1="10" x2="178" y2="122" stroke="#ffb86b" stroke-width="2.4" stroke-dasharray="6 3"/>
+          <text x="62" y="132" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">три оси</text>
+          <text x="178" y="136" fill="#ff7a7a" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">две совпали</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Д">
+      <h2>Д / DH, DOF</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Демпфирование наименьших квадратов</div><div class="glossary-en">Damped Least Squares (DLS)</div></div>
+        <div class="glossary-def">Численный метод IK, устойчивый вблизи сингулярностей. Добавляет демпфирующий коэффициент $\lambda$ к псевдообратной матрице якобиана.<a class="tag-ref" href="inverse-kinematics.html#dls">IK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Скорость сустава около сингулярности" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <path d="M24 107.5 L25.2 107.5 L26.4 107.4 L27.6 107.3 L28.8 107.3 L30 107.2 L31.2 107.2 L32.4 107.1 L33.6 107 L34.8 106.9 L35.9 106.9 L37.1 106.8 L38.3 106.7 L39.5 106.6 L40.7 106.6 L41.9 106.5 L43.1 106.4 L44.3 106.3 L45.5 106.2 L46.7 106.1 L47.9 106 L49.1 105.9 L50.3 105.8 L51.5 105.7 L52.7 105.6 L53.9 105.5 L55.1 105.3 L56.3 105.2 L57.5 105.1 L58.7 104.9 L59.8 104.8 L61 104.7 L62.2 104.5 L63.4 104.3 L64.6 104.2 L65.8 104 L67 103.8 L68.2 103.6 L69.4 103.4 L70.6 103.2 L71.8 103 L73 102.8 L74.2 102.5 L75.4 102.2 L76.6 102 L77.8 101.7 L79 101.4 L80.2 101 L81.4 100.7 L82.6 100.3 L83.7 99.9 L84.9 99.5 L86.1 99.1 L87.3 98.6 L88.5 98 L89.7 97.5 L90.9 96.9 L92.1 96.2 L93.3 95.4 L94.5 94.6 L95.7 93.8 L96.9 92.8 L98.1 91.7 L99.3 90.4 L100.5 89 L101.7 87.5 L102.9 85.6 L104.1 83.5 L105.3 81.1 L106.5 78.1 L107.6 74.6 L108.8 70.2 L110 64.6 L111.2 57.3 L112.4 47.4 L113.6 33.1 L114.8 28 L116 28 L117.2 28 L118.4 28 L119.6 28 L120.8 28 L122 28 L123.2 28 L124.4 33.1 L125.6 47.4 L126.8 57.3 L128 64.6 L129.2 70.2 L130.4 74.6 L131.5 78.1 L132.7 81.1 L133.9 83.5 L135.1 85.6 L136.3 87.5 L137.5 89 L138.7 90.4 L139.9 91.7 L141.1 92.8 L142.3 93.8 L143.5 94.6 L144.7 95.4 L145.9 96.2 L147.1 96.9 L148.3 97.5 L149.5 98 L150.7 98.6 L151.9 99.1 L153.1 99.5 L154.3 99.9 L155.4 100.3 L156.6 100.7 L157.8 101 L159 101.4 L160.2 101.7 L161.4 102 L162.6 102.2 L163.8 102.5 L165 102.8 L166.2 103 L167.4 103.2 L168.6 103.4 L169.8 103.6 L171 103.8 L172.2 104 L173.4 104.2 L174.6 104.3 L175.8 104.5 L177 104.7 L178.2 104.8 L179.3 104.9 L180.5 105.1 L181.7 105.2 L182.9 105.3 L184.1 105.5 L185.3 105.6 L186.5 105.7 L187.7 105.8 L188.9 105.9 L190.1 106 L191.3 106.1 L192.5 106.2 L193.7 106.3 L194.9 106.4 L196.1 106.5 L197.3 106.6 L198.5 106.6 L199.7 106.7 L200.9 106.8 L202.1 106.9 L203.2 106.9 L204.4 107 L205.6 107.1 L206.8 107.2 L208 107.2 L209.2 107.3 L210.4 107.3 L211.6 107.4 L212.8 107.5 L214 107.5" fill="none" stroke="#ff7a7a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M24 107.6 L25.2 107.5 L26.4 107.4 L27.6 107.4 L28.8 107.3 L30 107.3 L31.2 107.2 L32.4 107.1 L33.6 107.1 L34.8 107 L35.9 106.9 L37.1 106.9 L38.3 106.8 L39.5 106.7 L40.7 106.6 L41.9 106.6 L43.1 106.5 L44.3 106.4 L45.5 106.3 L46.7 106.2 L47.9 106.1 L49.1 106 L50.3 105.9 L51.5 105.8 L52.7 105.7 L53.9 105.6 L55.1 105.5 L56.3 105.4 L57.5 105.2 L58.7 105.1 L59.8 105 L61 104.8 L62.2 104.7 L63.4 104.5 L64.6 104.4 L65.8 104.2 L67 104 L68.2 103.9 L69.4 103.7 L70.6 103.5 L71.8 103.3 L73 103.1 L74.2 102.9 L75.4 102.6 L76.6 102.4 L77.8 102.1 L79 101.9 L80.2 101.6 L81.4 101.3 L82.6 101 L83.7 100.7 L84.9 100.3 L86.1 99.9 L87.3 99.5 L88.5 99.1 L89.7 98.7 L90.9 98.2 L92.1 97.7 L93.3 97.2 L94.5 96.7 L95.7 96.1 L96.9 95.4 L98.1 94.8 L99.3 94.1 L100.5 93.3 L101.7 92.6 L102.9 91.8 L104.1 91 L105.3 90.2 L106.5 89.5 L107.6 88.8 L108.8 88.3 L110 88.1 L111.2 88.3 L112.4 89.2 L113.6 90.9 L114.8 93.6 L116 97.6 L117.2 102.8 L118.4 108.8 L119.6 108.8 L120.8 102.8 L122 97.6 L123.2 93.6 L124.4 90.9 L125.6 89.2 L126.8 88.3 L128 88.1 L129.2 88.3 L130.4 88.8 L131.5 89.5 L132.7 90.2 L133.9 91 L135.1 91.8 L136.3 92.6 L137.5 93.3 L138.7 94.1 L139.9 94.8 L141.1 95.4 L142.3 96.1 L143.5 96.7 L144.7 97.2 L145.9 97.7 L147.1 98.2 L148.3 98.7 L149.5 99.1 L150.7 99.5 L151.9 99.9 L153.1 100.3 L154.3 100.7 L155.4 101 L156.6 101.3 L157.8 101.6 L159 101.9 L160.2 102.1 L161.4 102.4 L162.6 102.6 L163.8 102.9 L165 103.1 L166.2 103.3 L167.4 103.5 L168.6 103.7 L169.8 103.9 L171 104 L172.2 104.2 L173.4 104.4 L174.6 104.5 L175.8 104.7 L177 104.8 L178.2 105 L179.3 105.1 L180.5 105.2 L181.7 105.4 L182.9 105.5 L184.1 105.6 L185.3 105.7 L186.5 105.8 L187.7 105.9 L188.9 106 L190.1 106.1 L191.3 106.2 L192.5 106.3 L193.7 106.4 L194.9 106.5 L196.1 106.6 L197.3 106.6 L198.5 106.7 L199.7 106.8 L200.9 106.9 L202.1 106.9 L203.2 107 L204.4 107.1 L205.6 107.1 L206.8 107.2 L208 107.3 L209.2 107.3 L210.4 107.4 L211.6 107.4 L212.8 107.5 L214 107.6" fill="none" stroke="#7ce0a5" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">скорость сустава</text>
+          <text x="135" y="50" fill="#ff7a7a" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">без λ</text>
+          <text x="160.8" y="92" fill="#7ce0a5" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DLS</text>
+          <text x="119" y="128" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сингулярность</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Динамика манипулятора</div><div class="glossary-en">Manipulator dynamics</div></div>
+        <div class="glossary-def">Уравнения движения $M\ddot{q} + C\dot{q} + G = \tau$, связывающие моменты приводов с угловыми ускорениями звеньев.<a class="tag-ref" href="mechanics-dynamics.html">Динамика</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Deadband серво</div><div class="glossary-en">Servo dead-band</div></div>
+        <div class="glossary-def">Минимальное изменение команды PWM (мкс), на которое серво реагирует механически. Для MG996R ≈ ±3 мкс ≈ 0.2°.<a class="tag-ref" href="mechanics-feedback.html">Обратная связь</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Ступенчатый ответ серво на плавную команду" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="214" y2="26" stroke="#9aa3b2" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <path d="M24 112 L62 112 L62 94.8 L100 94.8 L100 77.6 L138 77.6 L138 60.4 L176 60.4 L176 43.2 L214 43.2" fill="none" stroke="#ffb86b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <line x1="100" y1="80.6" x2="100" y2="92.6" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="138" y1="80.6" x2="138" y2="92.6" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="104.8" y1="89.6" x2="133.2" y2="89.6" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+          <path d="M138 89.6 L132.5 87.2 L132.5 92 Z" fill="#9aa3b2"/>
+          <path d="M100 89.6 L105.5 92 L105.5 87.2 Z" fill="#9aa3b2"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">угол</text>
+          <text x="60" y="48" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">команда</text>
+          <text x="178" y="98" fill="#ffb86b" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">вал</text>
+          <text x="119" y="84.6" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">DH-параметры</div><div class="glossary-en">Denavit–Hartenberg parameters</div></div>
+        <div class="glossary-def">Четыре числа ($a_i, \alpha_i, d_i, \theta_i$), описывающие относительное положение соседних систем координат в цепи манипулятора. Классическая нотация — Spong; модифицированная — Craig.<a class="tag-ref" href="dh-parameters.html">DH</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Четыре параметра между осями" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="50" y1="130" x2="50" y2="14" stroke="#6ea8ff" stroke-width="1.2" stroke-dasharray="6 3 2 3"/>
+          <line x1="168" y1="126" x2="206" y2="18" stroke="#c47ce0" stroke-width="1.2" stroke-dasharray="6 3 2 3"/>
+          <line x1="50" y1="52" x2="192" y2="58" stroke="#ffb86b" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="36" y1="107.2" x2="36" y2="56.8" stroke="#7ce0a5" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M36 52 L33.6 57.5 L38.4 57.5 Z" fill="#7ce0a5"/>
+          <path d="M36 112 L38.4 106.5 L33.6 106.5 Z" fill="#7ce0a5"/>
+          <line x1="192" y1="58" x2="192" y2="14" stroke="#6c7689" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M192 24 L193.4 24 L194.8 24.1 L196.2 24.3 L197.6 24.5 L199 24.7 L200.4 25 L201.7 25.4" fill="none" stroke="#7ce0a5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M203.1 25.9 L199.3 22.6 L198.1 26.5 Z" fill="#7ce0a5"/>
+          <line x1="50" y1="112" x2="96" y2="128" stroke="#6ea8ff" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="50" y1="112" x2="104" y2="114" stroke="#6c7689" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M85.9 124.4 L86.3 123.1 L86.7 121.8 L87 120.5 L87.3 119.3 L87.5 117.9 L87.7 116.6 L87.9 115.3" fill="none" stroke="#7ce0a5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M87.9 114 L85.5 118.4 L89.6 118.7 Z" fill="#7ce0a5"/>
+          <text x="120" y="48" fill="#ffb86b" font-size="15" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">a</text>
+          <text x="28" y="87" fill="#7ce0a5" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">d</text>
+          <text x="188" y="20" fill="#7ce0a5" font-size="15" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">α</text>
+          <text x="98" y="124" fill="#7ce0a5" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">DOF</div><div class="glossary-en">Degrees of Freedom</div></div>
+        <div class="glossary-def">Число независимых координат, описывающих положение механической системы. У RoboArm их 6: база, плечо, локоть, поворот предплечья, наклон и поворот кисти. Схват считается отдельно.<a class="tag-ref" href="basics.html">Основы</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Рука с шестью осями" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="122" x2="220" y2="122" stroke="#2a3140" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="46" y1="122" x2="46" y2="96" stroke="#8b9ab8" stroke-width="8" stroke-linecap="round"/>
+          <path d="M46 96 L61.7 52.8 L119.2 44.7 L158.8 39.1 L182.1 50.5" fill="none" stroke="#e6e8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="46" cy="96" r="6" fill="#1c2230" stroke="#6ea8ff" stroke-width="2.2"/>
+          <circle cx="61.7" cy="52.8" r="6" fill="#1c2230" stroke="#6ea8ff" stroke-width="2.2"/>
+          <circle cx="90.5" cy="48.7" r="6" fill="#1c2230" stroke="#ffb86b" stroke-width="2.2"/>
+          <circle cx="158.8" cy="39.1" r="6" fill="#1c2230" stroke="#ffb86b" stroke-width="2.2"/>
+          <circle cx="170.5" cy="44.8" r="6" fill="#1c2230" stroke="#ffb86b" stroke-width="2.2"/>
+          <circle cx="182.1" cy="50.5" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <text x="36" y="100" fill="#e6e8eb" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1, 2</text>
+          <text x="57.7" y="40.8" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3</text>
+          <text x="92.5" y="36.7" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4</text>
+          <text x="162.8" y="27.1" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5</text>
+          <text x="184.5" y="38.8" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Е">
+      <h2>Е / EMA</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">EMA-фильтр</div><div class="glossary-en">Exponential Moving Average</div></div>
+        <div class="glossary-def">Рекуррентный цифровой фильтр $y_k = \alpha x_k + (1-\alpha)y_{k-1}$. Сглаживает шум датчиков (AS5600) с минимальными ресурсами.<a class="tag-ref" href="mechanics-feedback.html#ema-filter">Обратная связь</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Шумный сигнал и сглаженный" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <path d="M26 88.8 L28.7 85.4 L31.4 72.7 L34.2 79.6 L36.9 95.4 L39.6 84 L42.3 88.2 L45.1 82.8 L47.8 94.8 L50.5 81.9 L53.2 81.7 L56 72.2 L58.7 80.7 L61.4 79 L64.1 92.4 L66.9 66.1 L69.6 94.3 L72.3 72.8 L75 81.9 L77.8 84.7 L80.5 82.1 L83.2 81 L85.9 72.4 L88.7 74.3 L91.4 61.6 L94.1 82.7 L96.8 68.2 L99.6 72.4 L102.3 58.9 L105 77 L107.7 62.8 L110.5 57.2 L113.2 67.2 L115.9 48.6 L118.6 52.8 L121.4 45.9 L124.1 45.1 L126.8 57.5 L129.5 55.4 L132.3 50.6 L135 43.5 L137.7 42.3 L140.4 52.6 L143.2 51.6 L145.9 52.6 L148.6 50.9 L151.3 48.3 L154.1 47.4 L156.8 32.2 L159.5 49.8 L162.2 48.2 L165 42.9 L167.7 52.6 L170.4 48.5 L173.1 45.8 L175.9 40.6 L178.6 55 L181.3 36.4 L184 48.3 L186.8 44.7 L189.5 40 L192.2 41.2 L194.9 38.5 L197.7 44.6 L200.4 45.9 L203.1 43.6 L205.8 52.6 L208.6 37.4 L211.3 51.1 L214 54.5" fill="none" stroke="#6c7689" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M26 88.8 L28.7 88.2 L31.4 85.4 L34.2 84.3 L36.9 86.3 L39.6 85.9 L42.3 86.3 L45.1 85.7 L47.8 87.3 L50.5 86.3 L53.2 85.5 L56 83.1 L58.7 82.7 L61.4 82 L64.1 83.9 L66.9 80.7 L69.6 83.1 L72.3 81.3 L75 81.4 L77.8 82 L80.5 82 L83.2 81.8 L85.9 80.1 L88.7 79.1 L91.4 75.9 L94.1 77.1 L96.8 75.5 L99.6 75 L102.3 72.1 L105 73 L107.7 71.1 L110.5 68.6 L113.2 68.4 L115.9 64.8 L118.6 62.7 L121.4 59.6 L124.1 57 L126.8 57.1 L129.5 56.8 L132.3 55.7 L135 53.5 L137.7 51.5 L140.4 51.7 L143.2 51.7 L145.9 51.8 L148.6 51.7 L151.3 51.1 L154.1 50.4 L156.8 47.1 L159.5 47.6 L162.2 47.7 L165 46.8 L167.7 47.9 L170.4 48 L173.1 47.6 L175.9 46.3 L178.6 47.9 L181.3 45.8 L184 46.3 L186.8 46 L189.5 44.9 L192.2 44.2 L194.9 43.2 L197.7 43.5 L200.4 43.9 L203.1 43.8 L205.8 45.4 L208.6 44 L211.3 45.3 L214 46.9" fill="none" stroke="#7ce0a5" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+          <text x="210" y="82" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">датчик</text>
+          <text x="210" y="98" fill="#7ce0a5" font-size="12" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">фильтр</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="И">
+      <h2>И / IK</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Инерционная матрица M(q)</div><div class="glossary-en">Inertia matrix</div></div>
+        <div class="glossary-def">Симметричная положительно-определённая матрица $n\times n$ в уравнении движения. Зависит от конфигурации $\mathbf{q}$: выпрямленная рука «тяжелее» согнутой.<a class="tag-ref" href="mechanics-dynamics.html">Динамика</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Вытянутая рука раскручивается тяжелее согнутой" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 78 L68 78 L114 78" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="22" cy="78" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="68" cy="78" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="114" cy="78" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <circle cx="114" cy="78" r="7" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <path d="M81.4 86.4 L80.6 90.7 L79.5 95 L78.1 99.2 L76.4 103.3 L74.4 107.2 L72.1 111 L69.6 114.6 L66.7 118" fill="none" stroke="#ff7a7a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M63.7 121.2 L70.1 118.3 L65.8 114.5 Z" fill="#ff7a7a"/>
+          <path d="M150 78 L165.7 34.8 L181.5 78" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="150" cy="78" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="165.7" cy="34.8" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="181.5" cy="78" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <circle cx="181.5" cy="78" r="7" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <path d="M173.8 81.3 L173.5 83.1 L173 84.8 L172.5 86.5 L171.8 88.1 L171 89.7 L170.1 91.2 L169 92.6 L167.9 94" fill="none" stroke="#7ce0a5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M166.7 95.3 L173.1 92.4 L168.8 88.6 Z" fill="#7ce0a5"/>
+          <text x="66" y="134" fill="#ff7a7a" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">инерция больше</text>
+          <text x="180" y="134" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">меньше</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">IK / Обратная кинематика</div><div class="glossary-en">Inverse Kinematics</div></div>
+        <div class="glossary-def">Нахождение углов суставов $\mathbf{q}$, при которых TCP принимает заданное положение и ориентацию. Может иметь несколько решений (ветви), одно или ни одного.<a class="tag-ref" href="inverse-kinematics.html">IK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Две конфигурации для одной цели" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M48 84 L115.4 109.2 L166 58" fill="none" stroke="#6c7689" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="48" cy="84" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="115.4" cy="109.2" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="166" cy="58" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <path d="M48 84 L98.6 32.8 L166 58" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="48" cy="84" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="98.6" cy="32.8" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="166" cy="58" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <circle cx="166" cy="58" r="9" fill="none" stroke="#ff7a7a" stroke-width="1.6"/>
+          <text x="182" y="62" fill="#ff7a7a" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">цель</text>
+          <text x="48" y="22" fill="#e6e8eb" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">локоть вверх</text>
+          <text x="136" y="128" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">локоть вниз</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="К">
+      <h2>К</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Калибровка</div><div class="glossary-en">Calibration</div></div>
+        <div class="glossary-def">Процедура согласования математической модели с реальной механикой: нулевые PWM, знаки вращения, реальные длины звеньев $L_1..L_4$.<a class="tag-ref" href="calibration.html">Калибровка</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Кватернион</div><div class="glossary-en">Quaternion</div></div>
+        <div class="glossary-def">Гиперкомплексное число $q = w + xi + yj + zk$, представляющее вращение без gimbal lock. $|q|=1$ для единичных вращений.<a class="tag-ref" href="basics.html">Основы</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Поворот вокруг одной оси на угол" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="110" cy="78" rx="62" ry="22" fill="rgba(110,168,255,0.06)" stroke="#6c7689" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <line x1="110" y1="118" x2="110" y2="22.4" stroke="#6ea8ff" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M110 16 L106.7 23.3 L113.3 23.3 Z" fill="#6ea8ff"/>
+          <line x1="110" y1="78" x2="162.5" y2="85.2" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
+          <path d="M168 86 L162.1 82.3 L161.3 88 Z" fill="#9aa3b2"/>
+          <line x1="110" y1="78" x2="133.4" y2="61.3" stroke="#ffb86b" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M138 58 L131.1 59.4 L134.5 64 Z" fill="#ffb86b"/>
+          <path d="M156.4 84.3 L157.7 83.1 L158.6 81.9 L159.4 80.7 L159.8 79.5 L160 78.3 L159.9 77 L159.6 75.8 L159 74.6 L158.1 73.4 L157 72.2 L155.6 71 L154 69.9 L152.1 68.9 L150.1 67.8 L147.8 66.9 L145.3 66" fill="none" stroke="#7ce0a5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M142.6 65.1 L147.8 69.9 L149.6 64.5 Z" fill="#7ce0a5"/>
+          <text x="120" y="26" fill="#6ea8ff" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось (x, y, z)</text>
+          <text x="168" y="72" fill="#7ce0a5" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">угол → w</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Кориолисовы силы</div><div class="glossary-en">Coriolis forces</div></div>
+        <div class="glossary-def">Члены $\mathbf{C}(\mathbf{q},\dot{\mathbf{q}})\dot{\mathbf{q}}$ в уравнении движения, возникающие при смешанных произведениях скоростей суставов. Пренебрежимы при медленных движениях (&lt;60°/с).<a class="tag-ref" href="mechanics-dynamics.html">Динамика</a></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Л">
+      <h2>Л</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Лагранжев формализм</div><div class="glossary-en">Lagrangian mechanics</div></div>
+        <div class="glossary-def">Метод вывода уравнений движения через разность кинетической и потенциальной энергий $\mathcal{L}=T-V$. Даёт формулы в явном виде, но для длинных цепей считается дольше, чем Ньютон–Эйлер.<a class="tag-ref" href="mechanics-dynamics.html#lagrange">Динамика</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Люфт</div><div class="glossary-en">Backlash</div></div>
+        <div class="glossary-def">Механический зазор в редукторе или передаче. Проявляется как гистерезис позиционирования: результат зависит от направления подхода к точке.<a class="tag-ref" href="accuracy-debugging.html#backlash">Точность</a><a class="tag-ref" href="accuracy-debugging.html#backlash-comp">Компенсация</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Петля гистерезиса" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <path d="M44 104 L150 34 L190 34 L84 104 Z" fill="rgba(255,184,107,0.08)" stroke="#ffb86b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M104 64.5 L95.1 66 L99.2 72.1 Z" fill="#ffb86b"/>
+          <path d="M130 73.6 L138.9 72.1 L134.8 66 Z" fill="#ffb86b"/>
+          <line x1="150" y1="31" x2="150" y2="23" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="190" y1="31" x2="190" y2="23" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="154.8" y1="26" x2="185.2" y2="26" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+          <path d="M190 26 L184.5 23.6 L184.5 28.4 Z" fill="#9aa3b2"/>
+          <path d="M150 26 L155.5 28.4 L155.5 23.6 Z" fill="#9aa3b2"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">команда</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">угол вала</text>
+          <text x="170" y="21" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">люфт</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="М">
+      <h2>М / MDH</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Матрица инерции M(q)</div><div class="glossary-en">Mass matrix M(q)</div></div>
+        <div class="glossary-def">Симметричная положительно-определённая матрица в уравнении движения $M\ddot{q} + C\dot{q} + G = \tau$. Зависит от конфигурации $\mathbf{q}$. То же, что <em>инерционная матрица</em>.<a class="tag-ref" href="mechanics-dynamics.html#equation">Динамика</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">MDH (модифицированная DH)</div><div class="glossary-en">Modified Denavit-Hartenberg (Craig)</div></div>
+        <div class="glossary-def">Нотация Craig 1986: параметры $\alpha_{i-1}, a_{i-1}$ относятся к предыдущему звену, а не к текущему. Используется в ROS/MoveIt и Robotics Toolbox.<a class="tag-ref" href="dh-parameters.html#modified">DH</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Где стоит система координат звена" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="78" y1="46" x2="190" y2="46" stroke="#56658a" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="78" cy="46" r="9" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="190" cy="46" r="9" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <line x1="190" y1="46" x2="190" y2="19.6" stroke="#7ce0a5" stroke-width="2" stroke-linecap="round"/>
+          <path d="M190 14 L187.1 20.4 L192.9 20.4 Z" fill="#7ce0a5"/>
+          <line x1="190" y1="46" x2="214.4" y2="46" stroke="#ffb86b" stroke-width="2" stroke-linecap="round"/>
+          <path d="M220 46 L213.6 43.1 L213.6 48.9 Z" fill="#ffb86b"/>
+          <line x1="78" y1="106" x2="190" y2="106" stroke="#56658a" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="78" cy="106" r="9" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="190" cy="106" r="9" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <line x1="78" y1="106" x2="78" y2="79.6" stroke="#7ce0a5" stroke-width="2" stroke-linecap="round"/>
+          <path d="M78 74 L75.1 80.4 L80.9 80.4 Z" fill="#7ce0a5"/>
+          <line x1="78" y1="106" x2="102.4" y2="106" stroke="#ffb86b" stroke-width="2" stroke-linecap="round"/>
+          <path d="M108 106 L101.6 103.1 L101.6 108.9 Z" fill="#ffb86b"/>
+          <text x="58" y="51" fill="#e6e8eb" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">DH</text>
+          <text x="58" y="111" fill="#e6e8eb" font-size="13" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MDH</text>
+          <text x="148" y="68" fill="#9aa3b2" font-size="11.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">кадр i на дальнем конце</text>
+          <text x="134" y="132" fill="#9aa3b2" font-size="11.5" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">кадр i на ближнем конце</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Н">
+      <h2>Н</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Нулевая поза</div><div class="glossary-en">Zero configuration (home pose)</div></div>
+        <div class="glossary-def">Конфигурация $\mathbf{q}=\mathbf{0}$, при которой рука вытянута горизонтально вперёд. TCP находится в точке $(L_2+L_3+L_4,\, 0,\, L_1)$.<a class="tag-ref" href="calibration.html">Калибровка</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Рука вытянута вперёд по горизонтали" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="14" y1="118" x2="226" y2="118" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="40" y1="118" x2="40" y2="62" stroke="#8b9ab8" stroke-width="9" stroke-linecap="round"/>
+          <path d="M40 62 L104 62 L162 62 L200 62" fill="none" stroke="#e6e8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="40" cy="62" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="104" cy="62" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="162" cy="62" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="200" cy="62" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="43" y1="62" x2="63" y2="62" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="43" y1="118" x2="63" y2="118" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="60" y1="66.8" x2="60" y2="113.2" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+          <path d="M60 118 L62.4 112.5 L57.6 112.5 Z" fill="#9aa3b2"/>
+          <path d="M60 62 L57.6 67.5 L62.4 67.5 Z" fill="#9aa3b2"/>
+          <text x="77" y="98" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₁</text>
+          <text x="72" y="50" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₂</text>
+          <text x="133" y="50" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₃</text>
+          <text x="181" y="50" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">L₄</text>
+          <text x="200" y="84" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TCP</text>
+          <text x="128" y="104" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">все углы 0</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Ньютон–Эйлер</div><div class="glossary-en">Newton–Euler algorithm</div></div>
+        <div class="glossary-def">Рекурсивный алгоритм обратной динамики $O(n)$: forward pass пускает кинематику от базы к TCP, backward pass пускает силы и моменты обратно.<a class="tag-ref" href="mechanics-dynamics.html#newton-euler">Динамика</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Скорости идут к схвату, силы обратно" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M34 76 L92 76 L150 76 L206 76" fill="none" stroke="#e6e8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="34" cy="76" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="92" cy="76" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="150" cy="76" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="206" cy="76" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="38" y1="48" x2="193.6" y2="48" stroke="#6ea8ff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M200 48 L192.7 44.7 L192.7 51.3 Z" fill="#6ea8ff"/>
+          <line x1="200" y1="104" x2="44.4" y2="104" stroke="#ff7a7a" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M38 104 L45.3 107.3 L45.3 100.7 Z" fill="#ff7a7a"/>
+          <text x="119" y="38" fill="#6ea8ff" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">скорости и ускорения</text>
+          <text x="119" y="124" fill="#ff7a7a" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">силы и моменты</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="П">
+      <h2>П / PID, PWM</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Поворот предплечья</div><div class="glossary-en">Forearm roll</div></div>
+        <div class="glossary-def">Сустав $\theta_4$: вращает предплечье вокруг его продольной оси и тем самым плоскость наклона кисти. Даёт шестую степень свободы: инструмент можно направить в сторону от плоскости руки.<a class="tag-ref" href="basics.html">Основы</a><a class="tag-ref" href="mechanics-motors.html#per-joint">Моторы</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Повторяемость</div><div class="glossary-en">Repeatability</div></div>
+        <div class="glossary-def">Разброс TCP при многократном возврате в одну точку из одного направления. Отличается от абсолютной точности: повторяемость ≠ точность.<a class="tag-ref" href="accuracy-debugging.html#repeatability">Точность</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Кучно, но мимо цели" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="120" cy="58" r="40" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <circle cx="120" cy="58" r="26" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <circle cx="120" cy="58" r="12" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <line x1="115" y1="58" x2="125" y2="58" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="120" y1="53" x2="120" y2="63" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="142" cy="40" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="146" cy="44" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="139" cy="45" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="144" cy="37" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="148" cy="39" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="141" cy="42" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <text x="120" y="122" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">кучно, но мимо: повторяемость есть</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Полиномиальный профиль (5-й степени)</div><div class="glossary-en">Quintic polynomial trajectory</div></div>
+        <div class="glossary-def">Траектория с нулевыми скоростью и ускорением на концах, обеспечивающая плавный старт и останов. Используется для суставного планирования.<a class="tag-ref" href="trajectories.html#quintic">Траектории</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Скорость полинома пятой степени" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="112" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M24 112 L25.6 111.9 L27.2 111.7 L28.8 111.3 L30.4 110.9 L32 110.2 L33.6 109.5 L35.2 108.7 L36.8 107.7 L38.4 106.7 L40 105.6 L41.6 104.3 L43.2 103.1 L44.8 101.7 L46.4 100.3 L47.9 98.8 L49.5 97.3 L51.1 95.7 L52.7 94.1 L54.3 92.4 L55.9 90.7 L57.5 89 L59.1 87.3 L60.7 85.5 L62.3 83.8 L63.9 82 L65.5 80.3 L67.1 78.5 L68.7 76.8 L70.3 75 L71.9 73.3 L73.5 71.6 L75.1 69.9 L76.7 68.3 L78.3 66.7 L79.9 65.1 L81.5 63.6 L83.1 62.1 L84.7 60.6 L86.3 59.2 L87.9 57.8 L89.5 56.5 L91.1 55.3 L92.7 54.1 L94.3 52.9 L95.8 51.8 L97.4 50.8 L99 49.9 L100.6 49 L102.2 48.2 L103.8 47.4 L105.4 46.7 L107 46.1 L108.6 45.6 L110.2 45.2 L111.8 44.8 L113.4 44.5 L115 44.2 L116.6 44.1 L118.2 44 L119.8 44 L121.4 44.1 L123 44.2 L124.6 44.5 L126.2 44.8 L127.8 45.2 L129.4 45.6 L131 46.1 L132.6 46.7 L134.2 47.4 L135.8 48.2 L137.4 49 L139 49.9 L140.6 50.8 L142.2 51.8 L143.7 52.9 L145.3 54.1 L146.9 55.3 L148.5 56.5 L150.1 57.8 L151.7 59.2 L153.3 60.6 L154.9 62.1 L156.5 63.6 L158.1 65.1 L159.7 66.7 L161.3 68.3 L162.9 69.9 L164.5 71.6 L166.1 73.3 L167.7 75 L169.3 76.8 L170.9 78.5 L172.5 80.3 L174.1 82 L175.7 83.8 L177.3 85.5 L178.9 87.3 L180.5 89 L182.1 90.7 L183.7 92.4 L185.3 94.1 L186.9 95.7 L188.5 97.3 L190.1 98.8 L191.6 100.3 L193.2 101.7 L194.8 103.1 L196.4 104.3 L198 105.6 L199.6 106.7 L201.2 107.7 L202.8 108.7 L204.4 109.5 L206 110.2 L207.6 110.9 L209.2 111.3 L210.8 111.7 L212.4 111.9 L214 112" fill="none" stroke="#ffb86b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+          <text x="119" y="84" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">скорость</text>
+          <text x="120" y="132" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">плавный старт и финиш</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Прямая кинематика (FK)</div><div class="glossary-en">Forward Kinematics (FK)</div></div>
+        <div class="glossary-def">См. <em>FK / Прямая кинематика</em>.<a class="tag-ref" href="forward-kinematics.html">FK</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">PID-регулятор</div><div class="glossary-en">PID controller</div></div>
+        <div class="glossary-def">Пропорционально-интегрально-дифференциальный регулятор: $u = K_p e + K_i\int e\,dt + K_d\dot{e}$. Базовый алгоритм управления позицией.<a class="tag-ref" href="mechanics-feedback.html#pid">Обратная связь</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Переходный процесс при разной настройке" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="50" x2="220" y2="50" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <path d="M24 112 L26.1 110.9 L28.3 107.6 L30.4 102.5 L32.5 96 L34.7 88.5 L36.8 80.3 L38.9 71.9 L41.1 63.5 L43.2 55.6 L45.3 48.2 L47.5 41.7 L49.6 36.3 L51.8 31.9 L53.9 28.6 L56 26.5 L58.2 25.5 L60.3 25.5 L62.4 26.5 L64.6 28.2 L66.7 30.5 L68.8 33.3 L71 36.5 L73.1 39.8 L75.2 43.2 L77.4 46.4 L79.5 49.4 L81.6 52.2 L83.8 54.5 L85.9 56.5 L88 58 L90.2 59 L92.3 59.6 L94.4 59.8 L96.6 59.6 L98.7 59 L100.9 58.2 L103 57.1 L105.1 55.9 L107.3 54.6 L109.4 53.3 L111.5 52 L113.7 50.7 L115.8 49.6 L117.9 48.6 L120.1 47.8 L122.2 47.1 L124.3 46.6 L126.5 46.3 L128.6 46.1 L130.7 46.2 L132.9 46.3 L135 46.6 L137.1 47 L139.3 47.4 L141.4 47.9 L143.6 48.4 L145.7 49 L147.8 49.5 L150 50 L152.1 50.4 L154.2 50.7 L156.4 51 L158.5 51.3 L160.6 51.4 L162.8 51.5 L164.9 51.5 L167 51.5 L169.2 51.4 L171.3 51.3 L173.4 51.1 L175.6 50.9 L177.7 50.7 L179.8 50.5 L182 50.3 L184.1 50.1 L186.2 49.9 L188.4 49.8 L190.5 49.6 L192.7 49.5 L194.8 49.5 L196.9 49.4 L199.1 49.4 L201.2 49.4 L203.3 49.4 L205.5 49.5 L207.6 49.5 L209.7 49.6 L211.9 49.7 L214 49.8" fill="none" stroke="#ff7a7a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M24 112 L26.1 110.4 L28.3 108.6 L30.4 106.6 L32.5 104.4 L34.7 102.1 L36.8 99.7 L38.9 97.4 L41.1 95 L43.2 92.6 L45.3 90.3 L47.5 88 L49.6 85.8 L51.8 83.7 L53.9 81.6 L56 79.7 L58.2 77.8 L60.3 76 L62.4 74.3 L64.6 72.6 L66.7 71.1 L68.8 69.7 L71 68.3 L73.1 67 L75.2 65.8 L77.4 64.7 L79.5 63.6 L81.6 62.6 L83.8 61.7 L85.9 60.8 L88 60 L90.2 59.3 L92.3 58.6 L94.4 57.9 L96.6 57.3 L98.7 56.8 L100.9 56.2 L103 55.7 L105.1 55.3 L107.3 54.9 L109.4 54.5 L111.5 54.1 L113.7 53.8 L115.8 53.5 L117.9 53.2 L120.1 53 L122.2 52.7 L124.3 52.5 L126.5 52.3 L128.6 52.1 L130.7 51.9 L132.9 51.8 L135 51.6 L137.1 51.5 L139.3 51.4 L141.4 51.3 L143.6 51.2 L145.7 51.1 L147.8 51 L150 50.9 L152.1 50.8 L154.2 50.8 L156.4 50.7 L158.5 50.6 L160.6 50.6 L162.8 50.5 L164.9 50.5 L167 50.4 L169.2 50.4 L171.3 50.4 L173.4 50.3 L175.6 50.3 L177.7 50.3 L179.8 50.3 L182 50.2 L184.1 50.2 L186.2 50.2 L188.4 50.2 L190.5 50.2 L192.7 50.2 L194.8 50.1 L196.9 50.1 L199.1 50.1 L201.2 50.1 L203.3 50.1 L205.5 50.1 L207.6 50.1 L209.7 50.1 L211.9 50.1 L214 50.1" fill="none" stroke="#7ce0a5" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+          <text x="214" y="44" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">цель</text>
+          <text x="74" y="22" fill="#ff7a7a" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">мало D</text>
+          <text x="112" y="84" fill="#7ce0a5" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">настроен</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">PWM / ШИМ</div><div class="glossary-en">Pulse-Width Modulation</div></div>
+        <div class="glossary-def">Способ управления серво: период 20 мс, ширина импульса задаёт угол: обычно 1000–2000 мкс, у серво с ходом 180° — до 500–2500 мкс. PCA9685 генерирует до 16 каналов с 12-битным разрешением.<a class="tag-ref" href="calibration.html">Калибровка</a><a class="tag-ref" href="firmware.html#pwm">Прошивка</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Ширина импульса задаёт угол" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 40 L28 40 L28 18 L39 18 L39 40 L118 40 L118 18 L129 18 L129 40 L150 40" fill="none" stroke="#6ea8ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M20 78 L28 78 L28 56 L45 56 L45 78 L118 78 L118 56 L135 56 L135 78 L150 78" fill="none" stroke="#7ce0a5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M20 116 L28 116 L28 94 L51 94 L51 116 L118 116 L118 94 L141 94 L141 116 L150 116" fill="none" stroke="#ffb86b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <line x1="32.8" y1="124" x2="113.2" y2="124" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+          <path d="M118 124 L112.5 121.6 L112.5 126.4 Z" fill="#9aa3b2"/>
+          <path d="M28 124 L33.5 126.4 L33.5 121.6 Z" fill="#9aa3b2"/>
+          <text x="162" y="34" fill="#6ea8ff" font-size="12.5" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1000 мкс</text>
+          <text x="162" y="72" fill="#7ce0a5" font-size="12.5" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1500 мкс</text>
+          <text x="162" y="110" fill="#ffb86b" font-size="12.5" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2000 мкс</text>
+          <text x="73" y="119" fill="#e6e8eb" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+          <text x="124" y="133" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">период 20 мс</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Р">
+      <h2>Р / RPY</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Рабочее пространство</div><div class="glossary-en">Workspace</div></div>
+        <div class="glossary-def">Множество всех достижимых положений TCP. У RoboArm внешняя граница — $L_2+L_3+L_4 = 260$ мм от оси плеча, внутренняя определяется лимитами суставов. Чем жёстче требование к ориентации инструмента, тем меньше зона.<a class="tag-ref" href="basics.html">Основы</a><a class="tag-ref" href="safety-limits.html">Безопасность</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Кольцевая зона, доступная TCP" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M160 112 L159.8 106.3 L159.3 100.6 L158.5 94.9 L157.4 89.3 L155.9 83.7 L154.2 78.3 L152.1 73 L149.7 67.8 L147 62.7 L144 57.8 L140.8 53.1 L137.3 48.5 L133.5 44.2 L129.5 40.1 L125.3 36.3 L120.9 32.7 L116.2 29.3 L111.4 26.2 L106.4 23.4 L101.2 20.9 L96 18.7 L90.6 16.8 L85.1 15.2 L79.5 13.9 L73.8 13 L68.1 12.3 L62.4 12 L56.7 12.1 L51 12.4 L45.3 13.1 L39.6 14.1 L34.1 15.4 L28.6 17.1 L23.2 19 L17.9 21.3 L12.8 23.8 L7.8 26.7 L4 29.8 L4 33.2 L32.9 77.3 L35.7 75.3 L38.6 73.6 L41.6 72 L44.7 70.7 L47.9 69.7 L51.2 68.9 L54.6 68.3 L57.9 68 L61.3 68 L64.7 68.3 L68.1 68.7 L71.4 69.5 L74.6 70.5 L77.8 71.7 L80.8 73.2 L83.7 74.9 L86.5 76.9 L89.1 79 L91.6 81.4 L93.8 83.9 L95.9 86.6 L97.8 89.4 L99.4 92.4 L100.8 95.5 L101.9 98.7 L102.8 101.9 L103.5 105.2 L103.9 108.6 L104 112 Z" fill="rgba(110,168,255,0.14)" stroke="#6ea8ff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M60 112 L68.3 64.7 L119.5 57.8 L142 58" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="60" cy="112" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="68.3" cy="64.7" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="119.5" cy="57.8" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="142" cy="58" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="4" y1="112" x2="226" y2="112" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <text x="228" y="26" fill="#6ea8ff" font-size="12" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TCP достаёт</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">RPY-углы</div><div class="glossary-en">Roll-Pitch-Yaw</div></div>
+        <div class="glossary-def">Три угла Эйлера для описания ориентации тела: крен (roll), тангаж (pitch), рыскание (yaw). Порядок перемножения матриц критичен (ZYX vs XYZ).<a class="tag-ref" href="basics.html">Основы</a><a class="tag-ref" href="inverse-kinematics.html#orientation">IK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Крен, тангаж и рысканье схвата" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="100" y1="80" x2="156.8" y2="99.4" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"/>
+          <path d="M162.8 101.4 L157 96 L154.8 102.2 Z" fill="#ff7a7a"/>
+          <path d="M151.1 90.5 L151 88.7 L150.6 86.9 L150.1 85.4 L149.4 84.2 L148.4 83.2 L147.4 82.5 L146.2 82.1 L144.9 82.1 L143.6 82.3 L142.2 83 L140.9 83.9 L139.6 85.1 L138.4 86.5 L137.3 88.2 L136.3 90 L135.5 92 L134.9 94 L134.5 96.1 L134.4 98.1 L134.4 100 L134.7 101.7 L135.2 103.3 L135.8 104.7 L136.7 105.7 L137.7 106.5 L138.9 107 L140.1 107.1 L141.5 106.9 L142.8 106.4" fill="none" stroke="#ff7a7a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M144.2 105.6 L138.2 105.8 L140.4 110.2 Z" fill="#ff7a7a"/>
+          <line x1="100" y1="80" x2="68.5" y2="95.3" stroke="#7ce0a5" stroke-width="2" stroke-linecap="round"/>
+          <path d="M62.7 98.1 L70.7 97.8 L67.9 91.9 Z" fill="#7ce0a5"/>
+          <path d="M84.6 95.7 L84.5 93.7 L84.1 91.7 L83.4 89.7 L82.6 87.8 L81.5 86 L80.2 84.3 L78.8 82.9 L77.3 81.7 L75.7 80.8 L74.1 80.2 L72.5 80 L70.9 80 L69.5 80.4 L68.2 81.1 L67 82.1 L66.1 83.3 L65.4 84.8 L64.9 86.5 L64.7 88.3 L64.8 90.3 L65.1 92.3 L65.6 94.3 L66.5 96.2 L67.5 98.1 L68.7 99.8 L70.1 101.3 L71.6 102.5 L73.1 103.5 L74.8 104.2" fill="none" stroke="#7ce0a5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M76.4 104.6 L71.9 100.5 L70.4 105.2 Z" fill="#7ce0a5"/>
+          <line x1="100" y1="80" x2="100" y2="33.4" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M100 27 L96.7 34.3 L103.3 34.3 Z" fill="#6ea8ff"/>
+          <path d="M91.6 48 L93.4 48.5 L95.3 48.9 L97.3 49.1 L99.4 49.3 L101.5 49.2 L103.6 49.1 L105.6 48.7 L107.4 48.3 L109 47.8 L110.4 47.1 L111.5 46.4 L112.4 45.6 L112.9 44.8 L113 43.9 L112.8 43.1 L112.3 42.2 L111.4 41.4 L110.2 40.7 L108.8 40.1 L107.1 39.6 L105.3 39.1 L103.3 38.9 L101.2 38.7 L99.1 38.7 L97 38.8 L95 39.1 L93.1 39.5 L91.4 40 L89.9 40.6" fill="none" stroke="#6ea8ff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M88.7 41.3 L94.7 41.1 L92.6 36.7 Z" fill="#6ea8ff"/>
+          <text x="170.8" y="109.4" fill="#ff7a7a" font-size="12.5" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">крен</text>
+          <text x="56.7" y="106.1" fill="#7ce0a5" font-size="12.5" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">тангаж</text>
+          <text x="108" y="33" fill="#6ea8ff" font-size="12.5" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">рысканье</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="С">
+      <h2>С / S-curve, SO(3)</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Серво / Сервопривод</div><div class="glossary-en">Servo / RC servo</div></div>
+        <div class="glossary-def">Мотор с встроенным редуктором, потенциометром и П-регулятором, управляемый PWM. Все семь приводов RoboArm — хобби-серво.<a class="tag-ref" href="mechanics-actuators.html">Актуаторы</a><a class="tag-ref" href="mechanics-feedback.html#servo-inside">Обратная связь</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Сингулярность</div><div class="glossary-en">Singularity</div></div>
+        <div class="glossary-def">Конфигурация, при которой якобиан вырождается ($\det J = 0$), и TCP не может двигаться в некоторых направлениях. Рядом с ней малому движению TCP нужны большие скорости суставов. У RoboArm их три: вытянутый локоть, центр кисти над осью базы и выпрямленная кисть ($\theta_5 = 0$).<a class="tag-ref" href="forward-kinematics.html">FK</a><a class="tag-ref" href="trajectories.html#singularity-avoidance">Траектории</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Вытянутая рука не может двигаться вдоль себя" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M30 96 L86.6 70.8 L143.3 45.6" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="30" cy="96" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="86.6" cy="70.8" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="143.3" cy="45.6" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="143.3" y1="45.6" x2="132.1" y2="20.4" stroke="#7ce0a5" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M129.5 14.5 L129.4 22.5 L135.4 19.9 Z" fill="#7ce0a5"/>
+          <line x1="151.3" y1="41.6" x2="177.6" y2="30.2" stroke="#ff7a7a" stroke-width="2.2" stroke-dasharray="4 3"/>
+          <path d="M183.5 27.7 L175.5 27.6 L178.1 33.6 Z" fill="#ff7a7a"/>
+          <text x="123.3" y="9.6" fill="#7ce0a5" font-size="12" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">можно</text>
+          <text x="157.3" y="65.6" fill="#ff7a7a" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">нельзя</text>
+          <text x="120" y="130" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">оба звена на одной прямой</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Сферическая кисть</div><div class="glossary-en">Spherical wrist</div></div>
+        <div class="glossary-def">Кисть, у которой три последние оси пересекаются в одной точке. Поворот этих суставов не двигает точку пересечения, поэтому IK делится на две задачи: положение и ориентацию. У RoboArm это $\theta_4, \theta_5, \theta_6$.<a class="tag-ref" href="inverse-kinematics.html#decoupling">IK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Три оси пересекаются в одной точке" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="70" x2="100" y2="70" stroke="#56658a" stroke-width="9" stroke-linecap="round"/>
+          <line x1="20" y1="70" x2="212" y2="70" stroke="#ffb86b" stroke-width="1.2" stroke-dasharray="7 3 2 3"/>
+          <line x1="112" y1="14" x2="112" y2="126" stroke="#7ce0a5" stroke-width="1.2" stroke-dasharray="7 3 2 3"/>
+          <line x1="66" y1="101" x2="200" y2="10" stroke="#c47ce0" stroke-width="1.2" stroke-dasharray="7 3 2 3"/>
+          <line x1="112" y1="70" x2="168" y2="32" stroke="#e6e8eb" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="112" cy="70" r="7" fill="#ff7a7a" stroke="none" stroke-width="1.5"/>
+          <text x="30" y="58" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₄</text>
+          <text x="120" y="126" fill="#7ce0a5" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₅</text>
+          <text x="202" y="26" fill="#c47ce0" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₆</text>
+          <text x="124" y="88" fill="#ff7a7a" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">центр кисти</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">S-кривая (jerk-limited)</div><div class="glossary-en">S-curve / jerk-limited profile</div></div>
+        <div class="glossary-def">Гладкая «трапеция»: линейный рост ускорения, постоянное $a_{\max}$, линейное падение. Ограничивает рывок $j_{\max}$. Стандарт в индустриальных контроллерах и CNC.<a class="tag-ref" href="mechanics-dynamics.html#trajectories">Динамика</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Скорость S-кривой со скруглёнными углами" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="112" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M24 112 L25.6 111.9 L27.2 111.7 L28.8 111.3 L30.4 110.7 L32 110 L33.6 109.2 L35.2 108.2 L36.8 107 L38.4 105.7 L40 104.2 L41.6 102.5 L43.2 100.7 L44.8 98.8 L46.4 96.7 L47.9 94.4 L49.5 92 L51.1 89.4 L52.7 86.7 L54.3 83.8 L55.9 80.7 L57.5 77.6 L59.1 74.6 L60.7 71.8 L62.3 69.2 L63.9 66.7 L65.5 64.3 L67.1 62.2 L68.7 60.1 L70.3 58.3 L71.9 56.6 L73.5 55 L75.1 53.6 L76.7 52.4 L78.3 51.3 L79.9 50.3 L81.5 49.6 L83.1 48.9 L84.7 48.5 L86.3 48.2 L87.9 48 L89.5 48 L91.1 48 L92.7 48 L94.3 48 L95.8 48 L97.4 48 L99 48 L100.6 48 L102.2 48 L103.8 48 L105.4 48 L107 48 L108.6 48 L110.2 48 L111.8 48 L113.4 48 L115 48 L116.6 48 L118.2 48 L119.8 48 L121.4 48 L123 48 L124.6 48 L126.2 48 L127.8 48 L129.4 48 L131 48 L132.6 48 L134.2 48 L135.8 48 L137.4 48 L139 48 L140.6 48 L142.2 48 L143.7 48 L145.3 48 L146.9 48 L148.5 48 L150.1 48 L151.7 48.2 L153.3 48.5 L154.9 48.9 L156.5 49.6 L158.1 50.3 L159.7 51.3 L161.3 52.4 L162.9 53.6 L164.5 55 L166.1 56.6 L167.7 58.3 L169.3 60.1 L170.9 62.2 L172.5 64.3 L174.1 66.7 L175.7 69.2 L177.3 71.8 L178.9 74.6 L180.5 77.6 L182.1 80.7 L183.7 83.8 L185.3 86.7 L186.9 89.4 L188.5 92 L190.1 94.4 L191.6 96.7 L193.2 98.8 L194.8 100.7 L196.4 102.5 L198 104.2 L199.6 105.7 L201.2 107 L202.8 108.2 L204.4 109.2 L206 110 L207.6 110.7 L209.2 111.3 L210.8 111.7 L212.4 111.9 L214 112" fill="none" stroke="#7ce0a5" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+          <text x="119" y="66" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">скорость</text>
+          <text x="120" y="132" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">углы трапеции скруглены</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">SO(3)</div><div class="glossary-en">Special Orthogonal group SO(3)</div></div>
+        <div class="glossary-def">Группа матриц вращения $3\times 3$ с $R^T R = I$ и $\det R = +1$. Описывает все возможные ориентации тела в 3D без масштабирования или отражения.<a class="tag-ref" href="basics.html">Основы</a></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Stick-slip</div><div class="glossary-en">Stick-slip</div></div>
+        <div class="glossary-def">Эффект «прилип-сорвался» на малых скоростях: статическое трение удерживает звено, затем срывается в кинетическое, происходит мини-рывок. Описывается моделью Stribeck.<a class="tag-ref" href="mechanics-dynamics.html#friction">Динамика</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Движение рывками" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="214" y2="28" stroke="#9aa3b2" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <path d="M24 112 L62 112 L71.5 91 L109.5 91 L119 70 L157 70 L166.5 49 L204.5 49 L214 28" fill="none" stroke="#ff7a7a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">угол</text>
+          <text x="168" y="106" fill="#ff7a7a" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">прилип, сорвался</text>
+          <text x="100" y="52" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">команда</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Т">
+      <h2>Т / TCP</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Теорема Штейнера</div><div class="glossary-en">Parallel axis theorem (Steiner)</div></div>
+        <div class="glossary-def">$I = I_c + md^2$ — перенос момента инерции с оси через центр масс на параллельную ось на расстоянии $d$. Используется при вычислении $M(\mathbf{q})$.<a class="tag-ref" href="mechanics-dynamics.html#inertia">Динамика</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Момент инерции относительно вынесенной оси" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="46" cy="74" r="5" fill="#ff7a7a" stroke="none" stroke-width="1.5"/>
+          <rect x="118" y="48" width="74" height="52" rx="6" fill="#34405c" stroke="#8b9ab8" stroke-width="1.5"/>
+          <circle cx="155" cy="74" r="4.5" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="46" y1="71" x2="46" y2="33" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="155" y1="71" x2="155" y2="33" stroke="#6c7689" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="50.8" y1="36" x2="150.2" y2="36" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+          <path d="M155 36 L149.5 33.6 L149.5 38.4 Z" fill="#9aa3b2"/>
+          <path d="M46 36 L51.5 38.4 L51.5 33.6 Z" fill="#9aa3b2"/>
+          <text x="46" y="100" fill="#ff7a7a" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ось</text>
+          <text x="155" y="92" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ЦМ, m</text>
+          <text x="100.5" y="31" fill="#e6e8eb" font-size="14" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">d</text>
+          <text x="120" y="128" fill="#e6e8eb" font-size="13" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">I = I цм + m·d²</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Точность абсолютная</div><div class="glossary-en">Absolute accuracy</div></div>
+        <div class="glossary-def">Разница между желаемой и реально достигнутой позицией TCP в мировой системе координат. Не путать с <em>повторяемостью</em>: повторяемая рука может всегда промахиваться на 5 мм.<a class="tag-ref" href="accuracy-debugging.html#repeatability">Точность</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Точно и неточно" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="64" cy="58" r="40" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <circle cx="64" cy="58" r="26" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <circle cx="64" cy="58" r="12" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <line x1="59" y1="58" x2="69" y2="58" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="64" y1="53" x2="64" y2="63" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="44" cy="72" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="80" cy="36" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="88" cy="68" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="56" cy="32" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="40" cy="48" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="68" cy="84" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="176" cy="58" r="40" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <circle cx="176" cy="58" r="26" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <circle cx="176" cy="58" r="12" fill="none" stroke="#3a465c" stroke-width="1.3"/>
+          <line x1="171" y1="58" x2="181" y2="58" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="176" y1="53" x2="176" y2="63" stroke="#9aa3b2" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="178" cy="55" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="172" cy="60" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="179" cy="62" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="174" cy="53" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="181" cy="58" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="176" cy="61" r="3.2" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <text x="64" y="122" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">разброс</text>
+          <text x="176" y="122" fill="#7ce0a5" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">точно</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Траектория</div><div class="glossary-en">Trajectory</div></div>
+        <div class="glossary-def">Зависимость углов суставов от времени $\mathbf{q}(t)$, определяющая движение руки. Отличается от пути (path) тем, что содержит временной закон.<a class="tag-ref" href="trajectories.html">Траектории</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Путь с отметками времени" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M28 104 L32.6 97.7 L37.2 91.7 L41.8 86 L46.5 80.6 L51.1 75.5 L55.7 70.7 L60.3 66.2 L64.9 62 L69.5 58.1 L74.2 54.4 L78.8 51.1 L83.4 48.1 L88 45.3 L92.6 42.9 L97.2 40.7 L101.8 38.9 L106.5 37.3 L111.1 36.1 L115.7 35.1 L120.3 34.5 L124.9 34.1 L129.5 34 L134.2 34.2 L138.8 34.7 L143.4 35.6 L148 36.7 L152.6 38.1 L157.2 39.8 L161.8 41.8 L166.5 44.1 L171.1 46.6 L175.7 49.5 L180.3 52.7 L184.9 56.2 L189.5 60 L194.2 64 L198.8 68.4 L203.4 73 L208 78" fill="none" stroke="#6ea8ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="28" cy="104" r="3.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="41.8" cy="86" r="3.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="74.2" cy="54.4" r="3.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="120.3" cy="34.5" r="3.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="161.8" cy="41.8" r="3.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="194.2" cy="64" r="3.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <circle cx="208" cy="78" r="3.6" fill="#ffb86b" stroke="none" stroke-width="1.5"/>
+          <text x="28" y="122" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t = 0</text>
+          <text x="208" y="98" fill="#ffb86b" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t = T</text>
+          <text x="118" y="98" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">точки через Δt</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Трапецеидальный профиль</div><div class="glossary-en">Trapezoidal velocity profile</div></div>
+        <div class="glossary-def">Профиль скорости с тремя фазами: разгон с $a_{\max}$, постоянная скорость $v_{\max}$, торможение. Проще пятого полинома, но даёт скачок ускорения (бесконечный jerk).<a class="tag-ref" href="trajectories.html#trapezoid">Траектории</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Трапеция скорости" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="112" x2="221.2" y2="112" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M226 112 L220.5 109.6 L220.5 114.4 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="18.8" stroke="#9aa3b2" stroke-width="1.1" stroke-linecap="round"/>
+          <path d="M24 14 L21.6 19.5 L26.4 19.5 Z" fill="#9aa3b2"/>
+          <line x1="24" y1="112" x2="24" y2="112" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M24 112 L25.6 110.1 L27.2 108.2 L28.8 106.2 L30.4 104.3 L32 102.4 L33.6 100.5 L35.2 98.6 L36.8 96.6 L38.4 94.7 L40 92.8 L41.6 90.9 L43.2 89 L44.8 87 L46.4 85.1 L47.9 83.2 L49.5 81.3 L51.1 79.3 L52.7 77.4 L54.3 75.5 L55.9 73.6 L57.5 71.7 L59.1 69.7 L60.7 67.8 L62.3 65.9 L63.9 64 L65.5 62.1 L67.1 60.1 L68.7 58.2 L70.3 56.3 L71.9 54.4 L73.5 52.5 L75.1 50.5 L76.7 48.6 L78.3 48 L79.9 48 L81.5 48 L83.1 48 L84.7 48 L86.3 48 L87.9 48 L89.5 48 L91.1 48 L92.7 48 L94.3 48 L95.8 48 L97.4 48 L99 48 L100.6 48 L102.2 48 L103.8 48 L105.4 48 L107 48 L108.6 48 L110.2 48 L111.8 48 L113.4 48 L115 48 L116.6 48 L118.2 48 L119.8 48 L121.4 48 L123 48 L124.6 48 L126.2 48 L127.8 48 L129.4 48 L131 48 L132.6 48 L134.2 48 L135.8 48 L137.4 48 L139 48 L140.6 48 L142.2 48 L143.7 48 L145.3 48 L146.9 48 L148.5 48 L150.1 48 L151.7 48 L153.3 48 L154.9 48 L156.5 48 L158.1 48 L159.7 48 L161.3 48.6 L162.9 50.5 L164.5 52.5 L166.1 54.4 L167.7 56.3 L169.3 58.2 L170.9 60.1 L172.5 62.1 L174.1 64 L175.7 65.9 L177.3 67.8 L178.9 69.7 L180.5 71.7 L182.1 73.6 L183.7 75.5 L185.3 77.4 L186.9 79.3 L188.5 81.3 L190.1 83.2 L191.6 85.1 L193.2 87 L194.8 89 L196.4 90.9 L198 92.8 L199.6 94.7 L201.2 96.6 L202.8 98.6 L204.4 100.5 L206 102.4 L207.6 104.3 L209.2 106.2 L210.8 108.2 L212.4 110.1 L214 112" fill="none" stroke="#6ea8ff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="224" y="127" fill="#9aa3b2" font-size="12" text-anchor="end" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">t</text>
+          <text x="30" y="21" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+          <text x="119" y="66" fill="#6ea8ff" font-size="12" text-anchor="middle" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">скорость</text>
+          <text x="120" y="132" fill="#9aa3b2" font-size="12" text-anchor="middle" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">разгон, ход, торможение</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">TCP</div><div class="glossary-en">Tool Center Point</div></div>
+        <div class="glossary-def">Контрольная точка инструмента — «кончик» манипулятора. У RoboArm — точка между губками на расстоянии $L_4 = 60$ мм от оси наклона кисти ($\theta_5$).<a class="tag-ref" href="forward-kinematics.html">FK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Точка между губками схвата" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="24" y1="70" x2="84" y2="70" stroke="#56658a" stroke-width="9" stroke-linecap="round"/>
+          <rect x="84" y="38" width="12" height="64" rx="2" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.5"/>
+          <rect x="96" y="89" width="66" height="12" rx="2" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.5"/>
+          <rect x="96" y="39" width="66" height="12" rx="2" fill="#3a4763" stroke="#c8d1e3" stroke-width="1.5"/>
+          <circle cx="150" cy="70" r="5" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <line x1="138" y1="70" x2="162" y2="70" stroke="#7ce0a5" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="150" y1="58" x2="150" y2="82" stroke="#7ce0a5" stroke-width="1.2" stroke-linecap="round"/>
+          <text x="172" y="75" fill="#7ce0a5" font-size="15" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TCP</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Ф">
+      <h2>Ф / FK, FABRIK</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">FABRIK</div><div class="glossary-en">Forward And Backward Reaching IK</div></div>
+        <div class="glossary-def">Геометрический итерационный алгоритм IK без якобиана. Два прохода по цепи (вперёд к цели, назад к базе), каждый сохраняет длины звеньев. Не учитывает ориентацию TCP.<a class="tag-ref" href="inverse-kinematics.html#ccd">IK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Проход цепи к цели и обратно к базе" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M40 112 L51.2 59.2 L84.7 22 L126.5 8.4" fill="none" stroke="#56658a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+          <path d="M40 112 L81.2 77 L130.5 69.2 L172 84" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="40" cy="112" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="81.2" cy="77" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="130.5" cy="69.2" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="172" cy="84" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <circle cx="172" cy="84" r="9" fill="none" stroke="#ff7a7a" stroke-width="1.6"/>
+          <text x="186" y="89" fill="#ff7a7a" font-size="12" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">цель</text>
+          <text x="120" y="26" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">старт</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Feed-forward</div><div class="glossary-en">Feed-forward control</div></div>
+        <div class="glossary-def">Управление с предсказанием: добавить к PID-команде заранее известный момент (например, гравитационный $G(q)$), чтобы ПИД работал только с остаточной ошибкой.<a class="tag-ref" href="mechanics-feedback.html#feedforward">Обратная связь</a><a class="tag-ref" href="mechanics-dynamics.html#gravity-6dof">Динамика</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Предсказанный момент складывается с выходом ПИД" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <rect x="24" y="74" width="62" height="32" rx="4" fill="#1c2230" stroke="#6ea8ff" stroke-width="1.6"/>
+          <rect x="24" y="20" width="62" height="32" rx="4" fill="#1c2230" stroke="#ffb86b" stroke-width="1.6"/>
+          <circle cx="128" cy="90" r="11" fill="#1c2230" stroke="#e6e8eb" stroke-width="1.6"/>
+          <line x1="86" y1="90" x2="110.4" y2="90" stroke="#6ea8ff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M116 90 L109.6 87.1 L109.6 92.9 Z" fill="#6ea8ff"/>
+          <path d="M86 36 L128 36 L128 72" fill="none" stroke="#ffb86b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M128 78 L130.9 71.6 L125.1 71.6 Z" fill="#ffb86b"/>
+          <line x1="139" y1="90" x2="164.4" y2="90" stroke="#e6e8eb" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M170 90 L163.6 87.1 L163.6 92.9 Z" fill="#e6e8eb"/>
+          <rect x="172" y="74" width="54" height="32" rx="4" fill="#1c2230" stroke="#c47ce0" stroke-width="1.6"/>
+          <text x="55" y="95" fill="#6ea8ff" font-size="13" text-anchor="middle" font-weight="600">ПИД</text>
+          <text x="55" y="41" fill="#ffb86b" font-size="13" text-anchor="middle" font-weight="600">G(q)</text>
+          <text x="128" y="95" fill="#e6e8eb" font-size="15" text-anchor="middle" font-weight="600">+</text>
+          <text x="199" y="95" fill="#c47ce0" font-size="13" text-anchor="middle" font-weight="600">мотор</text>
+        </svg></div>
+      </div>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">FK / Прямая кинематика</div><div class="glossary-en">Forward Kinematics</div></div>
+        <div class="glossary-def">Вычисление положения и ориентации TCP по заданному вектору углов суставов $\mathbf{q}$. Однозначно и всегда решаемо.<a class="tag-ref" href="forward-kinematics.html">FK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Из углов в положение" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="112" x2="120" y2="112" stroke="#2a3140" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="71" y1="58.3" x2="97" y2="13.3" stroke="#6c7689" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M40 112 L71 58.3 L128.1 39.8" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="40" cy="112" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="71" cy="58.3" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="128.1" cy="39.8" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <path d="M66 112 L65.9 110.1 L65.7 108.3 L65.4 106.4 L64.9 104.6 L64.3 102.8 L63.6 101.1 L62.7 99.4 L61.8 97.8 L60.7 96.2 L59.5 94.8 L58.2 93.4 L56.8 92.2 L55.3 91" fill="none" stroke="#ffb86b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M53.8 90 L56.8 95.2 L59.6 91.2 Z" fill="#ffb86b"/>
+          <path d="M84 35.8 L85.5 36.8 L87 37.8 L88.4 39 L89.7 40.2 L90.9 41.6 L92 43 L93 44.5 L94 46.1 L94.8 47.7" fill="none" stroke="#ffb86b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M95.4 49.4 L95.4 43.4 L91 45.4 Z" fill="#ffb86b"/>
+          <text x="70" y="100" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₁</text>
+          <text x="101" y="40.3" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">θ₂</text>
+          <text x="138.1" y="44.8" fill="#7ce0a5" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">x, z = ?</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Ц">
+      <h2>Ц</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Центр кисти</div><div class="glossary-en">Wrist center</div></div>
+        <div class="glossary-def">Точка $\mathbf{p}_w$ пересечения осей сферической кисти. Находится отступом от TCP назад вдоль инструмента: $\mathbf{p}_w = \mathbf{p} - L_4\,\hat{\mathbf{a}}$. С неё начинается аналитическая IK.<a class="tag-ref" href="inverse-kinematics.html#geometric">IK</a></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Э">
+      <h2>Э</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Энкодер</div><div class="glossary-en">Encoder</div></div>
+        <div class="glossary-def">Датчик положения вала. Квадратурный (инкрементный) — даёт относительный угол; абсолютный (AS5600) — абсолютный угол без нулевого хода.<a class="tag-ref" href="mechanics-feedback.html">Обратная связь</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Два сигнала со сдвигом 90 градусов" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <line x1="46" y1="22" x2="46" y2="116" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+          <line x1="58" y1="22" x2="58" y2="116" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+          <line x1="94" y1="22" x2="94" y2="116" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+          <line x1="106" y1="22" x2="106" y2="116" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+          <line x1="142" y1="22" x2="142" y2="116" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+          <line x1="154" y1="22" x2="154" y2="116" stroke="#2a3140" stroke-width="1" stroke-linecap="round"/>
+          <path d="M34 56 L46 56 L46 30 L70 30 L70 56 L94 56 L94 30 L118 30 L118 56 L142 56 L142 30 L166 30 L166 56 L190 56 L190 30 L214 30 L214 56 L224 56" fill="none" stroke="#6ea8ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M34 104 L58 104 L58 78 L82 78 L82 104 L106 104 L106 78 L130 78 L130 104 L154 104 L154 78 L178 78 L178 104 L202 104 L202 78 L224 78" fill="none" stroke="#ffb86b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <line x1="49.2" y1="122" x2="54.8" y2="122" stroke="#9aa3b2" stroke-width="1" stroke-linecap="round"/>
+          <path d="M58 122 L54.3 120.4 L54.3 123.6 Z" fill="#9aa3b2"/>
+          <path d="M46 122 L49.7 123.6 L49.7 120.4 Z" fill="#9aa3b2"/>
+          <text x="24" y="48" fill="#6ea8ff" font-size="14" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">A</text>
+          <text x="24" y="96" fill="#ffb86b" font-size="14" text-anchor="end" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">B</text>
+          <text x="66" y="128" fill="#9aa3b2" font-size="12" text-anchor="start" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">сдвиг 90°</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="glossary-section" data-letter="Я">
+      <h2>Я / Jacobian</h2>
+      <div class="glossary-entry">
+        <div><div class="glossary-term">Якобиан</div><div class="glossary-en">Jacobian matrix J</div></div>
+        <div class="glossary-def">Матрица частных производных $\mathbf{J}(\mathbf{q}) = \partial\text{FK}/\partial\mathbf{q}$. Связывает скорости суставов со скоростью TCP: $\dot{\mathbf{x}} = J\dot{\mathbf{q}}$. Для шести осей это квадратная матрица 6×6. Вырождается в сингулярных конфигурациях.<a class="tag-ref" href="forward-kinematics.html">FK</a></div>
+        <div class="glossary-pic"><svg class="glossary-fig" viewBox="0 0 240 140" role="img" aria-label="Скорости суставов дают скорость TCP" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" xmlns="http://www.w3.org/2000/svg">
+          <path d="M36 110 L65.1 55.3 L125.3 40.3" fill="none" stroke="#e6e8eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="36" cy="110" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="65.1" cy="55.3" r="4.5" fill="#1c2230" stroke="#6ea8ff" stroke-width="2"/>
+          <circle cx="125.3" cy="40.3" r="4" fill="#7ce0a5" stroke="none" stroke-width="1.5"/>
+          <path d="M60 110 L59.9 108.3 L59.8 106.7 L59.5 105 L59.1 103.4 L58.6 101.8 L57.9 100.2 L57.2 98.7 L56.4 97.3 L55.4 95.9 L54.4 94.6 L53.3 93.3 L52.1 92.2 L50.8 91.1 L49.4 90.1" fill="none" stroke="#ffb86b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M48 89.2 L51.7 95.2 L54.9 90.4 Z" fill="#ffb86b"/>
+          <path d="M77.1 34.5 L78.6 35.4 L80 36.4 L81.3 37.6 L82.6 38.8 L83.7 40.1 L84.8 41.5 L85.7 43 L86.6 44.5 L87.3 46.1 L87.9 47.8" fill="none" stroke="#ffb86b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M88.4 49.5 L89.1 42.5 L83.7 44.3 Z" fill="#ffb86b"/>
+          <ellipse cx="125.3" cy="40.3" rx="42" ry="15" fill="rgba(124,224,165,0.12)" stroke="#7ce0a5" stroke-width="1.3" transform="rotate(62 125.3 40.3)"/>
+          <line x1="125.3" y1="40.3" x2="154.2" y2="62.4" stroke="#7ce0a5" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M159.3 66.3 L155.4 59.2 L151.5 64.4 Z" fill="#7ce0a5"/>
+          <text x="165.3" y="74.3" fill="#7ce0a5" font-size="14" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">v</text>
+          <text x="66" y="104" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ω₁</text>
+          <text x="69.1" y="31.3" fill="#ffb86b" font-size="13" text-anchor="start" font-weight="600" stroke="#11151e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ω₂</text>
+        </svg></div>
+      </div>
+    </div>
+
+    <div class="pager"></div>
+  </main>
+</div>
+<script src="../assets/course-manifest.js" defer></script>
+<script src="../assets/course-pager.js" defer></script>
+<script src="../assets/nav.js" defer></script>
+<script src="../assets/wide-math.js" defer></script>
+<script>
+  const input = document.getElementById('glossSearch');
+  input.addEventListener('input', () => {
+    const q = input.value.toLowerCase();
+    document.querySelectorAll('.glossary-entry').forEach(el => {
+      el.classList.toggle('hidden', q && !el.textContent.toLowerCase().includes(q));
+    });
+    document.querySelectorAll('.glossary-section').forEach(sec => {
+      const visible = [...sec.querySelectorAll('.glossary-entry')].some(e => !e.classList.contains('hidden'));
+      sec.style.display = (!q || visible) ? '' : 'none';
+    });
+  });
+</script>
+</body>
+</html>

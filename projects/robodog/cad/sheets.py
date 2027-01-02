@@ -1,5 +1,5 @@
 """Drawing helpers: every part sheet is written in the part's own coordinates, wherever the part stands in the assembly."""
-from math import hypot
+from math import hypot, pi
 
 from sc import Session, run
 
@@ -12,6 +12,11 @@ IDENTITY = [[float(i == j) for j in range(4)] for i in range(4)]
 HEAD = {"item": "Поз.", "quantity": "Кол.", "name": "Наименование", "description": "Описание", "part_number": "Обозначение",
         "material": "Материал", "mass": "Масса, г", "ballooned": ""}
 PRINTED = "ISO 2768-m обработанные; печатные ±0,2 мм до 50, ±0,3 мм свыше"
+
+
+def num(v, n=2):
+    s = f"{v:.{n}f}"
+    return (s.rstrip("0").rstrip(".") if "." in s else s).replace(".", ",").replace("-", "−")
 
 
 def field(source, key):
@@ -178,6 +183,34 @@ class Part:
         return {"body": f["body"], "index": f["index"], "path": self.path}
 
 
+class Ink:
+    def __init__(self):
+        self.p = []
+
+    def line(self, *pts, kind="visible"):
+        segs = [{"type": "line", "a": list(a), "b": list(b)} for a, b in zip(pts, pts[1:])]
+        self.p.append({"stroke": {"path": segs, "closed": False, "line": kind}})
+
+    def circle(self, x, y, r, kind="visible"):
+        self.p.append({"stroke": {"path": [{"type": "arc", "center": [x, y], "radius": r, "start": 0, "sweep": 2 * pi}], "closed": True, "line": kind}})
+
+    def arc(self, x, y, r, a, b, kind="thin"):
+        self.p.append({"stroke": {"path": [{"type": "arc", "center": [x, y], "radius": r, "start": a, "sweep": b - a}], "closed": False, "line": kind}})
+
+    def text(self, x, y, s, cap=3.0, align="left"):
+        self.p.append({"text": {"at": [x, y], "content": [{"text": s}], "cap_mm": cap, "align": align}})
+
+    def pivot(self, x, y, r=1.8):
+        self.circle(x, y, r)
+
+    def ground(self, x0, x1, y, up=1):
+        self.line((x0, y), (x1, y))
+        n = int((x1 - x0) / 3)
+        for i in range(n):
+            q = x0 + 3 * i + 1.5
+            self.line((q, y), (q + 2, y + 3 * up), kind="thin")
+
+
 S = 0.5 ** 0.5
 LOOK = {"top": ((0, 0, -1), (0, 1, 0)), "bottom": ((0, 0, 1), (0, 1, 0)), "front": ((0, 1, 0), (0, 0, 1)), "top45": ((0, 0, -1), (-S, S, 0)), "bottom45": ((0, 0, 1), (-S, S, 0)),
         "right": ((-1, 0, 0), (0, 0, 1)),
@@ -185,6 +218,8 @@ LOOK = {"top": ((0, 0, -1), (0, 1, 0)), "bottom": ((0, 0, 1), (0, 1, 0)), "front
 
 
 class Drawing:
+    project = "robodog"
+
     def __init__(self, path, name, skip=False):
         self.q = Session(path)
         self.q.skip = skip
@@ -201,7 +236,7 @@ class Drawing:
                    reply="short", first_sheet_name=name, first_sheet_paper={"size": {"standard": size}, "orientation": orient})
             self.q.flush()
             self.q.prelude = [{"command": "drawing.open", "params": {"drawing": self.name, "reply": "short"}}]
-            for k, v in (("organization", "robodog"),):
+            for k, v in (("organization", self.project),):
                 self.q("drawing.properties.set", key=k, value=v)
             now = self.q.ask("drawing.inspect")
             block, profile = now["sheets"][0]["title_block"], now["profile"]
