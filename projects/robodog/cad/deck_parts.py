@@ -30,13 +30,18 @@ def inserts():
     return d.GRID + [(x, i * RAIL_Y) for x in d.RAIL_SCREWS for i in (-1, 1)]
 
 
+def locks():
+    return [(d.BAG_LOCK[0], i * d.BAG_LOCK[1]) for i in (-1, 1)]
+
+
 def deck(s):
     l, w, t = d.DECK
     top, low = d.DECK_TOP, d.DECK_Z
     s.part("Дека", "RD-12.01", "Площадка модулей, PETG", parent=DECK)
     s.body = "Дека"
     x0, x1, y1 = d.EAR
-    s.sketch("Дека: контур", poly((-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (x1, w / 2), (x1, y1), (x0, y1), (x0, w / 2), (-l / 2, w / 2)), offset=f"{low} mm")
+    a0, a1, a, rim = d.SIDE
+    s.sketch("Дека: контур", poly((-l / 2, -w / 2), (a0, -w / 2), (a0, -a), (a1, -a), (a1, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (a1, w / 2), (a1, a), (a0, a), (a0, w / 2), (x1, w / 2), (x1, y1), (x0, y1), (x0, w / 2), (-l / 2, w / 2)), offset=f"{low} mm")
     s.extrude("Дека: контур", "Дека: плита", f"{t} mm", "new", body_name="Дека")
     zm = low + t / 2
     s("solid.fillet", edges=[[x, y, zm] for x, y in ((-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2), (x0, y1), (x1, y1))], radius="5 mm", body="Дека", name="Дека: углы R5")
@@ -46,12 +51,19 @@ def deck(s):
         s.sketch(f"Дека: ребро {i + 1}", poly((Y0, low + 1), (Y0, d.FLANGE[1]), (Y0 + d.FLANGE[0] + 2, d.FLANGE[1]), (ye, low - 3), (ye, low + 1)),
                  plane="YZ", offset=f"{x - d.RIB_T / 2} mm")
         s.extrude(f"Дека: ребро {i + 1}", f"Дека: косынка {i + 1}", f"{d.RIB_T} mm")
+    slot = d.HOOK[0] + d.HOOK[1] + d.HOOK_SLOT
+    for i, side in ((1, "левый"), (-1, "правый")):
+        box(s, f"Дека: бортик {side}", a0, a1, i * slot, i * a, rim, low, "join")
     r = d.BAY_REST
     box(s, "Дека: опора на отсек", -r[2], r[2], r[0], r[1], d.BAY[1] / 2, low, "join")
     k = d.RIDGE
     box(s, "Дека: гребень за хребтиной", -k[3], k[3], -Y0 - k[0] - k[1], -Y0 - k[0], k[2], low, "join")
     cylinders(s, "Дека: бобышки", inserts(), d.GRID_BOSS[0], top - d.GRID_BOSS[1], low + 0.5, "join")
-    cylinders(s, "Дека: под втулки M3", inserts(), 4, top - 8, top)
+    cylinders(s, "Дека: бобышки кофров", locks(), 7, top - d.GRID_BOSS[1], low + 0.5, "join")
+    cylinders(s, "Дека: под втулки M3", inserts() + locks(), 4, top - 8, top)
+    for k, (u, v) in enumerate(d.HOOKS):
+        for i in (-1, 1):
+            box(s, f"Дека: паз кофра {k + 1}{'л' if i > 0 else 'п'}", u - d.HOOK_SLOT, v + d.HOOK_SLOT, i * (d.HOOK[0] - 0.1), i * slot, low, top)
     cylinders(s, "Дека: облегчение", d.RELIEF, 13, low, top)
     o = d.OPENING
     box(s, "Дека: окно под кабель модуля", *o, 0, top)
@@ -125,7 +137,7 @@ def build(s, group, std, spread):
     tray(s)
     controls(s)
     insert(s, "Втулка M3×4", "INS-M3x4", "Втулка резьбовая M3×4 латунь", 3, 4.0, 4, parent=DECK)
-    used = [(x, y) for x, y in d.GRID if abs(x) == 80 and abs(y) == 30] + [d.TRAY_LOCK] + [(x, i * RAIL_Y) for x in d.RAIL_SCREWS for i in (-1, 1)]
+    used = [(x, y) for x, y in d.GRID if abs(x) == 80 and abs(y) == 30] + [d.TRAY_LOCK] + locks() + [(x, i * RAIL_Y) for x in d.RAIL_SCREWS for i in (-1, 1)]
     spread(s, "Втулка M3×4", DECK, [(x, y, d.DECK_TOP - 4) for x, y in used])
     head = d.LIP_Z + d.LIP[2]
     std(s, DECK, "BHCS M3x12", "Винт M3×12", "ISO 7380-1 M3×12", [(x, i * RAIL_Y, head) for x in d.RAIL_SCREWS for i in (-1, 1)], [0, 0, 1],

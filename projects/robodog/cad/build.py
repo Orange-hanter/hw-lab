@@ -74,6 +74,7 @@ def main():
         shutil.copy(rob, copy)
         shutil.copy(act, Path(tmp) / "actuator.sc")
         jobs = [side, feet, pool.submit(shot, copy, "robot.png", "--view", "iso", *size), pool.submit(photo, copy, tmp, "deck", "--camera", '{"target": [0, 10, 40], "yaw": 0.9, "pitch": 0.75, "distance": 420}', "--width", "1400", "--height", "900"),
+                pool.submit(photo, copy, tmp, "head", "--camera", '{"target": [80, 0, 30], "yaw": -0.7, "pitch": 0.45, "distance": 480}', "--width", "1400", "--height", "900"),
                 pool.submit(shot, act, "actuator-section.png", "--view", "front", "--section", "y=0,flip", *size),
                 pool.submit(run, [{"command": "motion.export_animation", "params": {"study": robot.STUDIES[0], "path": str(img / "trot.gif"), "samples": 23, "grid": False, "axes": False}}], src=copy)]
         findings("robot", draw_robot.main(rob, pdf / "RD-00-robot.pdf"))

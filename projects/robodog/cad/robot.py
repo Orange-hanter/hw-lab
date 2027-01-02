@@ -13,6 +13,7 @@ from dims import p  # noqa: E402
 from actuator import COLOR, boss_edges, bosses, insert, nth, paint, pol, xy  # noqa: E402
 import deck_parts  # noqa: E402
 import foot_parts as foot  # noqa: E402
+import kit_parts  # noqa: E402
 from sc import Script, circle, poly, rect, slot, turned  # noqa: E402
 
 COLOR.update(link="#e06c22", bay="#2f5d8c", foot="#26282b", cell="#3f6fb0")
@@ -138,6 +139,8 @@ def spine(s):
     s("solid.hole", sketch="Хребтина: мозг", thread="M3", name="Хребтина: M3 ×2 под плату управления")
     s.sketch("Хребтина: питание", *[("sketch.point", {"point": list(d.on_power(x, y))}) for x, y in d.POWER_HOLES], offset="SPINE_T/2")
     s("solid.hole", sketch="Хребтина: питание", thread="M3", name="Хребтина: M3 ×4 под плату питания")
+    s.sketch("Хребтина: голова", *[("sketch.point", {"point": list(q)}) for q in d.HEAD_HOLES], offset="SPINE_T/2")
+    s("solid.hole", sketch="Хребтина: голова", diameter="3.4 mm", name="Хребтина: Ø3,4 ×2 под голову")
     paint(s, ["Хребтина"], "alu", "Д16Т")
 
 
@@ -445,6 +448,7 @@ def build(actuator):
     rod(s)
     foot.build(s, group, std)
     deck_parts.build(s, group, std, spread)
+    kit_parts.build(s, group, std)
     s("component.activate", component="root")
     s("occurrence.move", occurrence="Рама:1", to_matrix=flat(PLATE), move_grounded=True)
     seen = {}
@@ -529,6 +533,8 @@ def joints(components):
         join("slider", f"{leg} стопа", [sh], [cap], up_v, limits=[[0, d.TRAVEL]])
         cable(s, leg, f, inside(hip, "Корпус мотора"), inside(knee, "Крышка"))
     join("rigid", "Площадка на раме", [occ["Рама:1"]], [occ[f"{deck_parts.DECK}:1"]], pos(0, 0, d.DECK_Z))
+    join("rigid", "Голова на раме", [occ["Рама:1"]], [occ[f"{kit_parts.HEAD}:1"]], pos(d.LIDAR_X, 0, d.SPINE_TOP))
+    join("rigid", "Кофры на площадке", [occ[f"{deck_parts.DECK}:1"]], [occ[f"{kit_parts.POUCHES}:1"]], pos(0, 0, d.DECK_TOP))
     studies(s)
     s("explode.create", name="Разнесённая нога", moves=[
         {"occurrence": occ[f"{n}:1"], "translate": at(leg_frames("FL")["thigh"], 0, 0, dz, 0)}
