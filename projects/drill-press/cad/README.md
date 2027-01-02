@@ -3,7 +3,8 @@
 `press.py` описывает детали и сборку, `draw.py` — чертежи, `export.py` — STL, STEP и картинки, `build.py` запускает всё и проверяет модель.
 Нужен SolidCraft (macOS). Помощники `sc.py` и `sheets.py` общие с [`robodog/cad`](../../robodog/cad/).
 
-`press.sc` в git не хранится (большой двоичный файл), создаётся командой `python3 cad/build.py`.
+`press.sc` в git не хранится (большой двоичный файл). Готовая модель, STL и STEP — в релизе
+[`drill-press-cad-revA`](https://github.com/Orange-hanter/hw-lab/releases/tag/drill-press-cad-revA); собрать самому — `python3 cad/build.py`.
 
 Проверки `build.py`:
 
