@@ -94,6 +94,27 @@ DECK_AT = (0.003, 0.003, 0.048)
 DECK_TOP = 0.054                   # seat of a module
 PAYLOAD_X, PAYLOAD_Y = (0.020, 0.070), 0.0125          # the centre of mass of a module stays in this rectangle of the deck: marked on the tray
 PAYLOAD = (0.5, (sum(PAYLOAD_X) / 2, 0.0, 0.090))      # the heaviest module, kg, and its centre of mass; sim/ also runs the corners
+# what can be added to the robot, each (kg, centre of mass): not part of M_BODY, sim/ walks with these sets
+HEAD = (0.040, (0.137, 0.0, 0.059))                    # neck 24 g, mask, screws, inserts, wires; checked by mech/build.py
+LIDARS = {"LD19": (0.047, (0.132, 0.0, 0.086)), "C1": (0.110, (0.132, 0.0, 0.088))}     # datasheets: STL-19P 45 g, RPLIDAR C1 110 g
+POUCH = (0.048, (0.045, 0.078, 0.014))                 # empty, the left one; the right one is at -Y
+CARGO_AT = (0.045, 0.083, -0.005)                      # middle of the pouch
+CARGO_MAX, CARGO_DIFF, CARGO_LEFT = 0.150, 0.050, 0.100          # kg: in one pouch; how much heavier the right one may be (the battery is there); alone in the left one
+HEAD_PAYLOAD = 0.35                                    # kg, module on the tray when the head is on
+
+
+def kit(lidar=None, left=None, right=None, module=None):
+    """Point loads of a set: lidar on the head, cargo in the pouches (None = no pouches), module (kg, x, y)."""
+    out = [HEAD, LIDARS[lidar]] if lidar else []
+    if left is not None:
+        for s, kg in ((1, left), (-1, right)):
+            out += [(m, (x, s * y, z)) for m, (x, y, z) in (POUCH, (kg, CARGO_AT)) if m]
+    return tuple(out + ([(module[0], (*module[1:], PAYLOAD[1][2]))] if module else []))
+
+
+KITS = {"head": kit("LD19"), "head C1, cargo 150+150 g": kit("C1", CARGO_MAX, CARGO_MAX), "head, cargo 100+150 g": kit("LD19", CARGO_MAX - CARGO_DIFF, CARGO_MAX),
+        "head, cargo 100+0 g": kit("LD19", CARGO_LEFT, 0), "pouches, cargo 150+150 g": kit(None, CARGO_MAX, CARGO_MAX),
+        "head C1, module 0.35 kg": kit("C1", module=(HEAD_PAYLOAD, PAYLOAD_X[1], -PAYLOAD_Y)), "head, module 0.35 kg": kit("LD19", module=(HEAD_PAYLOAD, PAYLOAD_X[0], -PAYLOAD_Y))}
 BODY_PARTS = ((M_FRAME, FRAME_AT), (M_BATTERY, BATTERY_AT), (M_ELEC, ELEC_AT), (M_POWER, POWER_AT), (M_SWITCH, SWITCH_AT), (M_DECK, DECK_AT))
 M_BODY = 4 * M_ACT + sum(m for m, _ in BODY_PARTS)
 M_TOTAL = M_BODY + 4 * (M_ACT + M_THIGH_LINK + M_SHANK)

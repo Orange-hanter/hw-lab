@@ -15,8 +15,8 @@ import sys
 from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, sin, tan
 from pathlib import Path
 
-from build123d import (Align, Box, CenterOf, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
-                       export_step, export_stl, extrude)
+from build123d import (Align, Axis, Box, CenterOf, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
+                       export_step, export_stl, extrude, fillet)
 from shapely import affinity
 from shapely.geometry import Point, Polygon
 
@@ -389,6 +389,7 @@ def spine():
         c -= [Pos(sx * 60, y, 0) * Box(34, 20, t) for y in (-19, 19)]
     c -= [Pos(x, y, 0) * Cylinder(1.7, t) for x, y in BAY_HOLES]
     c -= [Pos(0, y, 0) * Box(60, 18, t) for y in (-18, 18)]
+    c -= [Pos(x, z, 0) * Cylinder(1.7, t) for x, z in HEAD_HOLES]                        # M3, head
     c -= [Pos(BRAIN_X + x, 0, 0) * Cylinder(1.25, t) for x in (-36, 36)]                 # M3, brain carrier
     c -= [Pos(*on_power(x, y), 0) * Cylinder(1.25, t) for x, y in POWER_HOLES]           # M3, power board
     return c
@@ -404,6 +405,8 @@ def deck():
     l, w, t = DECK
     y0 = p.SPINE[1] * 500
     c = Pos(0, 0, DECK_Z) * Box(l, w, t, align=LOW) + block(EAR[0], EAR[1], w / 2 - 1, EAR[2], DECK_Z, DECK_TOP)
+    c += [block(SIDE[0], SIDE[1], *sorted((s * (w / 2 - 1), s * SIDE[2])), DECK_Z, DECK_TOP) for s in (-1, 1)]
+    c += [block(SIDE[0], SIDE[1], *sorted((s * (HOOK[0] + HOOK[1] + HOOK_SLOT), s * SIDE[2])), SIDE[3], DECK_Z) for s in (-1, 1)]
     c += block(-l / 2, l / 2, y0, y0 + FLANGE[0], FLANGE[1], DECK_Z)
     for x in RIBS:
         y1 = EAR[2] - 2 if EAR[0] < x < EAR[1] else w / 2 - 4
@@ -411,9 +414,12 @@ def deck():
         c += extrude(side, RIB_T)
     c += block(-BAY_REST[2], BAY_REST[2], *BAY_REST[:2], BAY[1] / 2, DECK_Z)
     c += block(-RIDGE[3], RIDGE[3], -y0 - RIDGE[0] - RIDGE[1], -y0 - RIDGE[0], RIDGE[2], DECK_Z)
+    locks = [(BAG_LOCK[0], s * BAG_LOCK[1]) for s in (-1, 1)]
     inserts = GRID + [(x, s * (RAIL[2] + RAIL[3]) / 2) for x in RAIL_SCREWS for s in (-1, 1)]
     c += holes(inserts, GRID_BOSS[0], GRID_BOSS[1], DECK_TOP - GRID_BOSS[1])
-    c -= holes(inserts, 4.0, 10, DECK_TOP - 8)
+    c += holes(locks, 7.0, GRID_BOSS[1], DECK_TOP - GRID_BOSS[1])
+    c -= holes(inserts + locks, 4.0, 10, DECK_TOP - 8)
+    c -= [block(a - HOOK_SLOT, b + HOOK_SLOT, *sorted((s * (HOOK[0] - 0.1), s * (HOOK[0] + HOOK[1] + HOOK_SLOT))), 0, DECK_TOP) for a, b in HOOKS for s in (-1, 1)]
     c -= holes(RELIEF, 13, t, DECK_Z)
     c -= block(*OPENING, 0, DECK_TOP)
     c -= cyl(ESTOP[2], t, *ESTOP[:2], DECK_Z)
@@ -445,6 +451,114 @@ def tray(shift=0.0):
     c -= holes([q for q in GRID if q != TRAY_LOCK], 3.4, t, TRAY_Z) + [cyl(3.4, 9, *TRAY_LOCK, DECK_TOP)]
     c -= [cyl(13, t, x, y, TRAY_Z) for x, y in RELIEF] + [block(*TRAY_WINDOW, 0, 99)] + [block(*q, TRAY_Z + t - MARK[1], 99) for q in mark()]
     return Pos(shift, 0, 0) * c
+
+
+def neck():
+    """Head: clip on the upper edge of the spine, plate for the lidar, wall for the mask. Printed upside down."""
+    x0, x1 = HEAD_X
+    half, z, t = HEAD_PLATE
+    y0 = p.SPINE[1] * 500 + CHEEK[0]
+    c = block(x0, x1 + FACE[1], -half, half, z, HEAD_TOP)
+    c += [block(x0, x1 + FACE[1], *sorted((s * y0, s * (y0 + CHEEK[1]))), SPINE_TOP + 0.1, z) + block(x0, x1 - 4, *sorted((s * y0, s * (y0 + CHEEK[1]))), CHEEK[2], SPINE_TOP + 0.2) for s in (-1, 1)]
+    c += block(x0, x1, -y0 - 0.5, y0 + 0.5, SPINE_TOP, SPINE_TOP + 3)                                       # sits on the edge
+    c += block(x1, x1 + FACE[1], -FACE[2], FACE[2], FACE[3], z + 1)
+    for x in HEAD_BRACES:
+        for s in (-1, 1):
+            c += extrude(Plane.YZ.offset(x - BRACE_T / 2) * flat((s * y0, z + 1), (s * y0, SPINE_TOP + 3), (s * (half - 3), z - 2), (s * (half - 3), z + 1)), BRACE_T)
+    c -= [Pos(x, 0, h) * Rot(90, 0, 0) * Cylinder(1.7, 30) for x, h in HEAD_HOLES]
+    c -= holes([(LIDAR_X + x, y) for x, y in (*LD19, *C1)], LIDAR_HOLE, t, z) + [cyl(WIRE_HOLE[1], t, WIRE_HOLE[0], s * 12, z) for s in (-1, 1)]
+    c -= [cyl(16, t, 143, s * 14, z) for s in (-1, 1)]                                                       # lighter, wires of the camera
+    w, a, b = FACE_WINDOW
+    c -= block(x1 - 3, x1 + 9, -w, w, a, b)
+    c -= [Pos(x1 - 1, y, h) * Rot(0, 90, 0) * cyl(1.7, 9) for y, h in MASK_SCREWS]
+    c -= block(*CHEEK_GAP, -30, 30, 0, SPINE_TOP)
+    return c - block(118, 146, -30, 30, SPINE_TOP + 5, z - 5)                                                # window for the wires
+
+
+def mask():
+    """Front plate for a camera or a range sensor: the part to print again for another sensor."""
+    w, z0, z1, t = MASK
+    x = FACE[0] + FACE[1]
+    c = block(x, x + t, -w, w, z0, z1)
+    e, a, b = MASK_EYE
+    c -= block(x, x + t, -e, e, a, b)
+    c -= [Pos(x - 1, y, h) * Rot(0, 90, 0) * cyl(2.4, 9) for y, h in MASK_SCREWS]
+    y0, y1, d, rows = MASK_SLOTS
+    return c - [block(x, x + t, *sorted((s * y0, s * y1)), h - d / 2, h + d / 2) for h in rows for s in (-1, 1)]
+
+
+def lidar(body):
+    """Envelope of a lidar on the head."""
+    a, d, h, top, _ = body
+    c = Pos(LIDAR_X, 0, HEAD_TOP) * Box(a, a, h, align=LOW) + cyl(d, top, LIDAR_X, 0, HEAD_TOP)
+    return c + (Pos(LIDAR_X - 8.53, 0, HEAD_TOP) * Box(7.2, 54, 2, align=LOW) if body is LD19_BODY else [])
+
+
+def bag(side=1, room=False):
+    """Cheek pouch: hooks into the deck, opens upwards. Printed with the mouth down. room: the space inside."""
+    x0, x1, y0, y1, z0, z1, w = BAG
+    s, r = BAG_SLOPE, BAG_ROUND
+
+    def shell(g, top):
+        outer = extrude(flat((x0 + g, y0 + g), (x1 - g, y0 + g), (x1 - g, y1 - g), (x0 + g, y1 - g)), z1 - z0 + 20)
+        outer = Pos(0, 0, z0 + g) * fillet([e for e in outer.edges().filter_by(Axis.Z) if e.center().Y > (y0 + y1) / 2], r - g)
+        keep = Plane.YZ.offset(x0) * flat((y0 - 1, z0 - 1), (y1 - s - g * 0.414, z0 - 1), (y1 - s - g * 0.414, z0 + g), (y1 - g, z0 + s + g * 0.414), (y1 + 1, z0 + s + g * 0.414), (y1 + 1, top), (y0 - 1, top))
+        return outer & extrude(keep, x1 - x0)
+    c = shell(0, z1)
+    inside = shell(w, z1 + 1)
+    if room:
+        return inside & block(x0, x1, y0, y1, z0, z1)
+    c -= inside
+    c += block(HOOKS[0][0] - 2, HOOKS[1][1] + 2, y0, y0 + BAG_BACK[0], BAG_BACK[1], z1)
+    c += [cyl(6, 9, x, y, z1 - 9) + block(*sorted((x, x0 + 0.2 if x < 45 else x1 - 0.2)), y - 1.5, y + 1.5, z1 - 9, z1) for x, y in LIP_POSTS]
+    c &= shell(0, z1)
+    c -= [cyl(1.7, 8, x, y, z1 - 8) for x, y in LIP_POSTS]
+    c += block(HOOKS[0][0], HOOKS[1][1], HOOK[0], y0 + 1, z1 - BRIDGE, z1)
+    c += [block(a, b, HOOK[0], HOOK[0] + HOOK[1], HOOK[2], z1 - BRIDGE + 0.1) for a, b in HOOKS]
+    c -= cyl(3.4, 9, *BAG_LOCK, z1 - 5)
+    c -= [block(x - STRAP[3] / 2, x + STRAP[3] / 2, y0 - 1, y0 + 4, z - STRAP[2] / 2, z + STRAP[2] / 2) for x in STRAP[:2] for z in STRAP[4]]
+    return c if side > 0 else c.mirror(Plane.XZ)
+
+
+def lips(side=1):
+    """Elastic mouth of the pouch: two rows of flaps that close behind the hand. TPU."""
+    x0, x1, y0, y1, _, z1, _ = BAG
+    c = extrude(Plane.XY.offset(z1) * flat((x0, y0), (x1, y0), (x1, y1), (x0, y1)), LIP_T)
+    c = fillet([e for e in c.edges().filter_by(Axis.Z) if e.center().Y > 80], BAG_ROUND)
+    m, mid, a, b, w = LIP_CUT
+    c -= block(x0 + m, x1 - m, mid - w / 2, mid + w / 2, 0, 99)
+    c -= [block(x - w / 2, x + w / 2, a, b, 0, 99) for x in cuts()]
+    c -= holes(LIP_POSTS, 2.3, 9, z1 - 1)
+    return c if side > 0 else c.mirror(Plane.XZ)
+
+
+def kit_check(leg):
+    """Head and pouches against the robot, the swept legs and the way in and out."""
+    plate, y = Rot(90, 0, 0), p.SPINE[1] * 500
+    fixed = {"spine": plate * leg["spine"], "bay": plate * Pos(0, 0, y) * leg["bay"], "plate": plate * Pos(BRAIN_X, 0, -y) * Rot(180, 0, 0) * leg["plate"], "power board": power_board(),
+             "deck": leg["deck"], "rail": rail(1), "rail right": rail(-1), "tray": leg["tray"], "STOP button": cyl(28, 9, *ESTOP[:2], DECK_TOP + 11) + cyl(16, 35, *ESTOP[:2], DECK_Z - 24)}
+    kit = {"neck": leg["neck"], "mask": leg["mask"], "pouch": bag(1), "pouch right": bag(-1), "mouth": lips(1), "mouth right": lips(-1)}
+    bad = [m for m in clash({**fixed, **kit}) if any(k in m for k in kit)]
+    if abs((got := bag(room=True).volume / 1e6) - POUCH_L) > 0.01:
+        bad.append(f"a pouch holds {got:.3f} l, dims.py says {POUCH_L}")
+    a, both = p.ACT_L * 1000, {**kit, "lidar LD19": lidar(LD19_BODY), "lidar C1": lidar(C1_BODY)}
+    for sx in (-1, 1):                                          # actuators with everything that turns on them, both sides
+        for s in (-1, 1):
+            hip = Pos(sx * p.HIP_X * 1000, s * y, 0) * Rot(-90 * s, 0, 0)
+            for what, v in (("hip actuator", hip * (cyl(OD + 0.6, a) + holes(polar(4, BOLT_R, pi / 4), BOSS, a) + Rot(0, 0, -90 * s) * Pos(21, 0, SADDLE[0][1]) * Box(42, SADDLE_W, 20, align=LOW) + Rot(0, 0, -90 * s) * Pos(TAB_R / 2, 0, 0) * Box(TAB_R, TAB_W, FLOOR, align=LOW))), ("knee actuator", hip * cyl(2 * KNEE_SWEEP, a, z=a)), ("thigh", hip * cyl(290, 30, z=2 * a - 6))):
+                for k, q in both.items():
+                    if (got := v & q) and sum(i.volume for i in got.solids()) > 0.5:
+                        bad.append(f"{k} is in the way of the {what}")
+    for k, v in (("lidar LD19", lidar(LD19_BODY)), ("lidar C1", lidar(C1_BODY))):
+        if (got := v & (leg["neck"] + tray(TRAY_SHIFT))) and sum(i.volume for i in got.solids()) > 0.5:
+            bad.append(f"{k} touches the neck or the tray on its way out")
+    if (got := (leg["neck"] + leg["mask"]) & tray(TRAY_SHIFT)) and sum(i.volume for i in got.solids()) > 0.5:
+        bad.append("the tray cannot come out past the head")
+    for h in (5, 20, 40, 60, 90):                               # the pouch goes in from above
+        for k in ("deck", "rail", "spine", "STOP button"):
+            if (got := (Pos(0, 0, h) * bag(1)) & fixed[k]) and sum(i.volume for i in got.solids()) > 0.5:
+                bad.append(f"pouch {h} mm above its place meets the {k}")
+    return bad
 
 
 def power_board():
@@ -615,15 +729,16 @@ def main():
     L1 = p.L1 * 1000
     leg = {"thigh": thigh(), "crank": crank(), "shank": shank(), "sole": sole(), "cap": cap(), "clamp": clamp(), "rod": rod(), "spine": spine(),
            "bay": bay(), "plate": brain_plate(), "knee_pad": knee_pad(), "bench_gusset": gusset()}
-    leg |= {"deck": deck(), "rail": rail(), "tray": tray()}
+    leg |= {"deck": deck(), "rail": rail(), "tray": tray(), "neck": neck(), "mask": mask(), "bag": bag(), "lips": lips()}
     bad += deck_check(leg)
+    bad += kit_check(leg)
     bad += leg_check(leg)
     bad += stop_check(stops, leg)
     printed = {**{k: v for k, v in act.items() if k not in ("planet1", "planet2")}, **stops, **leg}
-    rho = {"sole": 1.21e-3, "hip_pad": 1.21e-3, "knee_pad": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
+    rho = {"lips": 1.21e-3, "sole": 1.21e-3, "hip_pad": 1.21e-3, "knee_pad": 1.21e-3, "spine": 2.78e-3, "rod": 2.78e-3, "hub": 2.78e-3}
     print("| part | per robot | mass, g (solid) | size, mm |\n|---|---|---|---|")
     count = {"planet0": 24, "thigh": 4, "crank": 4, "shank": 4, "sole": 4, "cap": 4, "clamp": 4, "rod": 4, "spine": 1, "bay": 1, "plate": 1,
-             "cover": 4, "cover_left": 2, "cover_right": 2, "ring": 4, "ring_hip": 4, "hip_pad": 4, "knee_pad": 4, "deck": 1, "rail": 2, "tray": 1, "bench_gusset": 0}
+             "cover": 4, "cover_left": 2, "cover_right": 2, "ring": 4, "ring_hip": 4, "hip_pad": 4, "knee_pad": 4, "deck": 1, "rail": 2, "tray": 1, "neck": 1, "mask": 1, "bag": 2, "lips": 2, "bench_gusset": 0}
     total = 0.0
     for k, v in printed.items():
         if not v.is_valid:
@@ -641,13 +756,16 @@ def main():
                            ("shank", sum(leg_g[2:]) + 2.0, p.M_SHANK * 1000),                                     # board, spring, screws 2 g
                            ("cap with its sole", leg_g[3] + leg_g[4] + 0.5, p.M_CAP * 1000),
                            ("spine with bay and screws", leg["spine"].volume * 2.78e-3 + leg["bay"].volume * 1.27e-3 + 20, p.M_FRAME * 1000),
-                           ("deck with rails, tray, 16 inserts, screws", (leg["deck"].volume + 2 * leg["rail"].volume + leg["tray"].volume) * 1.27e-3 + 16, p.M_DECK * 1000)):
+                           ("neck and mask with screws, inserts and wires", (leg["neck"].volume + leg["mask"].volume) * 1.27e-3 + 12, p.HEAD[0] * 1000),
+                           ("pouch with its mouth and screws", leg["bag"].volume * 1.27e-3 + leg["lips"].volume * 1.21e-3 + 3, p.POUCH[0] * 1000),
+                           ("deck with rails, tray, 18 inserts, screws", (leg["deck"].volume + 2 * leg["rail"].volume + leg["tray"].volume) * 1.27e-3 + 16, p.M_DECK * 1000)):
         print(f"mass of {what}: {got:.0f} g, params.py has {lim:.0f} g")
         if got > lim * 1.03:
             bad.append(f"{what} is heavier than in params.py")
     world = Rot(90, 0, 0)
     for what, got, at in (("spine with bay", [(world * leg["spine"], 2.78), (world * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"], 1.27)], p.FRAME_AT),
-                          ("deck with rails and tray", [(v, 1.27) for v in (leg["deck"], rail(1), rail(-1), leg["tray"])], p.DECK_AT)):
+                          ("deck with rails and tray", [(v, 1.27) for v in (leg["deck"], rail(1), rail(-1), leg["tray"])], p.DECK_AT),
+                          ("neck and mask", [(leg["neck"], 1.27), (leg["mask"], 1.27)], p.HEAD[1]), ("pouch", [(leg["bag"], 1.27), (leg["lips"], 1.21)], p.POUCH[1])):
         m = sum(v.volume * r for v, r in got)
         c = [sum(v.volume * r * tuple(v.center(CenterOf.MASS))[k] for v, r in got) / m for k in range(3)]
         print(f"centre of mass of {what}: " + "; ".join(f"{v:.1f}" for v in c) + " mm, params.py has " + "; ".join(f"{1000 * v:.1f}" for v in at))
