@@ -26,8 +26,13 @@ jobs:
       - uses: actions/checkout@v7
       - run: make -C projects/robodog/firmware test
       - run: make -C projects/pt100-4-20-mcu/firmware test
-      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi
+      - run: make -C projects/drill-press/firmware test
+      - run: python3 projects/drill-press/firmware/gen_params.py --check && python3 projects/drill-press/check.py
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
       - run: make -C projects/pt100-4-20-mcu/firmware
+      - run: |
+          git clone -q --depth 1 --branch 2.2.0 https://github.com/raspberrypi/pico-sdk "$RUNNER_TEMP/pico-sdk"
+          PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" make -C projects/drill-press/firmware uf2
 
   boards:
     name: ${{ matrix.check }} ${{ matrix.board }}
@@ -40,7 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         check: [check]
-        board: [pt100-4-20, pt100-4-20-head, pt100-4-20-mcu]
+        board: [pt100-4-20, pt100-4-20-head, pt100-4-20-mcu, drill-press-ctl]
         # parts still being chosen or no layout yet: only the schematic is checked
         include:
           - {check: erc, board: example-led}
@@ -54,3 +59,5 @@ jobs:
           cfg="$HOME/.config/kicad/10.0"; mkdir -p "$cfg"
           cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$cfg/"
       - run: ./hw ${{ matrix.check }} ${{ matrix.board }}
+      - run: python3 projects/drill-press-ctl/check_netlist.py
+        if: matrix.board == 'drill-press-ctl'

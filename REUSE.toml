@@ -8,7 +8,7 @@ SPDX-License-Identifier = "CERN-OHL-P-2.0"
 
 # Software: tools, generators, simulation, firmware
 [[annotations]]
-path = ["**.py", "**.c", "**.h", "**.ld", "**.sh", "**/Makefile", "hw", "tools/**", ".github/**", ".gitignore", ".gitattributes", "REUSE.toml"]
+path = ["**.py", "**.c", "**.h", "**.ld", "**.sh", "**/Makefile", "**/CMakeLists.txt", "hw", "tools/**", ".github/**", ".gitignore", ".gitattributes", "REUSE.toml"]
 SPDX-FileCopyrightText = "2026 Daniil Akhramiuk (LianTech)"
 SPDX-License-Identifier = "MIT"
 

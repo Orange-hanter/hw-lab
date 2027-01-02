@@ -35,6 +35,18 @@ check them. Documentation is in Russian; hardware is CERN-OHL-P-2.0, code is MIT
   </tr>
   <tr>
     <td width="50%" align="center">
+      <a href="projects/drill-press/"><img src="projects/drill-press/docs/card.jpg" alt="drill-press"></a><br>
+      <b><a href="projects/drill-press/">drill-press</a></b> — сверлильная головка на стойку из шуруповёрта 18 В, смета $373<br>
+      <sub>CAD с чертежами · Raspberry Pi Pico · резьба М3–М8 · прошивка с тестами</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="projects/drill-press-ctl/"><img src="projects/drill-press-ctl/docs/card.jpg" alt="drill-press-ctl"></a><br>
+      <b><a href="projects/drill-press-ctl/">drill-press-ctl</a></b> — плата управления станком, 110 × 90 мм<br>
+      <sub>аварийный стоп без участия прошивки · схема, PCB</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
       <a href="projects/pt100-4-20-mcu/"><img src="projects/pt100-4-20-mcu/docs/card.jpg" alt="pt100-4-20-mcu"></a><br>
       <b><a href="projects/pt100-4-20-mcu/">pt100-4-20-mcu</a></b> — Pt100 → 4–20 мА, цифровой, Ø44 мм<br>
       <sub>ADS1220 + PY32F002A + XTR115 · схема, PCB, прошивка</sub>
