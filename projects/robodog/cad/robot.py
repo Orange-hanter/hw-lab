@@ -61,6 +61,7 @@ def at(m, x=0.0, y=0.0, z=0.0, w=1):
     return [m[i][0] * x + m[i][1] * y + m[i][2] * z + m[i][3] * w for i in range(3)]
 
 
+CRADLE = [1000 * p.BATTERY_AT[0] + i * (d.BATTERY[0] / 2 + 3) for i in (-1, 1)]       # ribs at both ends of the battery
 PLATE = rot("x", pi / 2)                                      # spine and bay: local z = -Y of the world
 
 
@@ -154,7 +155,7 @@ def bay(s):
     s.extrude("Отсек: бобышки", "Отсек: бобышки ×6", "9 mm", profiles=[{"point": [x - (1 if x > 0 else -1 if x < 0 else 0), y - (1 if y > 0 else -1)]} for x, y in d.BAY_HOLES])
     s.sketch("Отсек: втулки", *[("sketch.point", {"point": list(q)}) for q in d.BAY_HOLES], offset="SPINE_T/2")
     s("solid.hole", sketch="Отсек: втулки", diameter="4 mm", depth="7 mm", name="Отсек: под втулки M3 ×6")
-    s.sketch("Отсек: ложемент", *[rect(x - 0.8, -41.2, x + 0.8, 41.2) for x in (-56, 56)], offset=f"SPINE_T/2 + BAY_W - BAY_T")
+    s.sketch("Отсек: ложемент", *[rect(x - 0.8, -41.2, x + 0.8, 41.2) for x in CRADLE], offset=f"SPINE_T/2 + BAY_W - BAY_T")
     s.extrude("Отсек: ложемент", "Отсек: рёбра под батарею", "14 mm", direction="negative")
     s.sketch("Отсек: вентиляция", *[slot((x - 9, y), (x + 9, y), 5) for x in (-42, -14, 14, 42) for y in (-26, 0, 26)], offset="SPINE_T/2 + BAY_W")
     s.extrude("Отсек: вентиляция", "Отсек: щели ×12", "3 mm", "cut", direction="negative")
@@ -194,9 +195,11 @@ def frame(s):
     spine(s)
     bay(s)
     s.part("Батарея 3S", "3S-2200", "Аккумулятор 3S 2200 мА·ч 40C (габарит ~106×34×26, проверить)", purchased=True, parent="Рама")
-    s.sketch("Батарея: контур", rect(-53, -17, 53, 17), offset=f"{z + 13} mm")
-    s.extrude("Батарея: контур", "Батарея: корпус", "26 mm", "new", body_name="Батарея 3S")
-    s("solid.fillet", edges=[[i * 53, j * 17, z + 26] for i in (-1, 1) for j in (-1, 1)], radius="4 mm", body="Батарея 3S", name="Батарея: углы")
+    bl, bh, bw = d.BATTERY
+    bx, by = 1000 * p.BATTERY_AT[0], -1000 * p.BATTERY_AT[1]
+    s.sketch("Батарея: контур", rect(bx - bl / 2, -bh / 2, bx + bl / 2, bh / 2), offset=f"{by - bw / 2} mm")
+    s.extrude("Батарея: контур", "Батарея: корпус", f"{bw} mm", "new", body_name="Батарея 3S")
+    s("solid.fillet", edges=[[bx + i * bl / 2, j * bh / 2, by] for i in (-1, 1) for j in (-1, 1)], radius="4 mm", body="Батарея 3S", name="Батарея: углы")
     s("material.create", name="Жгут (экв.)", density_g_cm3=1.06)            # 2 x 18 AWG silicone + 3 x 26 AWG, about 30 g/m
     s("material.create", name="Батарея (экв.)", density_g_cm3=2.05)
     paint(s, ["Батарея 3S"], "cell", "Батарея (экв.)")

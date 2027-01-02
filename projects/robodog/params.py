@@ -81,11 +81,21 @@ M_CAP = 0.011                      # part of it: slides on the spring
 M_BATTERY = 0.190
 M_FRAME = 0.257                    # spine, battery bay, screws, bumpers of the hips
 M_ELEC = 0.120                     # brain, wiring, connectors
-M_POWER = 0.065                    # power board 32 g, standoffs and screws 8 g, emergency stop and main switch 25 g
+M_POWER = 0.040                    # power board 32 g, standoffs and screws 8 g
+M_SWITCH = 0.025                   # emergency stop and main switch
 M_DECK = 0.190                     # module deck with rails, tray, inserts
-DECK_H, DECK_TOP = 0.046, 0.054    # above the hip axes: centre of mass of the deck, seat of a module
-PAYLOAD = (0.5, 0.090)             # the heaviest module, kg, and the height of its centre above the hip axes: checked in sim/
-M_BODY = 4 * M_ACT + M_BATTERY + M_FRAME + M_ELEC + M_POWER + M_DECK
+# centres of mass, m: X forward, Y left, Z up from the middle of the hip axes. FRAME_AT and DECK_AT are checked by mech/build.py
+BATTERY_AT = (0.028, -0.0175, 0.0) # the bay is on the right of the spine; as far ahead and as close to the spine as it goes: saves 0.5 A rms
+FRAME_AT = (0.0, -0.005, 0.0)
+ELEC_AT = (0.005, 0.002, 0.0)      # brain plate 24 g at X 26 mm, wiring taken in the middle
+POWER_AT = (-0.062, 0.013, -0.002)
+SWITCH_AT = (-0.012, 0.064, 0.049)
+DECK_AT = (0.003, 0.003, 0.048)
+DECK_TOP = 0.054                   # seat of a module
+PAYLOAD_X, PAYLOAD_Y = (0.020, 0.070), 0.0125          # the centre of mass of a module stays in this rectangle of the deck: marked on the tray
+PAYLOAD = (0.5, (sum(PAYLOAD_X) / 2, 0.0, 0.090))      # the heaviest module, kg, and its centre of mass; sim/ also runs the corners
+BODY_PARTS = ((M_FRAME, FRAME_AT), (M_BATTERY, BATTERY_AT), (M_ELEC, ELEC_AT), (M_POWER, POWER_AT), (M_SWITCH, SWITCH_AT), (M_DECK, DECK_AT))
+M_BODY = 4 * M_ACT + sum(m for m, _ in BODY_PARTS)
 M_TOTAL = M_BODY + 4 * (M_ACT + M_THIGH_LINK + M_SHANK)
 
 # ---------------------------------------------------------------- control

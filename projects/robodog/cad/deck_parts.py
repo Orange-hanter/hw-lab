@@ -93,6 +93,8 @@ def tray(s):
     cylinders(s, "Каретка: сетка Ø3,4", d.GRID, 3.4, d.DECK_TOP, z + t)
     cylinders(s, "Каретка: облегчение", d.RELIEF, 13, z, z + t)
     box(s, "Каретка: окно под кабель", *d.TRAY_WINDOW, d.DECK_TOP, z + t)
+    for i, q in enumerate(d.mark()):
+        box(s, f"Каретка: риска {i + 1}", *q, z + t - d.MARK[1], z + t)
     paint(s, ["Каретка"], "shell", "PETG")
 
 

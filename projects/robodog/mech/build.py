@@ -15,7 +15,7 @@ import sys
 from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, sin, tan
 from pathlib import Path
 
-from build123d import (Align, Box, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
+from build123d import (Align, Box, CenterOf, Compound, Cylinder, Face, Plane, Polyline, Pos, Rot, Sphere, Wire,
                        export_step, export_stl, extrude)
 from shapely import affinity
 from shapely.geometry import Point, Polygon
@@ -443,7 +443,7 @@ def tray(shift=0.0):
     c += cyl(9, r, *TRAY_LOCK, DECK_TOP)
     c -= [block(x - TRAY_SHIFT - LIP[0] / 2 - 0.75, x - TRAY_SHIFT + LIP[0] / 2 + 0.75, *sorted((s * w, s * (w - LIP[1] - 0.6))), 0, 99) for x in LIPS for s in (-1, 1)]
     c -= holes([q for q in GRID if q != TRAY_LOCK], 3.4, t, TRAY_Z) + [cyl(3.4, 9, *TRAY_LOCK, DECK_TOP)]
-    c -= [cyl(13, t, x, y, TRAY_Z) for x, y in RELIEF] + [block(*TRAY_WINDOW, 0, 99)]
+    c -= [cyl(13, t, x, y, TRAY_Z) for x, y in RELIEF] + [block(*TRAY_WINDOW, 0, 99)] + [block(*q, TRAY_Z + t - MARK[1], 99) for q in mark()]
     return Pos(shift, 0, 0) * c
 
 
@@ -460,7 +460,7 @@ def deck_check(leg):
     plate = Rot(90, 0, 0)
     y = p.SPINE[1] * 500
     fixed = {"spine": plate * leg["spine"], "bay": plate * Pos(0, 0, y) * leg["bay"], "plate": plate * Pos(BRAIN_X, 0, -y) * Rot(180, 0, 0) * leg["plate"],
-             "power board": power_board(), "deck": leg["deck"], "rail": rail(1), "rail right": rail(-1), "tray": leg["tray"]}
+             "power board": power_board(), "battery": Pos(*(1000 * v for v in p.BATTERY_AT)) * Box(BATTERY[0], BATTERY[2], BATTERY[1]), "deck": leg["deck"], "rail": rail(1), "rail right": rail(-1), "tray": leg["tray"]}
     bad = clash(fixed)
     rails = Compound(children=[rail(1), rail(-1)])
     for i in range(5):
@@ -645,6 +645,14 @@ def main():
         print(f"mass of {what}: {got:.0f} g, params.py has {lim:.0f} g")
         if got > lim * 1.03:
             bad.append(f"{what} is heavier than in params.py")
+    world = Rot(90, 0, 0)
+    for what, got, at in (("spine with bay", [(world * leg["spine"], 2.78), (world * Pos(0, 0, p.SPINE[1] * 500) * leg["bay"], 1.27)], p.FRAME_AT),
+                          ("deck with rails and tray", [(v, 1.27) for v in (leg["deck"], rail(1), rail(-1), leg["tray"])], p.DECK_AT)):
+        m = sum(v.volume * r for v, r in got)
+        c = [sum(v.volume * r * tuple(v.center(CenterOf.MASS))[k] for v, r in got) / m for k in range(3)]
+        print(f"centre of mass of {what}: " + "; ".join(f"{v:.1f}" for v in c) + " mm, params.py has " + "; ".join(f"{1000 * v:.1f}" for v in at))
+        if max(abs(v - 1000 * w) for v, w in zip(c, at)) > 2:
+            bad.append(f"the centre of mass of the {what} is not where params.py has it")
     print(f"\nmade parts of one actuator {one:.0f} g, all made parts of the robot {total:.0f} g")
 
     if bad:
