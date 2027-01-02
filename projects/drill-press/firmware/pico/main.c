@@ -1,4 +1,4 @@
-/* Port of the drill press core to the Raspberry Pi Pico on the board drill-press-ctl. Pins: projects/drill-press-ctl/docs/requirements.md
+/* Port of the drill press core to the Raspberry Pi Pico on the board drill-press-ctl. Pins: projects/drill-press-ctl/check_netlist.py
  *
  * 1 kHz timer interrupt: ADC, buttons, encoder, press_step(), PWM.
  * Main loop: display, settings in flash, telemetry on UART0 (115200), watchdog.
@@ -10,6 +10,7 @@
 #include "hardware/flash.h"
 #include "hardware/gpio.h"
 #include "hardware/i2c.h"
+#include "hardware/irq.h"
 #include "hardware/pwm.h"
 #include "hardware/spi.h"
 #include "hardware/sync.h"
@@ -214,6 +215,7 @@ int main(void)
     press_init(&press, load());
     for (unsigned ch = 0; ch < N_CH; ch++) raw[ch] = adc_read_ch(ch);
     gpio_set_irq_enabled_with_callback(PIN_HALL, GPIO_IRQ_EDGE_FALL, true, &on_hall);
+    irq_set_priority(IO_IRQ_BANK0, PICO_HIGHEST_IRQ_PRIORITY);      /* before the control step, which would delay the time stamp */
     static struct repeating_timer timer;
     add_repeating_timer_us(-1000000 / CTRL_HZ, tick, NULL, &timer);
     watchdog_enable(300, true);
