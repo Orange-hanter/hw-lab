@@ -18,7 +18,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")          # threads only slow these
 import numpy as np  # noqa: E402
 from scipy.optimize import minimize  # noqa: E402
 
-from dims import (BOLT_R, DECK, DECK_TOP, DECK_Z, EAR, LIP, BOSS, CABLE_D, CABLE_L, CABLE_START, CRANK, FIN_R, FIN_W, FLOOR, FOOT_TIES, FOOT_WIRE, FOOT_WIRE_L, KNEE_MID, OD, ROD_T, ROD_Z,
+from dims import (BAG, BOLT_R, C1_BODY, DECK, DECK_TOP, DECK_Z, EAR, LIP, BOSS, CABLE_D, CABLE_L, CABLE_START, CRANK, FIN_R, FIN_W, FLOOR, FOOT_TIES, FOOT_WIRE, FOOT_WIRE_L, FACE, HEAD_PLATE, HEAD_TOP, HEAD_X, HOOK, KNEE_MID, OD, ROD_T, ROD_Z,
                   SADDLE_TILT, STOP_GAP, TAB_R, THIGH_T, Z_CAN, Z_TOP, hip_lugs, p)  # noqa: E402
 
 N = 60
@@ -122,12 +122,16 @@ def foot_loop(knee, x0):
 
 
 def deck_gap(x):
-    """Least distance from a loop of any leg to the deck with the rails and to its place for the controls. World: X = +-HIP_X + y, |Y|, Z = x."""
+    """Least distance from a loop of any leg to the deck with the rails, its place for the controls, a pouch and the head with the widest lidar.
+    World: X = +-HIP_X + y, |Y|, Z = x."""
+    rails = (0, DECK_Z, DECK_TOP + 9 + LIP[2])
+    boxes = ((-DECK[0] / 2, DECK[0] / 2, DECK[1] / 2, *rails), (EAR[0], EAR[1], EAR[2], *rails), (BAG[0], BAG[1], BAG[3], HOOK[0], BAG[4], BAG[5] + 3),
+             (HEAD_X[0], FACE[0] + FACE[1] + 2, HEAD_PLATE[0], 0, HEAD_PLATE[1] - 21, HEAD_TOP + C1_BODY[3]))
     y, z, gap = p.SPINE[1] * 500 + x[:, 2], x[:, 0], 1e9
     for hip in (-1000 * p.HIP_X, 1000 * p.HIP_X):
-        for x0, x1, y1 in ((-DECK[0] / 2, DECK[0] / 2, DECK[1] / 2), (EAR[0], EAR[1], EAR[2])):
+        for x0, x1, y1, y0, z0, z1 in boxes:
             w = hip + x[:, 1]
-            out = [np.maximum(np.maximum(lo - v, v - hi), 0) for v, lo, hi in ((w, x0, x1), (y, 0, y1), (z, DECK_Z, DECK_TOP + 9 + LIP[2]))]
+            out = [np.maximum(np.maximum(lo - v, v - hi), 0) for v, lo, hi in ((w, x0, x1), (y, y0, y1), (z, z0, z1))]
             gap = min(gap, np.sqrt(sum(o**2 for o in out)).min() - R)
     return gap
 
@@ -149,7 +153,7 @@ def report(x, q):
 def main():
     bad = 0
     lo, hi = p.HIP_RANGE[0] - 2 * STOP_GAP, p.HIP_RANGE[1] + 2 * STOP_GAP
-    print("| hip, deg | length, mm | bend radius, mm | stands out to r, mm | to the stops, mm | to the deck, mm |\n|---|---|---|---|---|---|")
+    print("| hip, deg | length, mm | bend radius, mm | stands out to r, mm | to the stops, mm | to the deck, head, pouch, mm |\n|---|---|---|---|---|---|")
     for q in np.linspace(lo, hi, 12):
         x = loop(q)
         l, rad, far, dep, near = report(x, q)

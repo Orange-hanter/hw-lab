@@ -190,20 +190,24 @@ SCENARIOS = {   # name: (world, [(seconds, kwargs)], (vx, wz) expected over the 
     "off a 25 mm edge": (dict(drop=0.025), WALK, (0.3, 0)),
     "no sensors": (dict(sensor=BLIND), WALK, (0.3, 0)),
     "sensor FL stuck pressed": (dict(sensor={0: p.FOOT_TRAVEL}), WALK, (0.3, 0)),
-    "load: trot 0.3 m/s": (dict(payload=p.PAYLOAD), WALK, (0.3, 0)),
-    "load: trot 0.6 m/s": (dict(payload=p.PAYLOAD), [(1, {}), (6, dict(vx=0.6))], (0.6, 0)),
-    "load: turn, command 0.5 rad/s": (dict(payload=p.PAYLOAD), [(1, {}), (6, dict(wz=0.5))], (0, 0.41)),
-    "load: slope 4 deg": (dict(payload=p.PAYLOAD, tilt_deg=4), WALK, (0.3, 0)),          # at 6 deg it climbs, but drifts at 0.05-0.08 rad/s
-    "load: side push 1.2 N*s": (dict(payload=p.PAYLOAD), [(1, {}), (6, dict(vx=0.3, push=(2, (0, 12), 0.1)))], (0.3, 0)),
-    "load: 15 mm steps": (dict(payload=p.PAYLOAD, rough=0.015), WALK, (0.3, 0)),
-    "load: walk and stop": (dict(payload=p.PAYLOAD), [(1, {}), (3, dict(vx=0.4)), (3, {})], (0, 0)),
+    "load: trot 0.3 m/s": (dict(payload=(p.PAYLOAD,)), WALK, (0.3, 0)),
+    "load: trot 0.6 m/s": (dict(payload=(p.PAYLOAD,)), [(1, {}), (6, dict(vx=0.6))], (0.6, 0)),
+    "load: turn, command 0.5 rad/s": (dict(payload=(p.PAYLOAD,)), [(1, {}), (6, dict(wz=0.5))], (0, 0.41)),
+    "load: slope 4 deg": (dict(payload=(p.PAYLOAD,), tilt_deg=4), WALK, (0.3, 0)),          # at 6 deg it climbs, but drifts at 0.05-0.08 rad/s
+    "load: side push 1.2 N*s": (dict(payload=(p.PAYLOAD,)), [(1, {}), (6, dict(vx=0.3, push=(2, (0, 12), 0.1)))], (0.3, 0)),
+    "load: 15 mm steps": (dict(payload=(p.PAYLOAD,), rough=0.015), WALK, (0.3, 0)),
+    "load: walk and stop": (dict(payload=(p.PAYLOAD,)), [(1, {}), (3, dict(vx=0.4)), (3, {})], (0, 0)),
     "sensor RR stuck open": (dict(sensor={3: 0.0}), WALK, (0.3, 0)),
 }
 for x in p.PAYLOAD_X:                                    # the same with the module in the corners of its place
     for y in (-p.PAYLOAD_Y, p.PAYLOAD_Y):
         for n in [n for n in SCENARIOS if n.startswith("load: ") and "stop" not in n]:
             w, s, want = SCENARIOS[n]
-            SCENARIOS[f"load at {1000 * x:.0f};{1000 * y:+.1f}: {n[6:]}"] = ({**w, "payload": (p.PAYLOAD[0], (x, y, p.PAYLOAD[1][2]))}, s, want)
+            SCENARIOS[f"load at {1000 * x:.0f};{1000 * y:+.1f}: {n[6:]}"] = ({**w, "payload": ((p.PAYLOAD[0], (x, y, p.PAYLOAD[1][2])),)}, s, want)
+for k, loads in p.KITS.items():                           # the same with the head and the pouches
+    for n in [n for n in SCENARIOS if n.startswith("load: ") and "stop" not in n]:
+        w, s, want = SCENARIOS[n]
+        SCENARIOS[f"{k}: {n[6:]}"] = ({**w, "payload": loads}, s, want)
 SHORT = [n for n in SCENARIOS if n.startswith("load at") and ("0.6" in n or "15 mm" in n)]      # up to 7.6 A: slightly above the continuous current, not for long
 
 

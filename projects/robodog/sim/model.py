@@ -8,9 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import params as p  # noqa: E402
 
 
-def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0, drop=0.0, payload=None):
+def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0, drop=0.0, payload=()):
     """rough: height of random ground slabs, m; tilt_deg: uphill slope along x; drop: the robot starts on a platform of this height and walks off it;
-    payload: (kg, its centre of mass in the frame of the body, m) on the module deck."""
+    payload: point loads on the body, each (kg, its centre of mass in the frame of the body, m)."""
     rnd = random.Random(seed)
     can = f'type="cylinder" size="{p.ACT_R} {p.ACT_L / 2}" zaxis="0 1 0"'
     legs, acts = [], []
@@ -44,10 +44,7 @@ def mjcf(mass_scale=1.0, friction=0.8, rough=0.0, tilt_deg=0.0, seed=0, drop=0.0
     colors = (".25 .3 .35", ".2 .45 .7", ".1 .4 .25", ".1 .4 .25", ".8 .1 .1", ".9 .45 .15")
     parts = "".join(f'\n      <geom type="box" size="{a} {b} {c}" pos="{x} {y} {z}" mass="{m * mass_scale}" rgba="{rgb} 1"/>'
                     for (m, (x, y, z)), (a, b, c), rgb in zip(p.BODY_PARTS, sizes, colors, strict=True))
-    load = ""
-    if payload:
-        kg, (x, y, h) = payload
-        load = f'\n      <geom type="box" size="0.05 0.04 {h - p.DECK_TOP}" pos="{x} {y} {h}" mass="{kg}" rgba=".3 .6 .4 1"/>'
+    load = "".join(f'\n      <geom type="box" size="0.03 0.025 0.03" pos="{x} {y} {h}" mass="{kg}" rgba=".3 .6 .4 1"/>' for kg, (x, y, h) in payload)
     return f"""<mujoco model="robodog">
   <compiler angle="radian"/>
   <option timestep="0.0005" integrator="implicitfast" cone="elliptic"/>

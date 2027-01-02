@@ -196,8 +196,52 @@ TRAY_LOCK = (80.0, 10.0)                         # thumb screw M3 into an insert
 MARK = (0.8, 0.4)                                # groove around the place for the centre of mass of a module: width, depth
 TRAY_WINDOW = (-77.0, -52.0, 7.0, 26.0)
 
+# ---- head for a lidar and a camera, on the upper edge of the spine ahead of the tray; world frame
+SPINE_TOP = p.SPINE[2] * 500
+HEAD_X = (105.0, 160.0)                          # the tray comes out 16 mm ahead, to X 102
+HEAD_HOLES = ((112.0, 41.0), (150.0, 41.0))      # M3 through the spine: X, Z
+CHEEK = (0.15, 3.0, 37.0)                        # two cheeks on the spine: gap, thickness, lower edge
+CHEEK_GAP = (1000 * p.HIP_X - TAB_W / 2 - 1.2, 1000 * p.HIP_X + TAB_W / 2 + 1.2)       # X without cheeks: the tie tabs of the hip covers stand there up to TAB_R
+HEAD_PLATE = (28.0, 67.0, 3.0)                   # half width between the cable loops of the front legs, underside, thickness
+HEAD_TOP = HEAD_PLATE[1] + HEAD_PLATE[2]         # the lidars look over the loops: their windows begin 23 mm above
+HEAD_BRACES, BRACE_T = (109.0, 134.0), 2.4       # ribs across, X
+LIDAR_X = 132.0                                  # axis of the lidar
+LD19 = ((-8.53, 23.4), (-8.53, -23.4), (23.39, 0.0))     # STL-19P / LD19 / D500: 3 screws M2.5, from the axis; the connector looks back
+LD19_BODY = (38.6, 35.29, 22.2, 35.0, 27.2)      # square base, turret, height of the base, height, beam
+C1 = [(x, y) for x in (-21.5, 21.5) for y in (-21.5, 21.5)]      # RPLIDAR C1: 4 x M2.5, at most 4 mm deep
+C1_BODY = (55.6, 50.0, 23.1, 41.3, 29.8)         # the turret is scaled from the drawing
+LIDAR_HOLE, WIRE_HOLE = 2.8, (114.0, 12.0)       # slot for the plug of the lidar: X, diameter
+FACE = (160.0, 3.0, 24.0, 46.0)                  # front wall: X, thickness, half width, lower edge
+FACE_WINDOW = (15.0, 50.0, 64.0)                 # half width, Z0, Z1
+MASK_SCREWS = [(y, z) for y in (-20.0, 20.0) for z in (50.0, 64.0)]      # M2 into the wall
+MASK = (24.0, 46.0, 69.5, 2.0)                   # half width, Z0, Z1, thickness
+MASK_EYE = (6.0, 52.5, 61.5)                     # window of the camera: half width, Z0, Z1
+MASK_SLOTS = (5.0, 14.0, 2.3, (50.75, 63.25))    # slots for M2 on both sides: Y0, Y1, width, rows 12.5 mm apart
+
+# ---- cheek pouches: a bag on each side, hangs in two slots of the deck. Left one, world frame; the right one is its mirror image
+SIDE = (12.0, 78.0, 57.0, 37.0)                  # the deck is wider here: X0, X1, outer Y; lower edge of its rim: the tongues and the back of the bag hold it from both sides
+BAG = (12.0, 78.0, 57.3, 108.0, -40.0, 51.2, 1.2)        # X0, X1, Y0, Y1, Z0, Z1, wall. Ahead of the STOP button, behind the front actuators, inside the thighs
+BAG_ROUND, BAG_SLOPE = 12.0, 24.0                # outer corners, chamfer of the bottom
+HOOKS = ((16.0, 30.0), (52.0, 66.0))             # X of the two tongues
+HOOK = (50.3, 3.2, 36.0)                         # inner face: against the rail; thickness, lower end
+HOOK_SLOT = 0.3                                  # clearance in the deck
+BRIDGE = 3.0                                     # lies on the deck, its top is the top of the bag
+BAG_BACK = (2.4, 24.0)                           # thicker wall behind the bridge, its lower edge
+BAG_LOCK = (41.0, 53.2)                          # M3 x 8 into an insert in the deck
+LIP_T = 1.4                                      # elastic mouth, TPU
+LIP_POSTS = ((17.5, 62.5), (72.5, 62.5), (21.5, 98.5), (68.5, 98.5))     # M2 x 6 into the posts
+LIP_CUT = (6.0, 84.0, 64.5, 103.0, 0.6)          # mouth: margin in X, the long slit, ends of the cross cuts, width
+STRAP = (22.0, 68.0, 12.0, 3.0, (-14.0, 14.0))   # slots for the band that pulls the load to the robot: X, X, height, width, Z
+POUCH_L = 0.25                                   # litres inside, checked by mech/build.py
+KNEE_SWEEP = 49.0                                # everything that turns with the knee actuator stays inside this radius
+
 
 def mark():
     """Grooves on top of the tray: X0, X1, Y0, Y1."""
     (x0, x1), y, w = [1000 * v for v in p.PAYLOAD_X], 1000 * p.PAYLOAD_Y, MARK[0] / 2
     return [(x0 - w, x1 + w, s * y - w, s * y + w) for s in (-1, 1)] + [(x - w, x + w, -y, y) for x in (x0, x1)]
+
+
+def cuts():
+    """X of the cross cuts of the mouth."""
+    return [BAG[0] + LIP_CUT[0] + 9.0 * i for i in range(1, 6)]
