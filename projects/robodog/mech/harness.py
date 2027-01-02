@@ -18,7 +18,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")          # threads only slow these
 import numpy as np  # noqa: E402
 from scipy.optimize import minimize  # noqa: E402
 
-from dims import (BOLT_R, BOSS, CABLE_D, CABLE_L, CABLE_START, CRANK, FIN_R, FIN_W, FLOOR, FOOT_TIES, FOOT_WIRE, FOOT_WIRE_L, KNEE_MID, OD, ROD_T, ROD_Z,
+from dims import (BOLT_R, DECK, DECK_TOP, DECK_Z, EAR, LIP, BOSS, CABLE_D, CABLE_L, CABLE_START, CRANK, FIN_R, FIN_W, FLOOR, FOOT_TIES, FOOT_WIRE, FOOT_WIRE_L, KNEE_MID, OD, ROD_T, ROD_Z,
                   SADDLE_TILT, STOP_GAP, TAB_R, THIGH_T, Z_CAN, Z_TOP, hip_lugs, p)  # noqa: E402
 
 N = 60
@@ -121,6 +121,17 @@ def foot_loop(knee, x0):
     return best.fun, np.vstack([a, a1, best.x.reshape(-1, 3), b1, b])
 
 
+def deck_gap(x):
+    """Least distance from a loop of any leg to the deck with the rails and to its place for the controls. World: X = +-HIP_X + y, |Y|, Z = x."""
+    y, z, gap = p.SPINE[1] * 500 + x[:, 2], x[:, 0], 1e9
+    for hip in (-1000 * p.HIP_X, 1000 * p.HIP_X):
+        for x0, x1, y1 in ((-DECK[0] / 2, DECK[0] / 2, DECK[1] / 2), (EAR[0], EAR[1], EAR[2])):
+            w = hip + x[:, 1]
+            out = [np.maximum(np.maximum(lo - v, v - hi), 0) for v, lo, hi in ((w, x0, x1), (y, 0, y1), (z, DECK_Z, DECK_TOP + 9 + LIP[2]))]
+            gap = min(gap, np.sqrt(sum(o**2 for o in out)).min() - R)
+    return gap
+
+
 def report(x, q):
     l, rad = bend(x)
     r = np.hypot(x[:, 0], x[:, 1])
@@ -138,12 +149,14 @@ def report(x, q):
 def main():
     bad = 0
     lo, hi = p.HIP_RANGE[0] - 2 * STOP_GAP, p.HIP_RANGE[1] + 2 * STOP_GAP
-    print("| hip, deg | length, mm | bend radius, mm | stands out to r, mm | to the stops, mm |\n|---|---|---|---|---|")
+    print("| hip, deg | length, mm | bend radius, mm | stands out to r, mm | to the stops, mm | to the deck, mm |\n|---|---|---|---|---|---|")
     for q in np.linspace(lo, hi, 12):
-        l, rad, far, dep, near = report(loop(q), q)
-        ok = rad >= BEND_MIN and l < LENGTH * 1.01 and dep < 0.6 and near > 2
+        x = loop(q)
+        l, rad, far, dep, near = report(x, q)
+        gap = deck_gap(x)
+        ok = gap > 2 and rad >= BEND_MIN and l < LENGTH * 1.01 and dep < 0.6 and near > 2
         bad += not ok
-        print(f"| {degrees(q):.0f} | {l:.1f} | {rad:.0f} | {far:.0f} | {near:.0f} |{'' if ok else f' FAIL (inside the housing by {dep:.1f})'}")
+        print(f"| {degrees(q):.0f} | {l:.1f} | {rad:.0f} | {far:.0f} | {near:.0f} | {gap:.0f} |{'' if ok else f' FAIL (inside the housing by {dep:.1f})'}")
     print("\n| knee, deg | length, mm | bend radius, mm | from the knee axis, mm | above the thigh, mm | dips into the rod, mm |\n|---|---|---|---|---|---|")
     knees, found, x = np.linspace(p.KNEE_RANGE[1] + 2 * STOP_GAP, p.KNEE_RANGE[0] - 2 * STOP_GAP, 12), {}, None
     for q in [*knees, *knees[-2::-1]]:                          # there and back: each angle starts from both neighbours, the lower energy stays

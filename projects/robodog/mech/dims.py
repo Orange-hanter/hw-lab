@@ -154,3 +154,42 @@ PLATE = (80.0, 115.0, 3.0)                       # width, height, thickness; its
 BASE = (-70.0, 230.0, -75.0, 165.0, 15.0)        # x0, x1, y0, y1, thickness
 SCALE = (160.0, 200.0, 25.0)                     # TODO verify: envelope of the scale that is bought, along the lever, across, height
 GUSSET_X, GUSSET_Z = 26.0, (14.0, 32.0)          # gussets: distance from the middle, screws above the base
+
+# ---- power board and module deck. World frame: X forward, Y left, Z up, hip axes at Z = 0. The bay is at Y < 0, the boards are at Y > 0
+BRAIN_X = 25.0                                   # middle of the brain plate
+POWER_PCB = (60.0, 66.0, 1.6)                    # W, H, thickness
+POWER_AT = (-33.0, 31.0)                         # X, Z of its upper left corner, seen from outside: board x runs to -X, board y down
+POWER_HOLES = [(x, y) for y in (3.5, 62.5) for x in (3.5, 56.5)]                # board frame
+POWER_Y = 8.0                                    # standoffs
+PLUG = (33.6, 17.4, 8.0)                         # module connector: middle along the board, width and height of the plug
+
+
+def on_power(x, y):
+    """Point of the board -> X, Z of the robot."""
+    return POWER_AT[0] - x, POWER_AT[1] - y
+
+
+DECK = (180.0, 104.0, 3.0)                       # X, Y, thickness; it stands on the edge of the spine
+DECK_Z = p.SPINE[2] * 500                        # its underside
+DECK_TOP = DECK_Z + DECK[2]
+FLANGE = (4.0, 32.0)                             # thickness, lower edge: under the three upper screws of the bay
+RIBS = (78.0, 43.0, 7.0, -46.0, -79.0)           # ribs between flange and deck, X
+RIB_T = 3.0
+OPENING = (-77.0, -56.0, 9.0, 24.0)              # cable of the module: X0, X1, Y0, Y1
+GRID = [(x, y) for x in range(-80, 81, 20) for y in (-30, -10, 10, 30) if not (x in (-60, -80) and y == 10)]     # M3 inserts
+GRID_BOSS = (8.0, 5.5)                           # diameter, height from the top of the deck; insert M3 x 4
+RELIEF = [(x, y) for x in range(-70, 71, 20) for y in (-20, 20) if y < 0 or all(abs(x - r) > 8.5 for r in RIBS) and not -87 < x < -46]
+BAY_REST = (-39.0, -36.0, 80.0)                  # rib that stands on the bay: Y0, Y1, half length
+RIDGE = (0.2, 3.0, 42.5, 80.0)                   # holds the other face of the spine above the bay: gap, thickness, lower edge, half length
+EAR = (-47.5, 8.5, 76.0)                         # place of the controls: X0, X1, outer Y
+ESTOP, ROCKER = (-8.0, 64.0, 16.2), (-34.0, 64.0, 13.5, 8.8)                    # X, Y, hole. TODO verify on the delivered switches
+RAIL = (-82.0, 82.0, 45.4, 50.0)                 # X0, X1, Y inside, Y outside
+RAIL_SCREWS = (-72.0, 0.0, 72.0)
+TRAY = (-78.0, 86.0, 45.0, 3.0, 3.0)             # X0, X1, half width, thickness of the sheet, height of the runners
+TRAY_Z = DECK_TOP + TRAY[4]                      # underside of the sheet: room for the heads of M3 screws
+RUNNER = 5.0
+LIPS, LIP = (-50.0, 50.0), (14.0, 4.4, 2.7)      # X of the lips; length, overhang, thickness
+LIP_Z = TRAY_Z + TRAY[3] + 0.3
+TRAY_SHIFT = 16.0                                # the tray goes down this much ahead and slides back under the lips
+TRAY_LOCK = (80.0, 10.0)                         # thumb screw M3 into an insert of the grid
+TRAY_WINDOW = (-77.0, -52.0, 7.0, 26.0)
