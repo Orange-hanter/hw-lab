@@ -29,9 +29,14 @@ jobs:
       - run: node --test --test-reporter=dot tests/*.test.mjs && node scripts/check-docs.mjs
         working-directory: projects/roboarm/course
       - run: make -C projects/pt100-4-20-mcu/firmware test
-      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi avra
+      - run: make -C projects/drill-press/firmware test
+      - run: python3 projects/drill-press/firmware/gen_params.py --check && python3 projects/drill-press/check.py
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gcc-arm-none-eabi avra libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
       - run: make -C projects/pt100-4-20-mcu/firmware
       - run: make -C projects/di-8ch-nano/firmware test
+      - run: |
+          git clone -q --depth 1 --branch 2.2.0 https://github.com/raspberrypi/pico-sdk "$RUNNER_TEMP/pico-sdk"
+          PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" make -C projects/drill-press/firmware uf2
 
   boards:
     name: ${{ matrix.check }} ${{ matrix.board }}
@@ -44,7 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         check: [check]
-        board: [pt100-4-20, pt100-4-20-head, pt100-4-20-mcu, di-8ch-stm32, di-8ch-nano, di-8ch-din, di-8ch-stack, stack-psu, roboarm-touch, robodog-foot, robodog-power]
+        board: [pt100-4-20, pt100-4-20-head, pt100-4-20-mcu, di-8ch-stm32, di-8ch-nano, di-8ch-din, di-8ch-stack, stack-psu, roboarm-touch, robodog-foot, robodog-power, drill-press-ctl]
         # parts still being chosen or no layout yet: only the schematic is checked
         include:
           - {check: erc, board: example-led}
@@ -64,3 +69,5 @@ jobs:
         run: python3 projects/${{ matrix.board }}/verify.py
         env:
           KICAD_SYMBOL_DIR: /usr/share/kicad/symbols
+      - run: python3 projects/drill-press-ctl/check_netlist.py
+        if: matrix.board == 'drill-press-ctl'

@@ -1,0 +1,5 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "hw-lab")(type "KiCad")(uri "${KIPRJMOD}/../../lib/hw-lab.pretty")(options "")(descr "hw-lab shared footprints"))
+  (lib (name "drill-press-ctl")(type "KiCad")(uri "${KIPRJMOD}/drill-press-ctl.pretty")(options "")(descr "project footprints"))
+)

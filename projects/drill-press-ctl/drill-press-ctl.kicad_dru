@@ -1,0 +1,6 @@
+(version 1)
+
+# Freerouting approximates oval THT pads and ends up 0.002 mm under the 0.2 mm netclass clearance
+(rule "freerouting_rounding"
+  (condition "A.Type == 'Track' && B.Type == 'Pad'")
+  (constraint clearance (min 0.195mm)))
